@@ -11,6 +11,7 @@
 
 namespace Mage\Task\BuiltIn\Deploy\Tar;
 
+use Mage\Runtime\Shell;
 use Mage\Task\Exception\ErrorException;
 use Symfony\Component\Process\Process;
 use Mage\Task\AbstractTask;
@@ -52,23 +53,20 @@ class CopyTask extends AbstractTask
         $tarRemote = basename($tarLocal);
 
         $cmdCopy = sprintf(
-            'scp -P %d %s %s %s@%s:%s/%s',
+            'scp -P %d %s %s %s',
             $sshConfig['port'],
             isset($sshConfig['scp_flags']) ? $sshConfig['scp_flags'] : $sshConfig['flags'],
-            $tarLocal,
-            $user,
-            $host,
-            $targetDir,
-            $tarRemote
+            Shell::arg($tarLocal),
+            Shell::arg(sprintf('%s@%s:%s/%s', $user, $host, $targetDir, $tarRemote))
         );
 
         /** @var Process $process */
         $process = $this->runtime->runLocalCommand($cmdCopy, intval($sshConfig['timeout']));
         if ($process->isSuccessful()) {
-            $cmdUnTar = sprintf('cd %s && %s %s %s', $targetDir, $tarPath, $flags, $tarRemote);
+            $cmdUnTar = sprintf('cd %s && %s %s %s', Shell::arg($targetDir), $tarPath, $flags, Shell::arg($tarRemote));
             $process = $this->runtime->runRemoteCommand($cmdUnTar, false, 600);
             if ($process->isSuccessful()) {
-                $cmdDelete = sprintf('rm %s/%s', $targetDir, $tarRemote);
+                $cmdDelete = sprintf('rm %s', Shell::arg($targetDir . '/' . $tarRemote));
                 $process = $this->runtime->runRemoteCommand($cmdDelete, false);
                 return $process->isSuccessful();
             }

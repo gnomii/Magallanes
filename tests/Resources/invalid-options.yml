@@ -1,0 +1,9 @@
+magephp:
+    environments:
+        test:
+            user: tester
+            host_path: /var/www/test
+            relases: 4
+            sudo: 'yes'
+            hosts:
+                - testhost

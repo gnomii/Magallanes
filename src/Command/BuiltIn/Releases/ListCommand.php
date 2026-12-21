@@ -11,6 +11,7 @@
 
 namespace Mage\Command\BuiltIn\Releases;
 
+use Mage\Runtime\Shell;
 use Mage\Utils;
 use Mage\Runtime\Exception\RuntimeException;
 use Symfony\Component\Process\Process;
@@ -78,7 +79,7 @@ class ListCommand extends AbstractCommand
                     $this->runtime->setWorkingHost($host);
 
                     // Get List of Releases
-                    $cmdListReleases = sprintf('ls -1 %s/releases', $hostPath);
+                    $cmdListReleases = sprintf('ls -1 %s', Shell::arg($hostPath . '/releases'));
 
                     /** @var Process $process */
                     $process = $this->runtime->runRemoteCommand($cmdListReleases, false);
@@ -102,7 +103,10 @@ class ListCommand extends AbstractCommand
                         );
                     } else {
                         // Get Current Release
-                        $cmdCurrentRelease = sprintf('readlink -f %s/current', $hostPath);
+                        $cmdCurrentRelease = sprintf(
+                            'readlink -f %s',
+                            Shell::arg($hostPath . '/' . strval($this->runtime->getEnvOption('symlink', 'current')))
+                        );
 
                         /** @var Process $process */
                         $process = $this->runtime->runRemoteCommand($cmdCurrentRelease, false);

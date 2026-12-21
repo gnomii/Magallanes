@@ -11,6 +11,7 @@
 
 namespace Mage\Task\BuiltIn\Deploy\Tar;
 
+use Mage\Runtime\Shell;
 use Mage\Task\Exception\ErrorException;
 use Symfony\Component\Process\Process;
 use Mage\Task\AbstractTask;
@@ -50,10 +51,12 @@ class PrepareTask extends AbstractTask
         $from = $this->runtime->getEnvOption('from', './');
 
         if ($this->runtime->getEnvOption('copyDirectory', false)) {
-            $from = sprintf('-C %s ./', $from);
+            $from = sprintf('-C %s ./', Shell::arg($from));
+        } else {
+            $from = Shell::arg($from);
         }
 
-        $cmdTar = sprintf('%s %s %s %s %s', $tarPath, $flags, $tarLocal, $excludes, $from);
+        $cmdTar = sprintf('%s %s %s %s %s', $tarPath, $flags, Shell::arg($tarLocal), $excludes, $from);
 
         /** @var Process $process */
         $process = $this->runtime->runLocalCommand($cmdTar, 300);
@@ -66,7 +69,7 @@ class PrepareTask extends AbstractTask
         $excludes = array_merge(['.git'], array_filter($excludes));
 
         foreach ($excludes as &$exclude) {
-            $exclude = '--exclude="' . $exclude . '"';
+            $exclude = '--exclude=' . Shell::arg($exclude);
         }
 
         return implode(' ', $excludes);

@@ -35,7 +35,7 @@ class MoveTaskTest extends TestCase
         $ranCommands = $runtime->getRanCommands();
 
         $testCase = array(
-            0 => 'mv  "a.txt" "b.txt"',
+            0 => 'mv  a.txt b.txt',
         );
 
         // Check total of Executed Commands
@@ -64,7 +64,7 @@ class MoveTaskTest extends TestCase
         $ranCommands = $runtime->getRanCommands();
 
         $testCase = array(
-            0 => 'mv -n "a.txt" "b.txt"',
+            0 => 'mv -n a.txt b.txt',
         );
 
         // Check total of Executed Commands
@@ -93,7 +93,7 @@ class MoveTaskTest extends TestCase
         $ranCommands = $runtime->getRanCommands();
 
         $testCase = array(
-            0 => 'mv  "test.txt" "b.txt"',
+            0 => 'mv  test.txt b.txt',
         );
 
         // Check total of Executed Commands

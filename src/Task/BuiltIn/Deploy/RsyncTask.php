@@ -11,6 +11,7 @@
 
 namespace Mage\Task\BuiltIn\Deploy;
 
+use Mage\Runtime\Shell;
 use Mage\Task\Exception\ErrorException;
 use Symfony\Component\Process\Process;
 use Mage\Task\AbstractTask;
@@ -47,15 +48,13 @@ class RsyncTask extends AbstractTask
         $excludes = $this->getExcludes();
         $from = $this->runtime->getEnvOption('from', './');
         $cmdRsync = sprintf(
-            'rsync -e "ssh -p %d %s" %s %s %s %s@%s:%s',
+            'rsync -e "ssh -p %d %s" %s %s %s %s',
             $sshConfig['port'],
             $sshConfig['flags'],
             $flags,
             $excludes,
-            $from,
-            $user,
-            $host,
-            $targetDir
+            Shell::arg(strval($from)),
+            Shell::arg(sprintf('%s@%s:%s', $user, $host, $targetDir))
         );
 
         /** @var Process $process */
@@ -69,7 +68,7 @@ class RsyncTask extends AbstractTask
         $excludes = array_merge(['.git'], array_filter($excludes));
 
         foreach ($excludes as &$exclude) {
-            $exclude = '--exclude=' . $exclude;
+            $exclude = '--exclude=' . Shell::arg($exclude);
         }
 
         return implode(' ', $excludes);

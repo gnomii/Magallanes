@@ -35,7 +35,7 @@ class CopyTaskTest extends TestCase
         $ranCommands = $runtime->getRanCommands();
 
         $testCase = array(
-            0 => 'cp -p "a.txt" "b.txt"',
+            0 => 'cp -p a.txt b.txt',
         );
 
         // Check total of Executed Commands
@@ -64,7 +64,7 @@ class CopyTaskTest extends TestCase
         $ranCommands = $runtime->getRanCommands();
 
         $testCase = array(
-            0 => 'cp -rp "a.txt" "b.txt"',
+            0 => 'cp -rp a.txt b.txt',
         );
 
         // Check total of Executed Commands
@@ -93,7 +93,7 @@ class CopyTaskTest extends TestCase
         $ranCommands = $runtime->getRanCommands();
 
         $testCase = array(
-            0 => 'cp -p "test.txt" "b.txt"',
+            0 => 'cp -p test.txt b.txt',
         );
 
         // Check total of Executed Commands
@@ -124,7 +124,7 @@ class CopyTaskTest extends TestCase
         $ranCommands = $runtime->getRanCommands();
 
         $testCase = array(
-            0 => 'cp -p "localhost.txt" "1234.yml"',
+            0 => 'cp -p localhost.txt 1234.yml',
         );
 
         // Check total of Executed Commands

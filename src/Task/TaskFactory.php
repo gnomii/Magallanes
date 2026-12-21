@@ -67,8 +67,9 @@ class TaskFactory
         }
 
         if (array_key_exists($name, $this->registeredTasks)) {
+            // Registered tasks are prototypes: every use gets its own instance and options
             /** @var AbstractTask $task */
-            $task = $this->registeredTasks[$name];
+            $task = clone $this->registeredTasks[$name];
             $task->setOptions($options);
             return $task;
         } elseif (class_exists($name)) {
@@ -76,8 +77,9 @@ class TaskFactory
             if ($reflex->isInstantiable()) {
                 $task = new $name();
                 if ($task instanceof AbstractTask) {
-                    $task->setOptions($options);
                     $this->add($task);
+                    $task = clone $task;
+                    $task->setOptions($options);
                     return $task;
                 }
             }

@@ -11,6 +11,7 @@
 
 namespace Mage\Task\BuiltIn\FS;
 
+use Mage\Runtime\Shell;
 use Symfony\Component\Process\Process;
 use Exception;
 
@@ -41,7 +42,7 @@ class MoveTask extends AbstractFileTask
         $moveTo = $this->getFile('to');
         $flags = $this->options['flags'];
 
-        $cmd = sprintf('mv %s "%s" "%s"', $flags, $moveFrom, $moveTo);
+        $cmd = sprintf('mv %s %s %s', $flags, Shell::arg($moveFrom), Shell::arg($moveTo));
 
         /** @var Process $process */
         $process = $this->runtime->runCommand($cmd);

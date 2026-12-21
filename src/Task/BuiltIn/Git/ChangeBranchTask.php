@@ -11,6 +11,7 @@
 
 namespace Mage\Task\BuiltIn\Git;
 
+use Mage\Runtime\Shell;
 use Mage\Task\Exception\SkipException;
 use Symfony\Component\Process\Process;
 use Mage\Task\AbstractTask;
@@ -69,7 +70,7 @@ class ChangeBranchTask extends AbstractTask
             $this->runtime->setVar('git_path', strval($options['path']));
         }
 
-        $cmdChange = sprintf('%s checkout %s', $options['path'], $branch);
+        $cmdChange = sprintf('%s checkout %s', $options['path'], Shell::arg(strval($branch)));
 
         /** @var Process $process */
         $process = $this->runtime->runLocalCommand($cmdChange);

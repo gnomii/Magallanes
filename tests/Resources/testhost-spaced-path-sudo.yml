@@ -1,0 +1,14 @@
+magephp:
+    log_dir: .logs/
+    environments:
+        test:
+            user: tester
+            host_path: /var/www/my app
+            releases: 4
+            sudo: true
+            exclude:
+                - ./var/cache/*
+            hosts:
+                - testhost
+            on-deploy:
+                - exec: { cmd: 'composer install && echo ok' }

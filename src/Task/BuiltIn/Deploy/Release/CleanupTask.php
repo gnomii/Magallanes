@@ -11,6 +11,7 @@
 
 namespace Mage\Task\BuiltIn\Deploy\Release;
 
+use Mage\Runtime\Shell;
 use Symfony\Component\Process\Process;
 use Mage\Task\AbstractTask;
 use Mage\Task\Exception\SkipException;
@@ -43,7 +44,7 @@ class CleanupTask extends AbstractTask
         $hostPath = $this->runtime->getHostPath();
         $currentReleaseId = $this->runtime->getReleaseId();
 
-        $cmdListReleases = sprintf('ls -1 %s/releases', $hostPath);
+        $cmdListReleases = sprintf('ls -1 %s', Shell::arg($hostPath . '/releases'));
 
         /** @var Process $process */
         $process = $this->runtime->runRemoteCommand($cmdListReleases, false);
@@ -68,7 +69,7 @@ class CleanupTask extends AbstractTask
                 continue;
             }
 
-            $cmdDeleteRelease = sprintf('rm -rf %s/releases/%s', $hostPath, $releaseId);
+            $cmdDeleteRelease = sprintf('rm -rf %s', Shell::arg($hostPath . '/releases/' . $releaseId));
 
             /** @var Process $process */
             $process = $this->runtime->runRemoteCommand($cmdDeleteRelease, false);

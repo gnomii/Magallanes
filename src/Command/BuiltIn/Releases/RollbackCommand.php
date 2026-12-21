@@ -11,6 +11,7 @@
 
 namespace Mage\Command\BuiltIn\Releases;
 
+use Mage\Runtime\Shell;
 use Mage\Task\TaskFactory;
 use Mage\Runtime\Exception\RuntimeException;
 use Symfony\Component\Process\Process;
@@ -109,7 +110,7 @@ class RollbackCommand extends DeployCommand
             $this->runtime->setWorkingHost($host);
 
             // Get List of Releases
-            $cmdListReleases = sprintf('ls -1 %s/releases', $hostPath);
+            $cmdListReleases = sprintf('ls -1 %s', Shell::arg($hostPath . '/releases'));
 
             /** @var Process $process */
             $process = $this->runtime->runRemoteCommand($cmdListReleases, false);

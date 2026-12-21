@@ -12,6 +12,13 @@ CHANGELOG for 5.X
   * Fix: a failed deployment now removes the local tarball and checks out the original branch again.
   * Fix: release cleanup and `releases:list` ignore entries of the `releases` folder that are not releases.
   * Fix: `git/change-branch` restores a detached HEAD, and a configured `tag` wins over a configured `branch`.
+  * **BC break**: `.mage.yml` is validated on startup: unknown options, wrong types and invalid hosts stop `mage` with the list of problems.
+  * **BC break**: `fs/*` paths are quoted only when needed, with single quotes: `$VAR` is no longer expanded in them.
+  * `sudo: true` runs chained commands (`&&`, `;`, `|`) in a single `sudo sh -c`; it previously applied to the first command only (and broke the release symlink).
+  * Paths, release IDs, excludes and the `scp`/`rsync` targets are quoted for the shell: `host_path` and `from` may contain spaces.
+  * `releases:list` reads the configured `symlink` instead of always `current`.
+  * Tasks are fresh instances on each use: options no longer carry over between two uses of the same task.
+  * Commands run through a `CommandRunnerInterface`, settable on the `Runtime`.
   * Fix: an empty `.mage.yml` is reported as an invalid configuration instead of a PHP TypeError.
 
 * 5.0.0 (2022-04-15)

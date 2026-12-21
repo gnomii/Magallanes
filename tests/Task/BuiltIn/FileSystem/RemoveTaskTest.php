@@ -34,7 +34,7 @@ class RemoveTaskTest extends TestCase
         $ranCommands = $runtime->getRanCommands();
 
         $testCase = array(
-            0 => 'rm  "a.txt"',
+            0 => 'rm  a.txt',
         );
 
         // Check total of Executed Commands
@@ -62,7 +62,7 @@ class RemoveTaskTest extends TestCase
         $ranCommands = $runtime->getRanCommands();
 
         $testCase = array(
-            0 => 'rm -fr "a.txt"',
+            0 => 'rm -fr a.txt',
         );
 
         // Check total of Executed Commands
@@ -90,7 +90,7 @@ class RemoveTaskTest extends TestCase
         $ranCommands = $runtime->getRanCommands();
 
         $testCase = array(
-            0 => 'rm  "test.txt"',
+            0 => 'rm  test.txt',
         );
 
         // Check total of Executed Commands

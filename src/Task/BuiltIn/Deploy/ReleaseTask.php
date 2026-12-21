@@ -11,6 +11,7 @@
 
 namespace Mage\Task\BuiltIn\Deploy;
 
+use Mage\Runtime\Shell;
 use Mage\Task\Exception\ErrorException;
 use Mage\Task\ExecuteOnRollbackInterface;
 use Symfony\Component\Process\Process;
@@ -44,7 +45,12 @@ class ReleaseTask extends AbstractTask implements ExecuteOnRollbackInterface
 
         $symlink = $this->runtime->getEnvOption('symlink', 'current');
 
-        $cmdLinkRelease = sprintf('cd %s && ln -snf releases/%s %s', $hostPath, $releaseId, $symlink);
+        $cmdLinkRelease = sprintf(
+            'cd %s && ln -snf %s %s',
+            Shell::arg($hostPath),
+            Shell::arg('releases/' . $releaseId),
+            Shell::arg(strval($symlink))
+        );
 
         /** @var Process $process */
         $process = $this->runtime->runRemoteCommand($cmdLinkRelease, false, 0);

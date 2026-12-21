@@ -35,7 +35,7 @@ class ChangeModeTaskTest extends TestCase
         $ranCommands = $runtime->getRanCommands();
 
         $testCase = array(
-            0 => 'chmod -R o+w "a.txt"',
+            0 => 'chmod -R o+w a.txt',
         );
 
         // Check total of Executed Commands
@@ -64,7 +64,7 @@ class ChangeModeTaskTest extends TestCase
         $ranCommands = $runtime->getRanCommands();
 
         $testCase = array(
-            0 => 'chmod  o+w "a.txt"',
+            0 => 'chmod  o+w a.txt',
         );
 
         // Check total of Executed Commands
@@ -93,7 +93,7 @@ class ChangeModeTaskTest extends TestCase
         $ranCommands = $runtime->getRanCommands();
 
         $testCase = array(
-            0 => 'chmod -R o+w "test.txt"',
+            0 => 'chmod -R o+w test.txt',
         );
 
         // Check total of Executed Commands

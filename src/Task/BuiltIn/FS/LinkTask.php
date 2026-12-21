@@ -11,6 +11,7 @@
 
 namespace Mage\Task\BuiltIn\FS;
 
+use Mage\Runtime\Shell;
 use Symfony\Component\Process\Process;
 
 /**
@@ -40,7 +41,7 @@ class LinkTask extends AbstractFileTask
         $linkTo = $this->getFile('to');
         $flags = $this->options['flags'];
 
-        $cmd = sprintf('ln %s "%s" "%s"', $flags, $linkFrom, $linkTo);
+        $cmd = sprintf('ln %s %s %s', $flags, Shell::arg($linkFrom), Shell::arg($linkTo));
 
         /** @var Process $process */
         $process = $this->runtime->runCommand($cmd);

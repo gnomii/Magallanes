@@ -1,0 +1,29 @@
+<?php
+
+/*
+ * This file is part of the Magallanes package.
+ *
+ * (c) Andrés Montañez <andres@andresmontanez.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Mage\Runtime\CommandRunner;
+
+use Symfony\Component\Process\Process;
+
+/**
+ * Runs commands with Symfony Process, waiting for them to finish
+ */
+class ProcessCommandRunner implements CommandRunnerInterface
+{
+    public function run(string $cmd, int $timeout): Process
+    {
+        $process = Process::fromShellCommandline($cmd);
+        $process->setTimeout($timeout);
+        $process->run();
+
+        return $process;
+    }
+}

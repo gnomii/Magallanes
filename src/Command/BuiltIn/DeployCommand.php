@@ -11,6 +11,7 @@
 
 namespace Mage\Command\BuiltIn;
 
+use Mage\Runtime\Shell;
 use Mage\Deploy\Strategy\StrategyInterface;
 use Mage\Runtime\Exception\RuntimeException;
 use Mage\Runtime\Runtime;
@@ -311,12 +312,12 @@ class DeployCommand extends AbstractCommand
 
         $output->writeln('    Restoring local state after the failure');
         if ($tarLocal) {
-            $this->runtime->runLocalCommand(sprintf('rm -f %s', $tarLocal));
+            $this->runtime->runLocalCommand(sprintf('rm -f %s', Shell::arg($tarLocal)));
         }
 
         if ($revertBranch) {
             $gitPath = $this->runtime->getVar('git_path', 'git');
-            $this->runtime->runLocalCommand(sprintf('%s checkout %s', $gitPath, $revertBranch));
+            $this->runtime->runLocalCommand(sprintf('%s checkout %s', $gitPath, Shell::arg($revertBranch)));
         }
         $output->writeln('');
     }

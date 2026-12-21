@@ -11,6 +11,7 @@
 
 namespace Mage\Task\BuiltIn\FS;
 
+use Mage\Runtime\Shell;
 use Symfony\Component\Process\Process;
 
 /**
@@ -39,7 +40,7 @@ class RemoveTask extends AbstractFileTask
         $file = $this->getFile('file');
         $flags = $this->options['flags'];
 
-        $cmd = sprintf('rm %s "%s"', $flags, $file);
+        $cmd = sprintf('rm %s %s', $flags, Shell::arg($file));
 
         /** @var Process $process */
         $process = $this->runtime->runCommand($cmd);

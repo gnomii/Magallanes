@@ -11,6 +11,7 @@
 
 namespace Mage\Task\BuiltIn\FS;
 
+use Mage\Runtime\Shell;
 use Symfony\Component\Process\Process;
 
 /**
@@ -40,7 +41,7 @@ class CopyTask extends AbstractFileTask
         $copyTo = $this->getFile('to');
         $flags = $this->options['flags'];
 
-        $cmd = sprintf('cp %s "%s" "%s"', $flags, $copyFrom, $copyTo);
+        $cmd = sprintf('cp %s %s %s', $flags, Shell::arg($copyFrom), Shell::arg($copyTo));
 
         /** @var Process $process */
         $process = $this->runtime->runCommand($cmd);

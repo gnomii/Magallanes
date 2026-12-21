@@ -12,6 +12,7 @@
 namespace Mage;
 
 use Mage\Command\AbstractCommand;
+use Mage\Runtime\ConfigurationValidator;
 use Mage\Runtime\Runtime;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Finder\SplFileInfo;
@@ -80,6 +81,15 @@ class MageApplication extends Application
         }
 
         if (is_array($config) && array_key_exists('magephp', $config) && is_array($config['magephp'])) {
+            $errors = (new ConfigurationValidator())->validate($config['magephp']);
+            if (count($errors) > 0) {
+                throw new RuntimeException(sprintf(
+                    "Invalid configuration in \"%s\":\n  - %s",
+                    $this->file,
+                    implode("\n  - ", $errors)
+                ));
+            }
+
             $logger = null;
             if (
                 array_key_exists('log_dir', $config['magephp']) &&

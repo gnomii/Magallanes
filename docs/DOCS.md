@@ -104,12 +104,27 @@ magephp:
 | `tar_create_path` | `tar` | Local `tar` binary. |
 | `tar_extract` | `xfzop` | Flags to extract the archive on the hosts. |
 | `tar_extract_path` | `tar` | Remote `tar` binary. |
-| `sudo` | `false` | Prefix remote commands with `sudo`. |
+| `sudo` | `false` | Run remote commands with `sudo`. Chained commands (`&&`, `;`, `\|`) run in a single `sudo sh -c '…'`. |
 | `ssh.port` | `22` | SSH port (overridden by `host:port`). |
 | `ssh.flags` | `-q -o StrictHostKeyChecking=accept-new` | SSH flags, also used by `scp` and `rsync`. |
 | `ssh.scp_flags` | `ssh.flags` | Flags for `scp` when they must differ. |
 | `ssh.timeout` | `300` | Timeout in seconds of the `scp` copy. |
 | `pre-deploy`, `on-deploy`, `on-release`, `post-release`, `post-deploy` | `[]` | Tasks of each stage. |
+
+### Validation
+
+`.mage.yml` is checked when `mage` starts, before anything runs. Every problem
+is reported at once:
+
+- unknown options (typos such as `relases`), at any level;
+- wrong types (`releases: "4"`, `sudo: "yes"`, `hosts: web1`…);
+- invalid hosts (`web 1`, `web1:ssh`);
+- `host_path` missing while `hosts` is not empty;
+- stages that are not a list of tasks, task options that are not a map.
+
+Task names are checked when the deployment starts. Options for custom tasks
+belong in the task options (`- my/task: { option: value }`), not in the
+environment.
 
 ### Host keys
 
@@ -179,6 +194,10 @@ Paths of `fs/*` tasks accept `%environment%`, `%host%` and `%release%`; `exec` a
 | `exec` | `cmd` (required), `desc`, `timeout` (`120`) | Any shell command |
 | `sleep` | `seconds` (`1`) | Wait |
 
+Paths, release IDs and excludes are quoted for the shell when they contain
+special characters, so a path with spaces works. As a consequence, `$VAR` and
+globs are not expanded in `fs/*` paths: use `exec` for that.
+
 `composer` and `symfony` options can be set once per environment or globally
 (`composer: { path: /usr/local/bin/composer }`).
 
@@ -227,12 +246,6 @@ class MagicTask extends AbstractTask
 ## Planned features
 
 Not implemented yet. The configuration shown is the intended design and may change.
-
-### Configuration validation
-
-`.mage.yml` is checked when `mage` starts: unknown keys (typos), wrong types
-(`releases: "4"`), missing required options and invalid hosts are reported
-together, before anything runs.
 
 ### Shared files and directories (Releases)
 

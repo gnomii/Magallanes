@@ -11,6 +11,7 @@
 
 namespace Mage\Task\BuiltIn\Deploy\Tar;
 
+use Mage\Runtime\Shell;
 use Mage\Task\Exception\ErrorException;
 use Symfony\Component\Process\Process;
 use Mage\Task\AbstractTask;
@@ -40,7 +41,7 @@ class CleanupTask extends AbstractTask
 
         $tarLocal = $this->runtime->getVar('tar_local');
 
-        $cmdDeleteTar = sprintf('rm %s', $tarLocal);
+        $cmdDeleteTar = sprintf('rm %s', Shell::arg(strval($tarLocal)));
 
         /** @var Process $process */
         $process = $this->runtime->runLocalCommand($cmdDeleteTar);

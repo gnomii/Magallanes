@@ -22,6 +22,32 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 class TaskFactoryTest extends TestCase
 {
+    public function testEachGetReturnsAFreshInstance(): void
+    {
+        $runtime = new Runtime();
+        $runtime->setConfiguration(['environments' => ['test' => []]]);
+        $runtime->setEnvironment('test');
+        $factory = new TaskFactory($runtime);
+
+        $first = $factory->get(['fs/copy' => ['from' => 'a.txt', 'to' => 'b.txt']]);
+        $second = $factory->get(['fs/copy' => ['from' => 'c.txt', 'to' => 'd.txt']]);
+
+        $this->assertNotSame($first, $second);
+        $this->assertSame('[FS] Copy "a.txt" to "b.txt"', $first->getDescription());
+        $this->assertSame('[FS] Copy "c.txt" to "d.txt"', $second->getDescription());
+    }
+
+    public function testEachGetOfAClassNameReturnsAFreshInstance(): void
+    {
+        $runtime = new Runtime();
+        $factory = new TaskFactory($runtime);
+
+        $first = $factory->get('Mage\Tests\Task\CustomTask');
+        $second = $factory->get('Mage\Tests\Task\CustomTask');
+
+        $this->assertNotSame($first, $second);
+    }
+
     public function testNonInstantiable()
     {
         $runtime = new Runtime();

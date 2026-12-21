@@ -11,6 +11,7 @@
 
 namespace Mage\Task\BuiltIn\FS;
 
+use Mage\Runtime\Shell;
 use Symfony\Component\Process\Process;
 
 /**
@@ -40,7 +41,7 @@ class ChangeModeTask extends AbstractFileTask
         $mode = $this->options['mode'];
         $flags = $this->options['flags'];
 
-        $cmd = sprintf('chmod %s %s "%s"', $flags, $mode, $file);
+        $cmd = sprintf('chmod %s %s %s', $flags, $mode, Shell::arg($file));
 
         /** @var Process $process */
         $process = $this->runtime->runCommand($cmd);

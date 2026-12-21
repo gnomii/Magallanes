@@ -1,0 +1,83 @@
+<?php
+
+/*
+ * This file is part of the Magallanes package.
+ *
+ * (c) Andrés Montañez <andres@andresmontanez.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Mage\Tests\Runtime;
+
+use Mage\Runtime\Shell;
+use Mage\Tests\MageApplicationMockup;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Tester\CommandTester;
+
+class ShellTest extends TestCase
+{
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function arguments(): array
+    {
+        return [
+            'plain path' => ['/var/www/app', '/var/www/app'],
+            'home path' => ['~/app', '~/app'],
+            'release id' => ['20170101015110', '20170101015110'],
+            'space' => ['/var/www/my app', "'/var/www/my app'"],
+            'glob' => ['./var/cache/*', "'./var/cache/*'"],
+            'variable' => ['$HOME', "'\$HOME'"],
+            'single quote' => ["it's", "'it'\\''s'"],
+            'empty' => ['', "''"],
+        ];
+    }
+
+    #[DataProvider('arguments')]
+    public function testArgumentIsQuotedOnlyWhenNeeded(string $argument, string $expected): void
+    {
+        $this->assertSame($expected, Shell::arg($argument));
+    }
+
+    public function testSudoWrapsChainedCommandsOnly(): void
+    {
+        $this->assertSame('sudo composer install', Shell::sudo('composer install'));
+        $this->assertSame("sudo sh -c 'a && b'", Shell::sudo('a && b'));
+        $this->assertSame("sudo sh -c 'a; b'", Shell::sudo('a; b'));
+        $this->assertSame("sudo sh -c 'ls | wc -l'", Shell::sudo('ls | wc -l'));
+    }
+
+    public function testDeploymentQuotesPathsAndSudoesWholeCommands(): void
+    {
+        $application = new MageApplicationMockup(__DIR__ . '/../Resources/testhost-spaced-path-sudo.yml');
+        $command = $application->find('deploy');
+        $tester = new CommandTester($command);
+        $tester->execute(['command' => 'deploy', 'environment' => 'test']);
+
+        $ssh = 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost ';
+        $ranCommands = $application->getRuntime()->getRanCommands();
+
+        $this->assertContains(
+            "tar cfzp /tmp/mageXYZ --exclude=.git --exclude='./var/cache/*' ./",
+            $ranCommands
+        );
+        $this->assertContains($ssh . "\"sudo mkdir -p '/var/www/my app/releases/1234567890'\"", $ranCommands);
+        $this->assertContains(
+            $ssh . "\"cd '/var/www/my app/releases/1234567890' && sudo sh -c 'composer install && echo ok'\"",
+            $ranCommands
+        );
+        $this->assertContains(
+            $ssh . "\"sudo sh -c 'cd '\\\\''/var/www/my app'\\\\'' && ln -snf releases/1234567890 current'\"",
+            $ranCommands
+        );
+        $this->assertContains(
+            "scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ "
+                . "'tester@testhost:/var/www/my app/releases/1234567890/mageXYZ'",
+            $ranCommands
+        );
+        $this->assertSame(0, $tester->getStatusCode());
+    }
+}

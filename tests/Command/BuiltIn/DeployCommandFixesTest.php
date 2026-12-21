@@ -89,11 +89,19 @@ class DeployCommandFixesTest extends TestCase
 
     public function testDeployWithoutHostPathRunsNothing(): void
     {
-        [$tester, $runtime] = $this->mage('testhost-no-host-path.yml', 'deploy', ['environment' => 'test']);
+        $application = new MageApplicationMockup($this->resource('testhost-no-host-path.yml'));
+        /** @var RuntimeMockup $runtime */
+        $runtime = $application->getRuntime();
+        $tester = new CommandTester($application->find('deploy'));
+
+        try {
+            $tester->execute(['command' => 'deploy', 'environment' => 'test']);
+            $this->fail('The configuration was not rejected.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('"environments.test.host_path" is required', $exception->getMessage());
+        }
 
         $this->assertEquals([], $runtime->getRanCommands());
-        $this->assertStringContainsString('host_path', $tester->getDisplay());
-        $this->assertNotEquals(0, $tester->getStatusCode());
     }
 
     public function testRollbackFailureReturnsNonZeroExitCode(): void

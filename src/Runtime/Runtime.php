@@ -12,6 +12,8 @@
 namespace Mage\Runtime;
 
 use Mage\Deploy\Strategy\ReleasesStrategy;
+use Mage\Runtime\CommandRunner\CommandRunnerInterface;
+use Mage\Runtime\CommandRunner\ProcessCommandRunner;
 use Mage\Deploy\Strategy\RsyncStrategy;
 use Mage\Deploy\Strategy\StrategyInterface;
 use Psr\Log\LoggerInterface;
@@ -69,6 +71,8 @@ class Runtime
     protected $vars = [];
 
     protected ?LoggerInterface $logger = null;
+
+    protected ?CommandRunnerInterface $commandRunner = null;
 
     /**
      * @var bool Indicates if a Rollback operation is in progress
@@ -147,6 +151,27 @@ class Runtime
         }
 
         return $default;
+    }
+
+    /**
+     * Sets the runner used to execute every command
+     */
+    public function setCommandRunner(CommandRunnerInterface $commandRunner): self
+    {
+        $this->commandRunner = $commandRunner;
+        return $this;
+    }
+
+    /**
+     * Retrieve the runner used to execute every command
+     */
+    public function getCommandRunner(): CommandRunnerInterface
+    {
+        if ($this->commandRunner === null) {
+            $this->commandRunner = new ProcessCommandRunner();
+        }
+
+        return $this->commandRunner;
     }
 
     /**
@@ -365,9 +390,7 @@ class Runtime
     {
         $this->log($cmd, LogLevel::INFO);
 
-        $process = Process::fromShellCommandline($cmd);
-        $process->setTimeout($timeout);
-        $process->run();
+        $process = $this->getCommandRunner()->run($cmd, $timeout);
 
         $this->log($process->getOutput(), LogLevel::DEBUG);
         if (!$process->isSuccessful()) {
@@ -389,7 +412,7 @@ class Runtime
 
         $cmdDelegate = $cmd;
         if ($sudo === true) {
-            $cmdDelegate = sprintf('sudo %s', $cmd);
+            $cmdDelegate = Shell::sudo($cmd);
         }
 
         if ($jail) {
@@ -397,7 +420,7 @@ class Runtime
             if ($this->getReleaseId() !== null) {
                 $jailPath = sprintf('%s/releases/%s', $jailPath, $this->getReleaseId());
             }
-            $cmdDelegate = sprintf('cd %s && %s', $jailPath, $cmdDelegate);
+            $cmdDelegate = sprintf('cd %s && %s', Shell::arg($jailPath), $cmdDelegate);
         }
 
         // The remote command travels inside double quotes through the local shell:

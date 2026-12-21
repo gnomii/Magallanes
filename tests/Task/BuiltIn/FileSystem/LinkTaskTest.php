@@ -35,7 +35,7 @@ class LinkTaskTest extends TestCase
         $ranCommands = $runtime->getRanCommands();
 
         $testCase = array(
-            0 => 'ln -snf "a.txt" "b.txt"',
+            0 => 'ln -snf a.txt b.txt',
         );
 
         // Check total of Executed Commands
@@ -64,7 +64,7 @@ class LinkTaskTest extends TestCase
         $ranCommands = $runtime->getRanCommands();
 
         $testCase = array(
-            0 => 'ln -P "a.txt" "b.txt"',
+            0 => 'ln -P a.txt b.txt',
         );
 
         // Check total of Executed Commands
@@ -93,7 +93,7 @@ class LinkTaskTest extends TestCase
         $ranCommands = $runtime->getRanCommands();
 
         $testCase = array(
-            0 => 'ln -snf "test.txt" "b.txt"',
+            0 => 'ln -snf test.txt b.txt',
         );
 
         // Check total of Executed Commands

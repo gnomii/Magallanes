@@ -11,6 +11,7 @@
 
 namespace Mage\Task\BuiltIn\Deploy\Release;
 
+use Mage\Runtime\Shell;
 use Symfony\Component\Process\Process;
 use Mage\Task\AbstractTask;
 
@@ -35,7 +36,7 @@ class PrepareTask extends AbstractTask
     {
         $hostPath = $this->runtime->getHostPath();
 
-        $cmdMakeDir = sprintf('mkdir -p %s/releases/%s', $hostPath, $this->runtime->getReleaseId());
+        $cmdMakeDir = sprintf('mkdir -p %s', Shell::arg($hostPath . '/releases/' . $this->runtime->getReleaseId()));
 
         /** @var Process $process */
         $process = $this->runtime->runRemoteCommand($cmdMakeDir, false);

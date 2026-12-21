@@ -1,0 +1,53 @@
+<?php
+
+/*
+ * This file is part of the Magallanes package.
+ *
+ * (c) Andrés Montañez <andres@andresmontanez.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Mage\Tests\Runtime;
+
+use Mage\Runtime\CommandRunner\CommandRunnerInterface;
+use Mage\Runtime\CommandRunner\ProcessCommandRunner;
+use Mage\Runtime\Runtime;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\Process;
+
+class CommandRunnerTest extends TestCase
+{
+    public function testRuntimeDelegatesLocalCommandsToTheRunner(): void
+    {
+        $runner = new class implements CommandRunnerInterface {
+            /** @var array<int, array{string, int}> */
+            public array $calls = [];
+
+            public function run(string $cmd, int $timeout): Process
+            {
+                $this->calls[] = [$cmd, $timeout];
+                return new ProcessMockup($cmd);
+            }
+        };
+
+        $runtime = new Runtime();
+        $runtime->setCommandRunner($runner);
+        $runtime->runLocalCommand('ls -l', 42);
+
+        $this->assertSame([['ls -l', 42]], $runner->calls);
+    }
+
+    public function testDefaultRunnerExecutesTheCommand(): void
+    {
+        $runtime = new Runtime();
+        $this->assertInstanceOf(ProcessCommandRunner::class, $runtime->getCommandRunner());
+
+        $process = $runtime->runLocalCommand('echo "mage"', 5);
+
+        $this->assertTrue($process->isSuccessful());
+        $this->assertSame("mage\n", $process->getOutput());
+        $this->assertSame(5.0, $process->getTimeout());
+    }
+}
