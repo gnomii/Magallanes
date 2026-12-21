@@ -2,6 +2,7 @@ CHANGELOG for 5.X
 =================
 
 * mageng (unreleased)
+  * **BC break**: PHP 8.4 minimum.
   * **BC break**: default SSH flags now check host keys (`-q -o StrictHostKeyChecking=accept-new`): unknown hosts are trusted on first use and saved in `~/.ssh/known_hosts`, a changed host key aborts the deployment. Set `ssh.flags` to restore the old behaviour.
   * **BC break**: `host_path` is required when an environment has hosts; deploying without it fails before running anything.
   * **BC break**: with `releases: true` (no number) old releases are no longer considered for cleanup, the `deploy/release/cleanup` task is skipped. Use a number to keep N releases.
