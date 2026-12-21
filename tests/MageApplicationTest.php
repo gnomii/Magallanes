@@ -71,7 +71,7 @@ class MageApplicationTest extends TestCase
         });
 
         $tester = new ApplicationTester($application);
-        $tester->run(['command' => 'foo']);
+        $tester->run(['command' => 'foo'], ['decorated' => false]);
 
         $this->assertStringContainsString('Oops, exception thrown while running command foo', $tester->getDisplay());
     }

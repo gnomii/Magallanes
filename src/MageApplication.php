@@ -147,7 +147,7 @@ class MageApplication extends Application
                     $command = new $class();
                     if ($command instanceof AbstractCommand) {
                         $command->setRuntime($this->runtime);
-                        $this->add($command);
+                        $this->addCommand($command);
                     }
                 }
             }

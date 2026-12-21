@@ -47,7 +47,6 @@ class ChangeBranchTask extends AbstractTask
     public function execute(): bool
     {
         $options = $this->getOptions();
-        /** @var string|bool */
         $branch = $this->runtime->getVar('git_revert_branch', null);
 
         if (!$branch) {
