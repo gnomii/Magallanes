@@ -1,6 +1,17 @@
 CHANGELOG for 5.X
 =================
 
+* mageng (unreleased)
+  * **BC break**: default SSH flags now check host keys (`-q -o StrictHostKeyChecking=accept-new`): unknown hosts are trusted on first use and saved in `~/.ssh/known_hosts`, a changed host key aborts the deployment. Set `ssh.flags` to restore the old behaviour.
+  * **BC break**: `host_path` is required when an environment has hosts; deploying without it fails before running anything.
+  * **BC break**: with `releases: true` (no number) old releases are no longer considered for cleanup, the `deploy/release/cleanup` task is skipped. Use a number to keep N releases.
+  * Fix: remote commands are fully escaped for the local shell (`$`, backticks, `\` were interpreted locally before being sent over SSH).
+  * Fix: `releases:rollback` and `releases:list` no longer exit with code 0 on failure.
+  * Fix: a failed deployment now removes the local tarball and checks out the original branch again.
+  * Fix: release cleanup and `releases:list` ignore entries of the `releases` folder that are not releases.
+  * Fix: `git/change-branch` restores a detached HEAD, and a configured `tag` wins over a configured `branch`.
+  * Fix: an empty `.mage.yml` is reported as an invalid configuration instead of a PHP TypeError.
+
 * 5.0.0 (2022-04-15)
   * v5 series release.
   * Refactored for Symfony 6 and PHP 8.

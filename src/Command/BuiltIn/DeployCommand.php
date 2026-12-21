@@ -69,8 +69,10 @@ class DeployCommand extends AbstractCommand
         $output->writeln('Starting <fg=blue>Magallanes</>');
         $output->writeln('');
 
+        $deployed = false;
         try {
             $this->runtime->setEnvironment($input->getArgument('environment'));
+            $this->checkHostPath();
 
             $strategy = $this->runtime->guessStrategy();
             $this->taskFactory = new TaskFactory($this->runtime);
@@ -111,11 +113,16 @@ class DeployCommand extends AbstractCommand
 
             $output->writeln('');
             $this->runDeployment($output, $strategy);
+            $deployed = true;
         } catch (RuntimeException $exception) {
             $output->writeln('');
             $output->writeln(sprintf('<error>%s</error>', $exception->getMessage()));
             $output->writeln('');
             $this->statusCode = 7;
+        } finally {
+            if (!$deployed) {
+                $this->restoreLocalState($output);
+            }
         }
 
         $output->writeln('Finished <fg=blue>Magallanes</>');
@@ -288,6 +295,30 @@ class DeployCommand extends AbstractCommand
         $output->writeln('');
 
         return ($succeededTasks == $totalTasks);
+    }
+
+    /**
+     * After a failed deployment, undo what the Post Deploy stage would have undone:
+     * remove the local tarball and checkout the branch the working copy was on
+     */
+    protected function restoreLocalState(OutputInterface $output): void
+    {
+        $tarLocal = $this->runtime->getVar('tar_local');
+        $revertBranch = $this->runtime->getVar('git_revert_branch');
+        if (!$tarLocal && !$revertBranch) {
+            return;
+        }
+
+        $output->writeln('    Restoring local state after the failure');
+        if ($tarLocal) {
+            $this->runtime->runLocalCommand(sprintf('rm -f %s', $tarLocal));
+        }
+
+        if ($revertBranch) {
+            $gitPath = $this->runtime->getVar('git_path', 'git');
+            $this->runtime->runLocalCommand(sprintf('%s checkout %s', $gitPath, $revertBranch));
+        }
+        $output->writeln('');
     }
 
     /**

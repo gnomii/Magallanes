@@ -1,0 +1,13 @@
+magephp:
+    log_dir: .logs/
+    environments:
+        test:
+            user: tester
+            branch: master
+            tag: v1.0.0
+            host_path: /var/www/test
+            hosts:
+                - testhost
+            pre-deploy:
+            on-deploy:
+            post-deploy:

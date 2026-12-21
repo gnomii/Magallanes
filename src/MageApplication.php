@@ -51,7 +51,7 @@ class MageApplication extends Application
             $output = $event->getOutput();
             $command = $event->getCommand();
             $output->writeln(
-                sprintf('Oops, exception thrown while running command <info>%s</info>', $command->getName())
+                sprintf('Oops, exception thrown while running command <info>%s</info>', $command?->getName())
             );
             $exitCode = $event->getExitCode();
             $event->setError(new \LogicException('Caught exception', $exitCode, $event->getError()));
@@ -79,7 +79,7 @@ class MageApplication extends Application
             throw new RuntimeException(sprintf('Error parsing the file "%s".', $this->file));
         }
 
-        if (array_key_exists('magephp', $config) && is_array($config['magephp'])) {
+        if (is_array($config) && array_key_exists('magephp', $config) && is_array($config['magephp'])) {
             $logger = null;
             if (
                 array_key_exists('log_dir', $config['magephp']) &&

@@ -41,7 +41,7 @@ class CopyTask extends AbstractTask
         $user = $this->runtime->getEnvOption('user', $this->runtime->getCurrentUser());
         $host = $this->runtime->getHostName();
         $sshConfig = $sshConfig = $this->runtime->getSSHConfig();
-        $hostPath = rtrim($this->runtime->getEnvOption('host_path'), '/');
+        $hostPath = $this->runtime->getHostPath();
         $currentReleaseId = $this->runtime->getReleaseId();
 
         $tarPath = $this->runtime->getEnvOption('tar_extract_path', 'tar');

@@ -116,7 +116,7 @@ class RuntimeTest extends TestCase
         $this->assertEquals('22', $sshConfig['port']);
 
         $this->assertTrue(array_key_exists('flags', $sshConfig));
-        $this->assertEquals('-q -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no', $sshConfig['flags']);
+        $this->assertEquals('-q -o StrictHostKeyChecking=accept-new', $sshConfig['flags']);
     }
 
     public function testSSHConfigPortDefinedInHostNotation()
@@ -146,7 +146,7 @@ class RuntimeTest extends TestCase
         $this->assertEquals('22', $sshConfig['port']);
 
         $this->assertTrue(array_key_exists('flags', $sshConfig));
-        $this->assertEquals('-q -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no', $sshConfig['flags']);
+        $this->assertEquals('-q -o StrictHostKeyChecking=accept-new', $sshConfig['flags']);
     }
 
     public function testSSHConfigCustomOptions()

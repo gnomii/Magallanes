@@ -35,7 +35,7 @@ class RollbackCommand extends DeployCommand
             ->setName('releases:rollback')
             ->setDescription('Rollback to a release on an environment')
             ->addArgument('environment', InputArgument::REQUIRED, 'Name of the environment to deploy to')
-            ->addArgument('release', InputArgument::REQUIRED, 'The ID or the Index of the release to rollback to');
+            ->addArgument('release', InputArgument::REQUIRED, 'The ID of the release to rollback to');
     }
 
     /**
@@ -84,7 +84,7 @@ class RollbackCommand extends DeployCommand
             $this->runDeployment($output, $strategy);
         } catch (RuntimeException $exception) {
             $output->writeln(sprintf('<error>%s</error>', $exception->getMessage()));
-            $this->statusCode = $exception->getCode();
+            $this->statusCode = $this->getExitCode($exception);
         }
 
         $output->writeln('Finished <fg=blue>Magallanes</>');
@@ -98,7 +98,10 @@ class RollbackCommand extends DeployCommand
     protected function checkReleaseAvailability(string $releaseToRollback): bool
     {
         $hosts = $this->runtime->getEnvOption('hosts');
-        $hostPath = rtrim($this->runtime->getEnvOption('host_path'), '/');
+        if (!is_array($hosts)) {
+            $hosts = [];
+        }
+        $hostPath = $this->runtime->getHostPath();
 
         $availableInHosts = 0;
         foreach ($hosts as $host) {

@@ -51,7 +51,8 @@ class ChangeBranchTask extends AbstractTask
         $branch = $this->runtime->getVar('git_revert_branch', null);
 
         if (!$branch) {
-            $cmdGetCurrent = sprintf('%s branch | grep "*"', $options['path']);
+            // Current branch name, or the commit hash when HEAD is detached
+            $cmdGetCurrent = sprintf('%1$s symbolic-ref --short -q HEAD || %1$s rev-parse HEAD', $options['path']);
 
             /** @var Process $process */
             $process = $this->runtime->runLocalCommand($cmdGetCurrent);
@@ -59,13 +60,14 @@ class ChangeBranchTask extends AbstractTask
                 return false;
             }
 
-            $currentBranch = str_replace('* ', '', trim($process->getOutput()));
-            if ($currentBranch === $options['branch']) {
+            $currentBranch = trim($process->getOutput());
+            if (!$options['tag'] && $currentBranch === $options['branch']) {
                 throw new SkipException();
             }
 
             $branch = $options['tag'] ? $options['tag'] : $options['branch'];
             $this->runtime->setVar('git_revert_branch', $currentBranch);
+            $this->runtime->setVar('git_path', strval($options['path']));
         }
 
         $cmdChange = sprintf('%s checkout %s', $options['path'], $branch);

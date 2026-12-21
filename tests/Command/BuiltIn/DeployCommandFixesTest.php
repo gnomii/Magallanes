@@ -1,0 +1,195 @@
+<?php
+
+/*
+ * This file is part of the Magallanes package.
+ *
+ * (c) Andrés Montañez <andres@andresmontanez.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Mage\Tests\Command\BuiltIn;
+
+use Mage\Runtime\Exception\RuntimeException;
+use Mage\Runtime\Runtime;
+use Mage\Tests\MageApplicationMockup;
+use Mage\Tests\Runtime\RuntimeMockup;
+use Mage\MageApplication;
+use Symfony\Component\Console\Tester\CommandTester;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Regression tests for the fixes made on the "mageng" branch
+ */
+class DeployCommandFixesTest extends TestCase
+{
+    private const SSH = 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new';
+    private const GIT_CURRENT = 'git symbolic-ref --short -q HEAD || git rev-parse HEAD';
+
+    private function resource(string $file): string
+    {
+        return __DIR__ . '/../../Resources/' . $file;
+    }
+
+    /**
+     * @param array<string, string> $input
+     * @return array{0: CommandTester, 1: RuntimeMockup}
+     */
+    private function mage(string $resource, string $commandName, array $input, ?callable $setup = null): array
+    {
+        $application = new MageApplicationMockup($this->resource($resource));
+        /** @var RuntimeMockup $runtime */
+        $runtime = $application->getRuntime();
+        if ($setup !== null) {
+            $setup($runtime);
+        }
+
+        $command = $application->find($commandName);
+        $tester = new CommandTester($command);
+        $tester->execute(array_merge(['command' => $command->getName()], $input));
+
+        return [$tester, $runtime];
+    }
+
+    public function testRemoteCommandIsEscapedForTheLocalShell(): void
+    {
+        $runtime = new RuntimeMockup();
+        $runtime->setConfiguration(['environments' => ['test' => ['user' => 'tester', 'host_path' => '/var/www/test']]]);
+        $runtime->setEnvironment('test');
+        $runtime->setWorkingHost('testhost');
+        $runtime->setStage(Runtime::ON_DEPLOY);
+
+        $runtime->runCommand('echo $(hostname) `id` "q" \\n');
+
+        $this->assertEquals(
+            [self::SSH . ' tester@testhost "cd /var/www/test && echo \$(hostname) \`id\` \"q\" \\\\n"'],
+            $runtime->getRanCommands()
+        );
+    }
+
+    public function testDefaultSshFlagsCheckHostKeys(): void
+    {
+        $runtime = new Runtime();
+        $flags = $runtime->getSSHConfig()['flags'];
+
+        $this->assertStringNotContainsString('StrictHostKeyChecking=no', $flags);
+        $this->assertStringNotContainsString('UserKnownHostsFile=/dev/null', $flags);
+    }
+
+    public function testHostPathIsRequired(): void
+    {
+        $runtime = new Runtime();
+        $runtime->setConfiguration(['environments' => ['test' => ['hosts' => ['testhost']]]]);
+        $runtime->setEnvironment('test');
+
+        $this->expectException(RuntimeException::class);
+        $runtime->getHostPath();
+    }
+
+    public function testDeployWithoutHostPathRunsNothing(): void
+    {
+        [$tester, $runtime] = $this->mage('testhost-no-host-path.yml', 'deploy', ['environment' => 'test']);
+
+        $this->assertEquals([], $runtime->getRanCommands());
+        $this->assertStringContainsString('host_path', $tester->getDisplay());
+        $this->assertNotEquals(0, $tester->getStatusCode());
+    }
+
+    public function testRollbackFailureReturnsNonZeroExitCode(): void
+    {
+        [$tester] = $this->mage(
+            'testhost-rollback-invalid-task.yml',
+            'releases:rollback',
+            ['environment' => 'test', 'release' => '20170101015115']
+        );
+
+        $this->assertStringContainsString('Invalid task name "invalid/task"', $tester->getDisplay());
+        $this->assertNotEquals(0, $tester->getStatusCode());
+    }
+
+    public function testFailedDeploymentRestoresBranchAndRemovesTarball(): void
+    {
+        [$tester, $runtime] = $this->mage(
+            'testhost.yml',
+            'deploy',
+            ['environment' => 'test'],
+            function (RuntimeMockup $runtime) {
+                $runtime->forceFail(self::SSH . ' tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:warmup --env=dev"');
+            }
+        );
+
+        $ranCommands = $runtime->getRanCommands();
+        $this->assertEquals(['rm -f /tmp/mageXYZ', 'git checkout master'], array_slice($ranCommands, -2));
+        $this->assertNotEquals(0, $tester->getStatusCode());
+    }
+
+    public function testReleasesTrueDoesNotDeleteAnything(): void
+    {
+        [$tester, $runtime] = $this->mage('testhost-releases-true.yml', 'deploy', ['environment' => 'test']);
+
+        foreach ($runtime->getRanCommands() as $command) {
+            $this->assertStringNotContainsString('rm -rf', $command);
+        }
+        $this->assertStringContainsString('[Release] Cleaning up old Releases ... SKIPPED', $tester->getDisplay());
+        $this->assertEquals(0, $tester->getStatusCode());
+    }
+
+    public function testCleanupIgnoresEntriesThatAreNotReleases(): void
+    {
+        [$tester, $runtime] = $this->mage('testhost-polluted-releases.yml', 'deploy', ['environment' => 'test']);
+
+        $deletions = array_values(array_filter(
+            $runtime->getRanCommands(),
+            fn (string $command) => str_contains($command, 'rm -rf')
+        ));
+
+        $this->assertEquals(
+            [self::SSH . ' tester@pollutedhost "rm -rf /var/www/test/releases/20170101015110"'],
+            $deletions
+        );
+        $this->assertEquals(0, $tester->getStatusCode());
+    }
+
+    public function testConfiguredTagWinsOverConfiguredBranch(): void
+    {
+        [$tester, $runtime] = $this->mage('git-branch-and-tag.yml', 'deploy', ['environment' => 'test']);
+
+        $this->assertContains('git checkout v1.0.0', $runtime->getRanCommands());
+        $this->assertEquals(0, $tester->getStatusCode());
+    }
+
+    public function testDetachedHeadIsRestored(): void
+    {
+        [$tester, $runtime] = $this->mage(
+            'testhost.yml',
+            'deploy',
+            ['environment' => 'test'],
+            function (RuntimeMockup $runtime) {
+                $runtime->forceOutput(self::GIT_CURRENT, "a1b2c3d4e5\n");
+            }
+        );
+
+        $ranCommands = $runtime->getRanCommands();
+        $this->assertEquals('git checkout a1b2c3d4e5', end($ranCommands));
+        $this->assertEquals(0, $tester->getStatusCode());
+    }
+
+    public function testListSkipsEntriesThatAreNotReleases(): void
+    {
+        [$tester] = $this->mage('testhost-polluted-releases.yml', 'releases:list', ['environment' => 'test']);
+
+        $this->assertStringContainsString('Release ID: 20170101015114', $tester->getDisplay());
+        $this->assertStringNotContainsString('Release ID: shared', $tester->getDisplay());
+        $this->assertEquals(0, $tester->getStatusCode());
+    }
+
+    public function testEmptyConfigurationFileIsRejected(): void
+    {
+        $application = new MageApplication($this->resource('empty.yml'));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('does not have a valid Magallanes configuration');
+        $application->configure();
+    }
+}

@@ -72,7 +72,7 @@ class ListCommand extends AbstractCommand
                 $output->writeln('No hosts defined');
                 $output->writeln('');
             } else {
-                $hostPath = rtrim($this->runtime->getEnvOption('host_path'), '/');
+                $hostPath = $this->runtime->getHostPath();
 
                 foreach ($hosts as $host) {
                     $this->runtime->setWorkingHost($host);
@@ -88,7 +88,11 @@ class ListCommand extends AbstractCommand
 
                     $releases = [];
                     if (trim($process->getOutput()) != '') {
-                        $releases = explode("\n", trim($process->getOutput()));
+                        // Only release folders (YmdHis) are listed, anything else is ignored
+                        $releases = array_filter(
+                            explode("\n", trim($process->getOutput())),
+                            fn (string $release): bool => preg_match('/^\d{14}$/', $release) === 1
+                        );
                         rsort($releases);
                     }
 
@@ -138,7 +142,7 @@ class ListCommand extends AbstractCommand
             }
         } catch (RuntimeException $exception) {
             $output->writeln(sprintf('<error>%s</error>', $exception->getMessage()));
-            $this->statusCode = $exception->getCode();
+            $this->statusCode = $this->getExitCode($exception);
         }
 
         $output->writeln('Finished <fg=blue>Magallanes</>');

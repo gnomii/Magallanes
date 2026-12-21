@@ -33,7 +33,7 @@ class PrepareTask extends AbstractTask
 
     public function execute(): bool
     {
-        $hostPath = rtrim($this->runtime->getEnvOption('host_path'), '/');
+        $hostPath = $this->runtime->getHostPath();
 
         $cmdMakeDir = sprintf('mkdir -p %s/releases/%s', $hostPath, $this->runtime->getReleaseId());
 

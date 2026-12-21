@@ -15,11 +15,12 @@ use Symfony\Component\Process\Process;
 class ProcessMockup extends Process
 {
     public $forceFail = [];
+    public $forceOutput = [];
     protected $commandline;
     protected $timeout;
     protected $success = true;
 
-    public function __construct($commandline, string $cwd = null, array $env = null, $input = null, ?float $timeout = 60)
+    public function __construct($commandline, ?string $cwd = null, ?array $env = null, $input = null, ?float $timeout = 60)
     {
         $this->commandline = $commandline;
     }
@@ -30,25 +31,25 @@ class ProcessMockup extends Process
         return $this;
     }
 
-    public function run(callable $callback = null, array $env = array()): int
+    public function run(?callable $callback = null, array $env = array()): int
     {
         if (in_array($this->commandline, $this->forceFail)) {
             $this->success = false;
         }
 
-        if ($this->commandline == 'ssh -p 22 -q -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no tester@host1 "readlink -f /var/www/test/current"') {
+        if ($this->commandline == 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@host1 "readlink -f /var/www/test/current"') {
             $this->success = false;
         }
 
-        if ($this->commandline == 'ssh -p 22 -q -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no tester@host3 "ls -1 /var/www/test/releases"') {
+        if ($this->commandline == 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@host3 "ls -1 /var/www/test/releases"') {
             $this->success = false;
         }
 
-        if ($this->commandline == 'scp -P 22 -q -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no /tmp/mageXYZ tester@host4:/var/www/test/releases/1234567890/mageXYZ') {
+        if ($this->commandline == 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ tester@host4:/var/www/test/releases/1234567890/mageXYZ') {
             $this->success = false;
         }
 
-        if ($this->commandline == 'ssh -p 22 -q -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no tester@hostdemo2 "ls -1 /var/www/test/releases"') {
+        if ($this->commandline == 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@hostdemo2 "ls -1 /var/www/test/releases"') {
             $this->success = false;
         }
 
@@ -71,8 +72,16 @@ class ProcessMockup extends Process
 
     public function getOutput(): string
     {
-        if ($this->commandline == 'git branch | grep "*"') {
-            return '* master';
+        if (array_key_exists($this->commandline, $this->forceOutput)) {
+            return $this->forceOutput[$this->commandline];
+        }
+
+        if ($this->commandline == 'git symbolic-ref --short -q HEAD || git rev-parse HEAD') {
+            return 'master';
+        }
+
+        if ($this->commandline == 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@pollutedhost "ls -1 /var/www/test/releases"') {
+            return implode("\n", ['20170101015110', '20170101015111', '20170101015112', 'shared', '20170101015113', '20170101015114']);
         }
 
         // Make composer build 20 days old
@@ -98,35 +107,35 @@ class ProcessMockup extends Process
             return 'Composer version 1.3.0 no build';
         }
 
-        if ($this->commandline == 'ssh -p 22 -q -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no tester@testhost "ls -1 /var/www/test/releases"') {
+        if ($this->commandline == 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"') {
             return implode("\n", ['20170101015110', '20170101015111', '20170101015112', '20170101015113', '20170101015114', '20170101015115', '20170101015116', '20170101015117']);
         }
 
-        if ($this->commandline == 'ssh -p 22 -q -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no tester@testhost "readlink -f /var/www/test/current"') {
+        if ($this->commandline == 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "readlink -f /var/www/test/current"') {
             return '/var/www/test/releases/20170101015117';
         }
 
-        if ($this->commandline == 'ssh -p 202 -q -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no tester@testhost "ls -1 /var/www/test/releases"') {
+        if ($this->commandline == 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"') {
             return implode("\n", ['20170101015110', '20170101015111', '20170101015112', '20170101015113', '20170101015114', '20170101015115', '20170101015116', '20170101015117']);
         }
 
-        if ($this->commandline == 'ssh -p 202 -q -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no tester@testhost "readlink -f /var/www/test/current"') {
+        if ($this->commandline == 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "readlink -f /var/www/test/current"') {
             return '/var/www/test/releases/20170101015117';
         }
 
-        if ($this->commandline == 'ssh -p 22 -q -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no tester@host1 "ls -1 /var/www/test/releases"') {
+        if ($this->commandline == 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@host1 "ls -1 /var/www/test/releases"') {
             return implode("\n", ['20170101015110', '20170101015111', '20170101015112', '20170101015113', '20170101015114', '20170101015115', '20170101015116', '20170101015117']);
         }
 
-        if ($this->commandline == 'ssh -p 22 -q -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no tester@hostdemo1 "ls -1 /var/www/test/releases"') {
+        if ($this->commandline == 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@hostdemo1 "ls -1 /var/www/test/releases"') {
             return implode("\n", ['20170101015110', '20170101015111', '20170101015112', '20170101015113', '20170101015114', '20170101015115', '20170101015116', '20170101015117']);
         }
 
-        if ($this->commandline == 'ssh -p 22 -q -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no tester@hostdemo3 "ls -1 /var/www/test/releases"') {
+        if ($this->commandline == 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@hostdemo3 "ls -1 /var/www/test/releases"') {
             return implode("\n", ['20170101015110', '20170101015111', '20170101015112', '20170101015113', '20170101015114', '20170101015116', '20170101015117']);
         }
 
-        if ($this->commandline == 'ssh -p 22 -q -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no tester@host2 "ls -1 /var/www/test/releases"') {
+        if ($this->commandline == 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@host2 "ls -1 /var/www/test/releases"') {
             return '';
         }
 

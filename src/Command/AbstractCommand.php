@@ -14,6 +14,7 @@ namespace Mage\Command;
 use Mage\MageApplication;
 use Mage\Utils;
 use Mage\Runtime\Runtime;
+use Mage\Runtime\Exception\RuntimeException;
 use Psr\Log\LogLevel;
 use Symfony\Component\Console\Command\Command;
 
@@ -51,6 +52,28 @@ abstract class AbstractCommand extends Command
     {
         $utils = new Utils();
         return $utils->getStageName($this->runtime->getStage());
+    }
+
+    /**
+     * Ensures "host_path" is defined when the environment has hosts
+     *
+     * @throws RuntimeException
+     */
+    protected function checkHostPath(): void
+    {
+        $hosts = $this->runtime->getEnvOption('hosts');
+        if (is_array($hosts) && count($hosts) > 0) {
+            $this->runtime->getHostPath();
+        }
+    }
+
+    /**
+     * Returns the exit code for an exception, never 0
+     */
+    protected function getExitCode(\Throwable $exception): int
+    {
+        $code = intval($exception->getCode());
+        return $code !== 0 ? $code : 7;
     }
 
     /**

@@ -18,6 +18,7 @@ class RuntimeMockup extends Runtime
     protected $ranCommands = [];
     protected $ranCommandTimeouts = [];
     protected $forceFail = [];
+    protected $forceOutput = [];
 
     public function getRanCommands()
     {
@@ -48,6 +49,7 @@ class RuntimeMockup extends Runtime
 
         $process = new ProcessMockup($cmd);
         $process->forceFail = $this->forceFail;
+        $process->forceOutput = $this->forceOutput;
         $process->setTimeout($timeout);
         $process->run();
 
@@ -77,5 +79,10 @@ class RuntimeMockup extends Runtime
     public function forceFail($cmd): void
     {
         $this->forceFail[] = $cmd;
+    }
+
+    public function forceOutput(string $cmd, string $output): void
+    {
+        $this->forceOutput[$cmd] = $output;
     }
 }

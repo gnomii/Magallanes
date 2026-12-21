@@ -39,7 +39,7 @@ class ReleaseTask extends AbstractTask implements ExecuteOnRollbackInterface
             throw new ErrorException('This task is only available with releases enabled', 40);
         }
 
-        $hostPath = rtrim($this->runtime->getEnvOption('host_path'), '/');
+        $hostPath = $this->runtime->getHostPath();
         $releaseId = $this->runtime->getReleaseId();
 
         $symlink = $this->runtime->getEnvOption('symlink', 'current');

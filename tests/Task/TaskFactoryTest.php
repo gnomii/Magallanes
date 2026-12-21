@@ -64,8 +64,8 @@ class TaskFactoryTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'rsync -e "ssh -p 22 -q -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no" -avz --exclude=.git ./ app@webserver:/var/www/myapp',
-            1 => 'ssh -p 22 -q -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no app@webserver "cd /var/www/myapp && echo \"custom-valid\""',
+            0 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git ./ app@webserver:/var/www/myapp',
+            1 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new app@webserver "cd /var/www/myapp && echo \"custom-valid\""',
         );
 
         // Check total of Executed Commands

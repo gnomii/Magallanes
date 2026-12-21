@@ -34,6 +34,11 @@ class Runtime
     public const POST_RELEASE = 'post-release';
 
     /**
+     * Default SSH flags: host keys are checked, unknown hosts are trusted on first use
+     */
+    public const DEFAULT_SSH_FLAGS = '-q -o StrictHostKeyChecking=accept-new';
+
+    /**
      * @var array<string, mixed> Magallanes configuration
      */
     protected array $configuration = [];
@@ -387,14 +392,17 @@ class Runtime
             $cmdDelegate = sprintf('sudo %s', $cmd);
         }
 
-        $hostPath = rtrim($this->getEnvOption('host_path'), '/');
-        if ($jail && $this->getReleaseId() !== null) {
-            $cmdDelegate = sprintf('cd %s/releases/%s && %s', $hostPath, $this->getReleaseId(), $cmdDelegate);
-        } elseif ($jail) {
-            $cmdDelegate = sprintf('cd %s && %s', $hostPath, $cmdDelegate);
+        if ($jail) {
+            $jailPath = $this->getHostPath();
+            if ($this->getReleaseId() !== null) {
+                $jailPath = sprintf('%s/releases/%s', $jailPath, $this->getReleaseId());
+            }
+            $cmdDelegate = sprintf('cd %s && %s', $jailPath, $cmdDelegate);
         }
 
-        $cmdRemote = str_replace('"', '\"', $cmdDelegate);
+        // The remote command travels inside double quotes through the local shell:
+        // escape every character the local shell would interpret there
+        $cmdRemote = addcslashes($cmdDelegate, '\\"$`');
         $cmdLocal = sprintf(
             'ssh -p %d %s %s@%s "%s"',
             $sshConfig['port'],
@@ -408,6 +416,24 @@ class Runtime
     }
 
     /**
+     * Get the deployment path on the hosts, without trailing slash
+     *
+     * @throws RuntimeException if the "host_path" option is not defined
+     */
+    public function getHostPath(): string
+    {
+        $hostPath = rtrim(strval($this->getEnvOption('host_path', '')), '/');
+        if ($hostPath === '') {
+            throw new RuntimeException(
+                sprintf('The "host_path" option is not defined for the environment "%s".', $this->getEnvironment()),
+                110
+            );
+        }
+
+        return $hostPath;
+    }
+
+    /**
      * Get the SSH configuration based on the environment
      *
      * @return array<string, string>
@@ -418,7 +444,7 @@ class Runtime
             'ssh',
             [
                 'port' => 22,
-                'flags' => '-q -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no'
+                'flags' => self::DEFAULT_SSH_FLAGS
             ]
         );
 
@@ -431,7 +457,7 @@ class Runtime
         }
 
         if (!array_key_exists('flags', $sshConfig)) {
-            $sshConfig['flags'] = '-q -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no';
+            $sshConfig['flags'] = self::DEFAULT_SSH_FLAGS;
         }
 
         if (!array_key_exists('timeout', $sshConfig)) {

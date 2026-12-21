@@ -13,6 +13,7 @@ namespace Mage\Task\BuiltIn\Deploy\Release;
 
 use Symfony\Component\Process\Process;
 use Mage\Task\AbstractTask;
+use Mage\Task\Exception\SkipException;
 
 /**
  * Release Task - Cleanup old releases
@@ -33,36 +34,49 @@ class CleanupTask extends AbstractTask
 
     public function execute(): bool
     {
-        $hostPath = rtrim($this->runtime->getEnvOption('host_path'), '/');
-        $currentReleaseId = $this->runtime->getReleaseId();
         $maxReleases = $this->runtime->getEnvOption('releases');
+        if (!is_int($maxReleases) || $maxReleases < 1) {
+            // "releases: true" enables releases without a limit: nothing to clean up
+            throw new SkipException();
+        }
+
+        $hostPath = $this->runtime->getHostPath();
+        $currentReleaseId = $this->runtime->getReleaseId();
 
         $cmdListReleases = sprintf('ls -1 %s/releases', $hostPath);
 
         /** @var Process $process */
         $process = $this->runtime->runRemoteCommand($cmdListReleases, false);
-        if ($process->isSuccessful()) {
-            $releases = $process->getOutput();
-            $releases = explode("\n", trim($releases));
+        if (!$process->isSuccessful()) {
+            return false;
+        }
 
-            if (count($releases) > $maxReleases) {
-                sort($releases);
-                $releasesToDelete = array_slice($releases, 0, count($releases) - $maxReleases);
-                foreach ($releasesToDelete as $releaseId) {
-                    if ($releaseId !== $currentReleaseId) {
-                        $cmdDeleteRelease = sprintf('rm -rf %s/releases/%s', $hostPath, $releaseId);
-                        /** @var Process $process */
-                        $process = $this->runtime->runRemoteCommand($cmdDeleteRelease, false);
-                        if (!$process->isSuccessful()) {
-                            return false;
-                        }
-                    }
-                }
-            }
+        // Only numeric entries are releases, anything else in the folder is left alone
+        $releases = array_values(array_filter(
+            explode("\n", trim($process->getOutput())),
+            fn (string $release): bool => ctype_digit($release)
+        ));
 
+        if (count($releases) <= $maxReleases) {
             return true;
         }
 
-        return false;
+        sort($releases);
+        $releasesToDelete = array_slice($releases, 0, count($releases) - $maxReleases);
+        foreach ($releasesToDelete as $releaseId) {
+            if ($releaseId === $currentReleaseId) {
+                continue;
+            }
+
+            $cmdDeleteRelease = sprintf('rm -rf %s/releases/%s', $hostPath, $releaseId);
+
+            /** @var Process $process */
+            $process = $this->runtime->runRemoteCommand($cmdDeleteRelease, false);
+            if (!$process->isSuccessful()) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

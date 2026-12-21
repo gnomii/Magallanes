@@ -38,8 +38,7 @@ class RsyncTask extends AbstractTask
         $sshConfig = $this->runtime->getSSHConfig();
         $user = $this->runtime->getEnvOption('user', $this->runtime->getCurrentUser());
         $host = $this->runtime->getHostName();
-        $hostPath = rtrim($this->runtime->getEnvOption('host_path'), '/');
-        $targetDir = rtrim($hostPath, '/');
+        $targetDir = $this->runtime->getHostPath();
 
         if ($this->runtime->getEnvOption('releases', false)) {
             throw new ErrorException('Can\'t be used with Releases, use "deploy/tar/copy"');
