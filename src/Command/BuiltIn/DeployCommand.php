@@ -12,6 +12,7 @@
 namespace Mage\Command\BuiltIn;
 
 use Mage\Runtime\Shell;
+use Mage\Deploy\HostLock;
 use Mage\Deploy\Strategy\StrategyInterface;
 use Mage\Runtime\Exception\RuntimeException;
 use Mage\Runtime\Runtime;
@@ -20,6 +21,7 @@ use Mage\Task\AbstractTask;
 use Mage\Task\Exception\ErrorException;
 use Mage\Task\Exception\SkipException;
 use Mage\Task\TaskFactory;
+use Mage\Task\BuiltIn\Deploy\ReleaseTask;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputOption;
@@ -34,6 +36,14 @@ use Mage\Command\AbstractCommand;
 class DeployCommand extends AbstractCommand
 {
     protected TaskFactory $taskFactory;
+
+    protected ?HostLock $hostLock = null;
+
+    /** @var array<string, string> Target of the release symlink of each host before the switch */
+    protected array $previousReleases = [];
+
+    /** @var array<string, string[]> Hosts on which each stage started */
+    protected array $startedHosts = [];
 
     /**
      * Configure the Command
@@ -113,6 +123,7 @@ class DeployCommand extends AbstractCommand
 
 
             $output->writeln('');
+            $this->acquireLock();
             $this->runDeployment($output, $strategy);
             $deployed = true;
         } catch (RuntimeException $exception) {
@@ -122,8 +133,10 @@ class DeployCommand extends AbstractCommand
             $this->statusCode = 7;
         } finally {
             if (!$deployed) {
+                $this->recoverHosts($output);
                 $this->restoreLocalState($output);
             }
+            $this->releaseLock();
         }
 
         $output->writeln('Finished <fg=blue>Magallanes</>');
@@ -150,6 +163,7 @@ class DeployCommand extends AbstractCommand
 
         // Run "On Release" Tasks
         $this->runtime->setStage(Runtime::ON_RELEASE);
+        $this->recordPreviousReleases();
         $this->runOnHosts($output, $strategy->getOnReleaseTasks());
 
         // Run "Post Release" Tasks
@@ -180,6 +194,7 @@ class DeployCommand extends AbstractCommand
         }
 
         foreach ($hosts as $host) {
+            $this->startedHosts[strval($this->runtime->getStage())][] = $host;
             $this->runtime->setWorkingHost($host);
             if (!$this->runTasks($output, $tasks)) {
                 $this->runtime->setWorkingHost(null);
@@ -296,6 +311,100 @@ class DeployCommand extends AbstractCommand
         $output->writeln('');
 
         return ($succeededTasks == $totalTasks);
+    }
+
+    /**
+     * Reads where the release symlink of each host points to, before switching it
+     */
+    protected function recordPreviousReleases(): void
+    {
+        $this->previousReleases = [];
+        if (!$this->runtime->getEnvOption('releases', false)) {
+            return;
+        }
+
+        $hosts = $this->runtime->getEnvOption('hosts', []);
+        foreach (is_array($hosts) ? $hosts : [] as $host) {
+            $this->runtime->setWorkingHost($host);
+            $symlink = strval($this->runtime->getEnvOption('symlink', 'current'));
+            $process = $this->runtime->runRemoteCommand(
+                sprintf('readlink %s', Shell::arg($this->runtime->getHostPath() . '/' . $symlink)),
+                false
+            );
+            $target = trim($process->getOutput());
+            if ($process->isSuccessful() && $target !== '') {
+                $this->previousReleases[$host] = $target;
+            }
+            $this->runtime->setWorkingHost(null);
+        }
+    }
+
+    /**
+     * After a failure, puts back the previous release on the hosts already switched
+     * and removes the incomplete release from the hosts it was copied to
+     */
+    protected function recoverHosts(OutputInterface $output): void
+    {
+        if (!$this->runtime->getEnvOption('releases', false)) {
+            return;
+        }
+
+        $stage = $this->runtime->getStage();
+        $switchedHosts = $stage === Runtime::ON_RELEASE ? $this->startedHosts[Runtime::ON_RELEASE] ?? [] : [];
+        // A rollback targets an existing release: it is never removed
+        $releaseIncomplete = in_array($stage, [Runtime::ON_DEPLOY, Runtime::ON_RELEASE], true);
+        $copiedHosts = $releaseIncomplete && !$this->runtime->inRollback()
+            ? $this->startedHosts[Runtime::ON_DEPLOY] ?? []
+            : [];
+
+        if (count($switchedHosts) === 0 && count($copiedHosts) === 0) {
+            return;
+        }
+
+        $output->writeln('    Recovering hosts after the failure:');
+        foreach ($switchedHosts as $host) {
+            if (!array_key_exists($host, $this->previousReleases)) {
+                $output->writeln(sprintf('        %s: no previous release to go back to', $host));
+                continue;
+            }
+
+            $this->runtime->setWorkingHost($host);
+            $cmdSwitch = ReleaseTask::buildSwitchCommand($this->runtime, $this->previousReleases[$host]);
+            $switched = $this->runtime->runRemoteCommand($cmdSwitch, false, $this->runtime->getTimeout('release'))
+                ->isSuccessful();
+            $output->writeln(sprintf(
+                '        %s: %s %s',
+                $host,
+                $switched ? 'back to' : '<fg=red>FAILED to go back to</>',
+                $this->previousReleases[$host]
+            ));
+        }
+
+        foreach ($copiedHosts as $host) {
+            $this->runtime->setWorkingHost($host);
+            $releaseDir = sprintf('%s/releases/%s', $this->runtime->getHostPath(), $this->runtime->getReleaseId());
+            $this->runtime->runRemoteCommand(sprintf('rm -rf %s', Shell::arg($releaseDir)), false);
+        }
+
+        $this->runtime->setWorkingHost(null);
+        $output->writeln('');
+    }
+
+    /**
+     * Locks the hosts of the environment for the duration of the command
+     *
+     * @throws RuntimeException if a host is already locked
+     */
+    protected function acquireLock(): void
+    {
+        $this->hostLock = new HostLock($this->runtime);
+        $this->hostLock->acquire();
+    }
+
+    protected function releaseLock(): void
+    {
+        $this->hostLock?->release();
+        $this->hostLock = null;
     }
 
     /**

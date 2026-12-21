@@ -76,6 +76,11 @@ class RuntimeMockup extends Runtime
         return $this;
     }
 
+    public function getLockOwner(): string
+    {
+        return 'deployer';
+    }
+
     public function forceFail($cmd): void
     {
         $this->forceFail[] = $cmd;

@@ -128,7 +128,12 @@ class DeployCommandFixesTest extends TestCase
         );
 
         $ranCommands = $runtime->getRanCommands();
-        $this->assertEquals(['rm -f /tmp/mageXYZ', 'git checkout master'], array_slice($ranCommands, -2));
+        $this->assertEquals([
+            self::SSH . ' tester@testhost "rm -rf /var/www/test/releases/1234567890"',
+            'rm -f /tmp/mageXYZ',
+            'git checkout master',
+            self::SSH . ' tester@testhost "rm -rf /var/www/test/.mage.lock"',
+        ], array_slice($ranCommands, -4));
         $this->assertNotEquals(0, $tester->getStatusCode());
     }
 
@@ -137,7 +142,7 @@ class DeployCommandFixesTest extends TestCase
         [$tester, $runtime] = $this->mage('testhost-releases-true.yml', 'deploy', ['environment' => 'test']);
 
         foreach ($runtime->getRanCommands() as $command) {
-            $this->assertStringNotContainsString('rm -rf', $command);
+            $this->assertStringNotContainsString('rm -rf /var/www/test/releases', $command);
         }
         $this->assertStringContainsString('[Release] Cleaning up old Releases ... SKIPPED', $tester->getDisplay());
         $this->assertEquals(0, $tester->getStatusCode());
@@ -149,7 +154,7 @@ class DeployCommandFixesTest extends TestCase
 
         $deletions = array_values(array_filter(
             $runtime->getRanCommands(),
-            fn (string $command) => str_contains($command, 'rm -rf')
+            fn (string $command) => str_contains($command, 'rm -rf /var/www/test/releases')
         ));
 
         $this->assertEquals(
@@ -179,7 +184,7 @@ class DeployCommandFixesTest extends TestCase
         );
 
         $ranCommands = $runtime->getRanCommands();
-        $this->assertEquals('git checkout a1b2c3d4e5', end($ranCommands));
+        $this->assertEquals('git checkout a1b2c3d4e5', $ranCommands[count($ranCommands) - 2]);
         $this->assertEquals(0, $tester->getStatusCode());
     }
 

@@ -1,0 +1,71 @@
+<?php
+
+/*
+ * This file is part of the Magallanes package.
+ *
+ * (c) Andrés Montañez <andres@andresmontanez.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Mage\Tests\Command\BuiltIn;
+
+use Mage\Runtime\ConfigurationValidator;
+use Mage\Tests\MageApplicationMockup;
+use Mage\Tests\Runtime\RuntimeMockup;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Tester\CommandTester;
+
+class DeployTimeoutsTest extends TestCase
+{
+    private const SSH = 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost ';
+    private const EXTRACT = self::SSH . '"cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"';
+    private const SWITCH = self::SSH . '"cd /var/www/test && ln -sfn releases/1234567890 current.tmp'
+        . ' && mv -fT current.tmp current"';
+    private const RSYNC = 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git'
+        . " --exclude='./var/cache/*' --exclude='./var/log/*' --exclude=./web/app_dev.php ./ tester@testhost:/var/www/test";
+
+    private function deploy(string $resource): RuntimeMockup
+    {
+        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/' . $resource);
+        $tester = new CommandTester($application->find('deploy'));
+        $tester->execute(['command' => 'deploy', 'environment' => 'test']);
+        $this->assertSame(0, $tester->getStatusCode());
+
+        /** @var RuntimeMockup $runtime */
+        $runtime = $application->getRuntime();
+        return $runtime;
+    }
+
+    public function testDefaultTimeoutsAreFinite(): void
+    {
+        $releases = $this->deploy('testhost.yml');
+        $this->assertSame(600, $releases->getRanCommandTimeoutFor(self::EXTRACT));
+        $this->assertSame(60, $releases->getRanCommandTimeoutFor(self::SWITCH));
+
+        $rsync = $this->deploy('testhost-without-releases.yml');
+        $this->assertSame(3600, $rsync->getRanCommandTimeoutFor(self::RSYNC));
+    }
+
+    public function testTimeoutsCanBeConfigured(): void
+    {
+        $releases = $this->deploy('testhost-timeouts.yml');
+        $this->assertSame(900, $releases->getRanCommandTimeoutFor(self::EXTRACT));
+        $this->assertSame(30, $releases->getRanCommandTimeoutFor(self::SWITCH));
+
+        $rsync = $this->deploy('testhost-without-releases-timeouts.yml');
+        $this->assertSame(0, $rsync->getRanCommandTimeoutFor(self::RSYNC));
+    }
+
+    public function testTimeoutsAreValidated(): void
+    {
+        $errors = (new ConfigurationValidator())->validate(['environments' => ['prod' => [
+            'timeouts' => ['rsync' => -1, 'extrcat' => 10, 'release' => '60'],
+        ]]]);
+
+        $this->assertContains('"environments.prod.timeouts.rsync" must be a positive integer or 0', $errors);
+        $this->assertContains('Unknown option "environments.prod.timeouts.extrcat"', $errors);
+        $this->assertContains('"environments.prod.timeouts.release" must be a positive integer or 0', $errors);
+    }
+}

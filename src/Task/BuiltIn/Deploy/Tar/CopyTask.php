@@ -64,7 +64,7 @@ class CopyTask extends AbstractTask
         $process = $this->runtime->runLocalCommand($cmdCopy, intval($sshConfig['timeout']));
         if ($process->isSuccessful()) {
             $cmdUnTar = sprintf('cd %s && %s %s %s', Shell::arg($targetDir), $tarPath, $flags, Shell::arg($tarRemote));
-            $process = $this->runtime->runRemoteCommand($cmdUnTar, false, 600);
+            $process = $this->runtime->runRemoteCommand($cmdUnTar, false, $this->runtime->getTimeout('extract'));
             if ($process->isSuccessful()) {
                 $cmdDelete = sprintf('rm %s', Shell::arg($targetDir . '/' . $tarRemote));
                 $process = $this->runtime->runRemoteCommand($cmdDelete, false);

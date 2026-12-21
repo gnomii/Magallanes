@@ -39,7 +39,7 @@ class ChangeModeTaskTest extends TestCase
         );
 
         // Check total of Executed Commands
-        $this->assertEquals(count($testCase), count($ranCommands));
+        $this->assertEquals($testCase, $ranCommands);
 
         // Check Generated Commands
         foreach ($testCase as $index => $command) {
@@ -68,7 +68,7 @@ class ChangeModeTaskTest extends TestCase
         );
 
         // Check total of Executed Commands
-        $this->assertEquals(count($testCase), count($ranCommands));
+        $this->assertEquals($testCase, $ranCommands);
 
         // Check Generated Commands
         foreach ($testCase as $index => $command) {
@@ -97,7 +97,7 @@ class ChangeModeTaskTest extends TestCase
         );
 
         // Check total of Executed Commands
-        $this->assertEquals(count($testCase), count($ranCommands));
+        $this->assertEquals($testCase, $ranCommands);
 
         // Check Generated Commands
         foreach ($testCase as $index => $command) {

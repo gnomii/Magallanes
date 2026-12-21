@@ -11,6 +11,7 @@
 
 namespace Mage\Task\BuiltIn\Deploy;
 
+use Mage\Runtime\Runtime;
 use Mage\Runtime\Shell;
 use Mage\Task\Exception\ErrorException;
 use Mage\Task\ExecuteOnRollbackInterface;
@@ -40,20 +41,36 @@ class ReleaseTask extends AbstractTask implements ExecuteOnRollbackInterface
             throw new ErrorException('This task is only available with releases enabled', 40);
         }
 
-        $hostPath = $this->runtime->getHostPath();
-        $releaseId = $this->runtime->getReleaseId();
-
-        $symlink = $this->runtime->getEnvOption('symlink', 'current');
-
-        $cmdLinkRelease = sprintf(
-            'cd %s && ln -snf %s %s',
-            Shell::arg($hostPath),
-            Shell::arg('releases/' . $releaseId),
-            Shell::arg(strval($symlink))
-        );
+        $cmdLinkRelease = self::buildSwitchCommand($this->runtime, 'releases/' . $this->runtime->getReleaseId());
 
         /** @var Process $process */
-        $process = $this->runtime->runRemoteCommand($cmdLinkRelease, false, 0);
+        $process = $this->runtime->runRemoteCommand($cmdLinkRelease, false, $this->runtime->getTimeout('release'));
         return $process->isSuccessful();
+    }
+
+    /**
+     * Command pointing the release symlink to $target, relative to the host path.
+     * By default the link is created aside then renamed over the symlink, so it never disappears.
+     */
+    public static function buildSwitchCommand(Runtime $runtime, string $target): string
+    {
+        $symlink = strval($runtime->getEnvOption('symlink', 'current'));
+
+        if ($runtime->getEnvOption('symlink_atomic', true) === false) {
+            return sprintf(
+                'cd %s && ln -snf %s %s',
+                Shell::arg($runtime->getHostPath()),
+                Shell::arg($target),
+                Shell::arg($symlink)
+            );
+        }
+
+        return sprintf(
+            'cd %1$s && ln -sfn %2$s %3$s && mv -fT %3$s %4$s',
+            Shell::arg($runtime->getHostPath()),
+            Shell::arg($target),
+            Shell::arg($symlink . '.tmp'),
+            Shell::arg($symlink)
+        );
     }
 }

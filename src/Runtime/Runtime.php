@@ -41,6 +41,15 @@ class Runtime
     public const DEFAULT_SSH_FLAGS = '-q -o StrictHostKeyChecking=accept-new';
 
     /**
+     * Default timeouts in seconds of the long running steps, overridable with the "timeouts" option
+     */
+    public const DEFAULT_TIMEOUTS = [
+        'rsync' => 3600,
+        'extract' => 600,
+        'release' => 60,
+    ];
+
+    /**
      * @var array<string, mixed> Magallanes configuration
      */
     protected array $configuration = [];
@@ -221,22 +230,28 @@ class Runtime
      */
     public function getEnvOption(string $key, mixed $default = null): mixed
     {
-        if (
-            !array_key_exists('environments', $this->configuration) ||
-            !is_array($this->configuration['environments'])
-        ) {
-            return $default;
-        }
-
-        if (!array_key_exists($this->environment, $this->configuration['environments'])) {
-            return $default;
-        }
-
-        if (array_key_exists($key, $this->configuration['environments'][$this->environment])) {
-            return $this->configuration['environments'][$this->environment][$key];
+        $environment = $this->getEnvironmentConfiguration();
+        if ($environment !== null && array_key_exists($key, $environment)) {
+            return $environment[$key];
         }
 
         return $default;
+    }
+
+    /**
+     * Configuration of the current Environment, null when there is none
+     *
+     * @return array<mixed>|null
+     */
+    private function getEnvironmentConfiguration(): ?array
+    {
+        $environments = $this->configuration['environments'] ?? null;
+        if ($this->environment === null || !is_array($environments)) {
+            return null;
+        }
+
+        $environment = $environments[$this->environment] ?? null;
+        return is_array($environment) ? $environment : null;
     }
 
     /**
@@ -262,10 +277,8 @@ class Runtime
      */
     public function setEnvOption(string $key, mixed $value): self
     {
-        if (array_key_exists('environments', $this->configuration) && is_array($this->configuration['environments'])) {
-            if (array_key_exists($this->environment, $this->configuration['environments'])) {
-                $this->configuration['environments'][$this->environment][$key] = $value;
-            }
+        if ($this->environment !== null && $this->getEnvironmentConfiguration() !== null) {
+            $this->configuration['environments'][$this->environment][$key] = $value;
         }
 
         return $this;
@@ -321,24 +334,13 @@ class Runtime
      */
     public function getTasks(): array
     {
-        if (
-            !array_key_exists('environments', $this->configuration) ||
-            !is_array($this->configuration['environments'])
-        ) {
+        $environment = $this->getEnvironmentConfiguration();
+        if ($environment === null || $this->stage === null) {
             return [];
         }
 
-        if (!array_key_exists($this->environment, $this->configuration['environments'])) {
-            return [];
-        }
-
-        if (array_key_exists($this->stage, $this->configuration['environments'][$this->environment])) {
-            if (is_array($this->configuration['environments'][$this->environment][$this->stage])) {
-                return $this->configuration['environments'][$this->environment][$this->stage];
-            }
-        }
-
-        return [];
+        $tasks = $environment[$this->stage] ?? null;
+        return is_array($tasks) ? $tasks : [];
     }
 
     /**
@@ -457,6 +459,19 @@ class Runtime
     }
 
     /**
+     * Timeout in seconds of a long running step ("rsync", "extract" or "release"), 0 for none
+     */
+    public function getTimeout(string $step): int
+    {
+        $timeouts = $this->getEnvOption('timeouts', []);
+        if (is_array($timeouts) && is_int($timeouts[$step] ?? null)) {
+            return $timeouts[$step];
+        }
+
+        return self::DEFAULT_TIMEOUTS[$step] ?? 120;
+    }
+
+    /**
      * Get the SSH configuration based on the environment
      *
      * @return array<string, string>
@@ -532,6 +547,14 @@ class Runtime
 
         // Windows fallback
         return strval(getenv('USERNAME'));
+    }
+
+    /**
+     * Name recorded in the deployment lock of the hosts
+     */
+    public function getLockOwner(): string
+    {
+        return $this->getCurrentUser();
     }
 
     /**

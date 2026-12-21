@@ -32,20 +32,22 @@ class DeployCommandWithoutReleasesTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
-            1 => 'git checkout test',
-            2 => 'git pull',
-            3 => 'composer install --optimize-autoloader',
-            4 => 'composer dump-autoload --optimize',
-            5 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./ tester@testhost:/var/www/test',
-            6 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:warmup --env=dev"',
-            7 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console assets:install web --env=dev --symlink --relative"',
-            8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:pool:prune --env=dev"',
-            9 => 'git checkout master',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            1 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
+            2 => 'git checkout test',
+            3 => 'git pull',
+            4 => 'composer install --optimize-autoloader',
+            5 => 'composer dump-autoload --optimize',
+            6 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./ tester@testhost:/var/www/test',
+            7 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:warmup --env=dev"',
+            8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console assets:install web --env=dev --symlink --relative"',
+            9 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:pool:prune --env=dev"',
+            10 => 'git checkout master',
+            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands
-        $this->assertEquals(count($testCase), count($ranCommands));
+        $this->assertEquals($testCase, $ranCommands);
 
         // Check Generated Commands
         foreach ($testCase as $index => $command) {
@@ -69,20 +71,22 @@ class DeployCommandWithoutReleasesTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
-            1 => 'git checkout test',
-            2 => 'git pull',
-            3 => 'composer install --optimize-autoloader',
-            4 => 'composer dump-autoload --optimize',
-            5 => 'rsync -e "ssh -p 202 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./ tester@testhost:/var/www/test',
-            6 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:warmup --env=dev"',
-            7 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console assets:install web --env=dev --symlink --relative"',
-            8 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:pool:prune --env=dev"',
-            9 => 'git checkout master',
+            0 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            1 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
+            2 => 'git checkout test',
+            3 => 'git pull',
+            4 => 'composer install --optimize-autoloader',
+            5 => 'composer dump-autoload --optimize',
+            6 => 'rsync -e "ssh -p 202 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./ tester@testhost:/var/www/test',
+            7 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:warmup --env=dev"',
+            8 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console assets:install web --env=dev --symlink --relative"',
+            9 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:pool:prune --env=dev"',
+            10 => 'git checkout master',
+            11 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands
-        $this->assertEquals(count($testCase), count($ranCommands));
+        $this->assertEquals($testCase, $ranCommands);
 
         // Check Generated Commands
         foreach ($testCase as $index => $command) {
@@ -106,20 +110,22 @@ class DeployCommandWithoutReleasesTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
-            1 => 'git checkout test',
-            2 => 'git pull',
-            3 => 'composer install --optimize-autoloader',
-            4 => 'composer dump-autoload --optimize',
-            5 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./dist tester@testhost:/var/www/test',
-            6 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:warmup --env=dev"',
-            7 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console assets:install web --env=dev --symlink --relative"',
-            8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:pool:prune --env=dev"',
-            9 => 'git checkout master',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            1 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
+            2 => 'git checkout test',
+            3 => 'git pull',
+            4 => 'composer install --optimize-autoloader',
+            5 => 'composer dump-autoload --optimize',
+            6 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./dist tester@testhost:/var/www/test',
+            7 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:warmup --env=dev"',
+            8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console assets:install web --env=dev --symlink --relative"',
+            9 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:pool:prune --env=dev"',
+            10 => 'git checkout master',
+            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands
-        $this->assertEquals(count($testCase), count($ranCommands));
+        $this->assertEquals($testCase, $ranCommands);
 
         // Check Generated Commands
         foreach ($testCase as $index => $command) {
@@ -145,17 +151,19 @@ class DeployCommandWithoutReleasesTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
-            1 => 'git checkout test',
-            2 => 'git pull',
-            3 => 'composer install --optimize-autoloader',
-            4 => 'composer dump-autoload --optimize',
-            5 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./ tester@testhost:/var/www/test',
-            6 => 'git checkout master',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            1 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
+            2 => 'git checkout test',
+            3 => 'git pull',
+            4 => 'composer install --optimize-autoloader',
+            5 => 'composer dump-autoload --optimize',
+            6 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./ tester@testhost:/var/www/test',
+            7 => 'git checkout master',
+            8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands
-        $this->assertEquals(count($testCase), count($ranCommands));
+        $this->assertEquals($testCase, $ranCommands);
 
         // Check Generated Commands
         foreach ($testCase as $index => $command) {

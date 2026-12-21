@@ -43,6 +43,7 @@ class ConfigurationValidator
         'tag' => 'string-or-false',
         'releases' => 'releases',
         'symlink' => 'string',
+        'symlink_atomic' => 'bool',
         'from' => 'string',
         'copyDirectory' => 'bool',
         'exclude' => 'exclude',
@@ -52,7 +53,9 @@ class ConfigurationValidator
         'tar_extract' => 'string',
         'tar_extract_path' => 'string',
         'sudo' => 'bool',
+        'lock' => 'bool',
         'ssh' => 'ssh',
+        'timeouts' => 'timeouts',
         'composer' => 'map',
         'symfony' => 'map',
     ];
@@ -62,6 +65,12 @@ class ConfigurationValidator
         'flags' => 'string',
         'scp_flags' => 'string',
         'timeout' => 'positive-int',
+    ];
+
+    private const TIMEOUT_OPTIONS = [
+        'rsync' => 'timeout',
+        'extract' => 'timeout',
+        'release' => 'timeout',
     ];
 
     /** @var string[] */
@@ -115,6 +124,15 @@ class ConfigurationValidator
                 break;
             case 'positive-int':
                 $this->check(is_int($value) && $value > 0, $path, 'must be a positive integer');
+                break;
+            case 'timeout':
+                $this->check(is_int($value) && $value >= 0, $path, 'must be a positive integer or 0');
+                break;
+            case 'timeouts':
+                if ($this->check($this->isMap($value), $path, 'must be a map')) {
+                    /** @var array<mixed> $value */
+                    $this->validateOptions($value, self::TIMEOUT_OPTIONS, $path . '.');
+                }
                 break;
             case 'port':
                 $isPort = (is_int($value) || (is_string($value) && ctype_digit($value)))

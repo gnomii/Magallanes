@@ -58,7 +58,7 @@ class RsyncTask extends AbstractTask
         );
 
         /** @var Process $process */
-        $process = $this->runtime->runLocalCommand($cmdRsync, 0);
+        $process = $this->runtime->runLocalCommand($cmdRsync, $this->runtime->getTimeout('rsync'));
         return $process->isSuccessful();
     }
 

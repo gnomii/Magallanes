@@ -32,17 +32,19 @@ class DeployCommandMiscTasksTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./ tester@testhost:/var/www/test',
-            1 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:warmup --env=testenv"',
-            2 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console assets:install web --env=testenv --symlink --relative"',
-            3 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:pool:prune --env=testenv"',
-            4 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:pool:prune --env=prod"',
-            5 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:pool:clear main --env=testenv"',
-            6 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:pool:clear main --env=prod"',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            1 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./ tester@testhost:/var/www/test',
+            2 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:warmup --env=testenv"',
+            3 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console assets:install web --env=testenv --symlink --relative"',
+            4 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:pool:prune --env=testenv"',
+            5 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:pool:prune --env=prod"',
+            6 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:pool:clear main --env=testenv"',
+            7 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:pool:clear main --env=prod"',
+            8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands
-        $this->assertEquals(count($testCase), count($ranCommands));
+        $this->assertEquals($testCase, $ranCommands);
 
         // Check Generated Commands
         foreach ($testCase as $index => $command) {
@@ -66,13 +68,15 @@ class DeployCommandMiscTasksTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => '/usr/bin/composer.phar install --prefer-source',
-            1 => '/usr/bin/composer.phar dump-autoload --no-scripts',
-            2 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./ tester@testhost:/var/www/test',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            1 => '/usr/bin/composer.phar install --prefer-source',
+            2 => '/usr/bin/composer.phar dump-autoload --no-scripts',
+            3 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./ tester@testhost:/var/www/test',
+            4 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands
-        $this->assertEquals(count($testCase), count($ranCommands));
+        $this->assertEquals($testCase, $ranCommands);
 
         // Check Generated Commands
         foreach ($testCase as $index => $command) {
@@ -96,13 +100,15 @@ class DeployCommandMiscTasksTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => '/usr/bin/composer.phar install --prefer-source',
-            1 => '/usr/bin/composer.phar dump-autoload --no-scripts',
-            2 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./ tester@testhost:/var/www/test',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            1 => '/usr/bin/composer.phar install --prefer-source',
+            2 => '/usr/bin/composer.phar dump-autoload --no-scripts',
+            3 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./ tester@testhost:/var/www/test',
+            4 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands
-        $this->assertEquals(count($testCase), count($ranCommands));
+        $this->assertEquals($testCase, $ranCommands);
 
         // Check Generated Commands
         foreach ($testCase as $index => $command) {
@@ -126,13 +132,15 @@ class DeployCommandMiscTasksTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => '/usr/foobar/composer install --prefer-source',
-            1 => '/usr/foobar/composer dump-autoload --no-scripts',
-            2 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./ tester@testhost:/var/www/test',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            1 => '/usr/foobar/composer install --prefer-source',
+            2 => '/usr/foobar/composer dump-autoload --no-scripts',
+            3 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./ tester@testhost:/var/www/test',
+            4 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands
-        $this->assertEquals(count($testCase), count($ranCommands));
+        $this->assertEquals($testCase, $ranCommands);
 
         // Check Generated Commands
         foreach ($testCase as $index => $command) {

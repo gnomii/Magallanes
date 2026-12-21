@@ -49,6 +49,7 @@ class RollbackCommand extends DeployCommand
         $output->writeln('Starting <fg=blue>Magallanes</>');
         $output->writeln('');
 
+        $rolledBack = false;
         try {
             $this->runtime->setEnvironment($input->getArgument('environment'));
 
@@ -58,6 +59,8 @@ class RollbackCommand extends DeployCommand
             if (!$this->runtime->getEnvOption('releases', false)) {
                 throw new RuntimeException('Releases are not enabled', 70);
             }
+
+            $this->acquireLock();
 
             $releaseToRollback = $input->getArgument('release');
             if ($this->checkReleaseAvailability($releaseToRollback) === false) {
@@ -83,9 +86,15 @@ class RollbackCommand extends DeployCommand
 
             $output->writeln('');
             $this->runDeployment($output, $strategy);
+            $rolledBack = true;
         } catch (RuntimeException $exception) {
             $output->writeln(sprintf('<error>%s</error>', $exception->getMessage()));
             $this->statusCode = $this->getExitCode($exception);
+        } finally {
+            if (!$rolledBack) {
+                $this->recoverHosts($output);
+            }
+            $this->releaseLock();
         }
 
         $output->writeln('Finished <fg=blue>Magallanes</>');

@@ -32,12 +32,15 @@ class RollbackCommandTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
-            1 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && ln -snf releases/20170101015115 current"',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            1 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
+            2 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "readlink /var/www/test/current"',
+            3 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && ln -sfn releases/20170101015115 current.tmp && mv -fT current.tmp current"',
+            4 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands
-        $this->assertEquals(count($testCase), count($ranCommands));
+        $this->assertEquals($testCase, $ranCommands);
 
         // Check Generated Commands
         foreach ($testCase as $index => $command) {

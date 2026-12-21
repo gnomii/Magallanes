@@ -19,6 +19,11 @@ CHANGELOG for 5.X
   * `releases:list` reads the configured `symlink` instead of always `current`.
   * Tasks are fresh instances on each use: options no longer carry over between two uses of the same task.
   * Commands run through a `CommandRunnerInterface`, settable on the `Runtime`.
+  * New: `deploy` and `releases:rollback` lock the hosts (`host_path/.mage.lock`); a locked host stops the command before anything runs. New `deploy:unlock <env>` command, new `lock` option (default `true`).
+  * New: the release symlink is switched atomically (`ln -sfn` aside, then `mv -fT`). New `symlink_atomic` option (default `true`, set `false` for hosts without GNU `mv -T`).
+  * New: when the symlink switch fails, the hosts already switched are pointed back to their previous release; a deployment failing before its release is live removes the incomplete release from the hosts.
+  * **BC break**: long running steps have finite default timeouts (`rsync` 3600 s, symlink switch 60 s, archive extraction 600 s), configurable with the new `timeouts` option (`0` for none).
+  * Fix: no PHP deprecation when the `Runtime` has no environment set.
   * Fix: an empty `.mage.yml` is reported as an invalid configuration instead of a PHP TypeError.
 
 * 5.0.0 (2022-04-15)

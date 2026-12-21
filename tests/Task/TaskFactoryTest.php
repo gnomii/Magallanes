@@ -90,12 +90,14 @@ class TaskFactoryTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git ./ app@webserver:/var/www/myapp',
-            1 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new app@webserver "cd /var/www/myapp && echo \"custom-valid\""',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new app@webserver "mkdir -p /var/www/myapp && mkdir /var/www/myapp/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/myapp/.mage.lock/info"',
+            1 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git ./ app@webserver:/var/www/myapp',
+            2 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new app@webserver "cd /var/www/myapp && echo \"custom-valid\""',
+            3 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new app@webserver "rm -rf /var/www/myapp/.mage.lock"',
         );
 
         // Check total of Executed Commands
-        $this->assertEquals(count($testCase), count($ranCommands));
+        $this->assertEquals($testCase, $ranCommands);
 
         // Check Generated Commands
         foreach ($testCase as $index => $command) {

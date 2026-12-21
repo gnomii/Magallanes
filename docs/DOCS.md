@@ -37,6 +37,7 @@ vendor/bin/mage version
 | `mage deploy <env> [--branch=B \| --tag=T]` | Deploy to every host of the environment. `--branch` and `--tag` are mutually exclusive. |
 | `mage releases:list <env>` | List the releases on each host and mark the current one. Requires `releases`. |
 | `mage releases:rollback <env> <release-id>` | Point `current` to an existing release on every host. Only tasks implementing `ExecuteOnRollbackInterface` run. |
+| `mage deploy:unlock <env>` | Remove the deployment lock from every host, after a deployment that was killed. |
 | `mage config:dump` | Print the loaded configuration. |
 | `mage config:environments` | List the environments with their user, branch and hosts. |
 | `mage version` | Print the version. |
@@ -96,6 +97,11 @@ magephp:
 | `tag` | — | Tag checked out locally before deploying. Wins over `branch`. |
 | `releases` | `false` | Enables the Releases strategy. A number keeps that many releases; `true` keeps them all. |
 | `symlink` | `current` | Name of the symlink pointing to the live release. |
+| `symlink_atomic` | `true` | Switch the symlink atomically with `mv -T` (GNU). Set `false` for hosts without it (BSD). |
+| `lock` | `true` | Lock the hosts during `deploy` and `releases:rollback`. |
+| `timeouts.rsync` | `3600` | Timeout in seconds of `deploy/rsync`, `0` for none. |
+| `timeouts.extract` | `600` | Timeout in seconds of the archive extraction on the hosts. |
+| `timeouts.release` | `60` | Timeout in seconds of the symlink switch. |
 | `from` | `./` | Local directory to deploy. |
 | `copyDirectory` | `false` | Releases: archive the content of `from` instead of the directory itself. |
 | `exclude` | `[]` | Paths excluded from the archive / rsync. `.git` is always excluded. |
@@ -144,8 +150,31 @@ Host keys are checked: a host is trusted the first time and saved in
 | `post-release` | once per host | remotely, inside the new release |
 | `post-deploy` | once | locally |
 
-The first failing task stops the deployment. If it fails after `pre-deploy`,
-the local tarball is removed and the original branch is checked out again.
+The first failing task stops the deployment. Then, on the way out:
+
+1. with releases, if the symlink switch had started, every host already
+   switched is pointed back to its previous release;
+2. with releases, if the failure happened before the release was live
+   (`on-deploy` or `on-release`), the incomplete `releases/<id>` folder is
+   removed from the hosts (never during a rollback);
+3. the local tarball is removed and the original branch is checked out again;
+4. the hosts are unlocked.
+
+### Deployment lock
+
+Before anything runs, `deploy` and `releases:rollback` create
+`host_path/.mage.lock` on every host (`mkdir`, atomic), with the local user and
+the date in `.mage.lock/info`. If a host is already locked, the command stops
+and shows who holds the lock:
+
+```
+Host "web1" is locked by alice 2026-12-22T10:00:00Z. If no deployment is running,
+remove the lock with "mage deploy:unlock production".
+```
+
+The lock is removed at the end, whether the command succeeds or fails. Only a
+killed process leaves it behind: `mage deploy:unlock <env>` removes it. Set
+`lock: false` to disable it.
 
 ### Rsync strategy (`releases` not set)
 
@@ -165,6 +194,10 @@ is switched to it. Tasks added automatically:
 | on-release | `deploy/release` (switch the symlink) |
 | post-release | `deploy/release/cleanup` |
 | post-deploy | `deploy/tar/cleanup`, `git/change-branch` (if branch/tag) |
+
+The switch is atomic: the link is created as `current.tmp`, then renamed over
+`current` (`mv -fT`), so `current` never disappears. `mv -T` is GNU only: set
+`symlink_atomic: false` for BSD hosts to use `ln -snf` instead.
 
 Entries of `releases/` that are not numeric are ignored by the cleanup and by `releases:list`.
 
@@ -239,7 +272,7 @@ class MagicTask extends AbstractTask
 | `0` | Success |
 | `7` | Deployment failed (task failure, invalid task, configuration error) |
 | `9` | Uncaught error while starting `mage` |
-| other non-zero | Error code of the failure (`releases:*` commands), e.g. `70` releases not enabled, `72` release not available, `80`/`85` releases could not be read, `100` unknown environment, `110` `host_path` missing |
+| other non-zero | Error code of the failure (`releases:*` commands), e.g. `70` releases not enabled, `72` release not available, `80`/`85` releases could not be read, `100` unknown environment, `110` `host_path` missing, `120` host locked, `121` lock could not be removed |
 
 ---
 
@@ -265,41 +298,10 @@ Files and directories that must survive across releases live in
 The shared directory is created on first deploy; whatever the archive contains
 at those paths is removed from the release before linking.
 
-### Deployment lock
-
-`mage deploy` creates `host_path/.mage.lock` on every host (`mkdir`, atomic)
-and removes it at the end, whether the deployment succeeds or fails. A second
-deployment on a locked host stops before running anything and shows who holds
-the lock and since when. `mage releases:unlock <env>` removes a stale lock.
-
 ### Rollback to the previous release
 
 `mage releases:rollback <env>` without a release ID goes back to the release
 before the current one, on every host.
-
-### Atomic symlink switch
-
-The new release is linked as `current.tmp`, then renamed over `current`
-(`mv -T`), so `current` never disappears. `symlink_atomic: false` restores
-`ln -snf` for hosts whose `mv` has no `-T` (BSD).
-
-### Multi-host consistency
-
-Before `on-release`, the current release of each host is recorded. If the
-switch fails on one host, the hosts already switched are pointed back to their
-previous release. A failed deployment also removes the incomplete
-`releases/<id>` folder from the hosts.
-
-### Timeouts
-
-Every remote step has a configurable timeout instead of none:
-
-```yaml
-            timeouts:
-                rsync: 600
-                extract: 600
-                release: 60
-```
 
 ### Dry run
 

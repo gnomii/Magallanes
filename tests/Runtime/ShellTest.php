@@ -70,7 +70,7 @@ class ShellTest extends TestCase
             $ranCommands
         );
         $this->assertContains(
-            $ssh . "\"sudo sh -c 'cd '\\\\''/var/www/my app'\\\\'' && ln -snf releases/1234567890 current'\"",
+            $ssh . "\"sudo sh -c 'cd '\\\\''/var/www/my app'\\\\'' && ln -sfn releases/1234567890 current.tmp && mv -fT current.tmp current'\"",
             $ranCommands
         );
         $this->assertContains(
