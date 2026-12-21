@@ -1,0 +1,310 @@
+# Magallanes — Documentation
+
+Magallanes (`mage`) deploys PHP applications to one or more hosts over SSH.
+This document covers the `mageng` branch: what is available today, then the
+planned features with the configuration they will use.
+
+- [Requirements and installation](#requirements-and-installation)
+- [Commands](#commands)
+- [Configuration](#configuration)
+- [Stages and strategies](#stages-and-strategies)
+- [Built-in tasks](#built-in-tasks)
+- [Custom tasks](#custom-tasks)
+- [Exit codes](#exit-codes)
+- [Planned features](#planned-features)
+
+---
+
+## Requirements and installation
+
+- PHP 8.4 or later, `ssh`, `scp`, `tar` (releases) or `rsync` (no releases) on the machine that deploys.
+- Symfony 7.4 or 8.x components, Monolog 3.
+- `ext-posix` is suggested: without it the current user is read from `USERNAME`.
+
+```bash
+composer require --dev andres-montanez/magallanes
+vendor/bin/mage version
+```
+
+`mage` reads `.mage.yml` from the current directory.
+
+---
+
+## Commands
+
+| Command | Description |
+|---|---|
+| `mage deploy <env> [--branch=B \| --tag=T]` | Deploy to every host of the environment. `--branch` and `--tag` are mutually exclusive. |
+| `mage releases:list <env>` | List the releases on each host and mark the current one. Requires `releases`. |
+| `mage releases:rollback <env> <release-id>` | Point `current` to an existing release on every host. Only tasks implementing `ExecuteOnRollbackInterface` run. |
+| `mage config:dump` | Print the loaded configuration. |
+| `mage config:environments` | List the environments with their user, branch and hosts. |
+| `mage version` | Print the version. |
+
+---
+
+## Configuration
+
+Everything lives under the `magephp` key of `.mage.yml`.
+
+```yaml
+magephp:
+    log_dir: .logs/
+    log_limit: 30
+    custom_tasks:
+        - App\Deployment\MagicTask
+    environments:
+        production:
+            user: app
+            branch: main
+            host_path: /var/www/app
+            releases: 4
+            exclude:
+                - ./var/cache/*
+                - ./var/log/*
+            hosts:
+                - web1
+                - web2:2222
+            pre-deploy:
+                - git/update
+                - composer/install
+            on-deploy:
+                - symfony/cache-warmup: { env: 'prod' }
+            on-release:
+            post-release:
+            post-deploy:
+```
+
+### Global options
+
+| Option | Default | Description |
+|---|---|---|
+| `log_dir` | — | Directory for one log file per run (`Ymd_His.log`). Must exist. |
+| `log_limit` | `30` | Number of log files kept in `log_dir`. |
+| `custom_tasks` | `[]` | Fully qualified class names of tasks to register. |
+| `environments` | — | Map of environment name to its options (below). |
+| `exclude`, `composer`, `symfony` | — | Can also be set globally; environment values are merged over them. |
+
+### Environment options
+
+| Option | Default | Description |
+|---|---|---|
+| `user` | current user | SSH user. |
+| `hosts` | `[]` | Hosts, optionally `host:port`. |
+| `host_path` | — | Deployment path on the hosts. **Required** when `hosts` is not empty. |
+| `branch` | — | Branch checked out locally before deploying, restored afterwards. |
+| `tag` | — | Tag checked out locally before deploying. Wins over `branch`. |
+| `releases` | `false` | Enables the Releases strategy. A number keeps that many releases; `true` keeps them all. |
+| `symlink` | `current` | Name of the symlink pointing to the live release. |
+| `from` | `./` | Local directory to deploy. |
+| `copyDirectory` | `false` | Releases: archive the content of `from` instead of the directory itself. |
+| `exclude` | `[]` | Paths excluded from the archive / rsync. `.git` is always excluded. |
+| `rsync` | `-avz` | Flags passed to `rsync` (no releases). |
+| `tar_create` | `cfzp` | Flags to create the archive (`--force-local -c -z -p -f` on Windows). |
+| `tar_create_path` | `tar` | Local `tar` binary. |
+| `tar_extract` | `xfzop` | Flags to extract the archive on the hosts. |
+| `tar_extract_path` | `tar` | Remote `tar` binary. |
+| `sudo` | `false` | Prefix remote commands with `sudo`. |
+| `ssh.port` | `22` | SSH port (overridden by `host:port`). |
+| `ssh.flags` | `-q -o StrictHostKeyChecking=accept-new` | SSH flags, also used by `scp` and `rsync`. |
+| `ssh.scp_flags` | `ssh.flags` | Flags for `scp` when they must differ. |
+| `ssh.timeout` | `300` | Timeout in seconds of the `scp` copy. |
+| `pre-deploy`, `on-deploy`, `on-release`, `post-release`, `post-deploy` | `[]` | Tasks of each stage. |
+
+### Host keys
+
+Host keys are checked: a host is trusted the first time and saved in
+`~/.ssh/known_hosts`, a changed key aborts the deployment. To skip the check
+(not recommended), set `ssh.flags: '-q -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no'`.
+
+---
+
+## Stages and strategies
+
+| Stage | Runs | Where |
+|---|---|---|
+| `pre-deploy` | once | locally |
+| `on-deploy` | once per host | remotely, inside `host_path` (or the new release) |
+| `on-release` | once per host | remotely, inside the new release |
+| `post-release` | once per host | remotely, inside the new release |
+| `post-deploy` | once | locally |
+
+The first failing task stops the deployment. If it fails after `pre-deploy`,
+the local tarball is removed and the original branch is checked out again.
+
+### Rsync strategy (`releases` not set)
+
+Files are synchronized with `rsync` into `host_path`. Tasks added automatically:
+`git/change-branch` (pre-deploy and post-deploy, when `branch` or `tag` is set)
+and `deploy/rsync` (on-deploy).
+
+### Releases strategy (`releases` set)
+
+Each deployment goes to `host_path/releases/<YmdHis>`, then `host_path/current`
+is switched to it. Tasks added automatically:
+
+| Stage | Tasks |
+|---|---|
+| pre-deploy | `git/change-branch` (if branch/tag), `deploy/tar/prepare` |
+| on-deploy | `deploy/release/prepare`, `deploy/tar/copy` |
+| on-release | `deploy/release` (switch the symlink) |
+| post-release | `deploy/release/cleanup` |
+| post-deploy | `deploy/tar/cleanup`, `git/change-branch` (if branch/tag) |
+
+Entries of `releases/` that are not numeric are ignored by the cleanup and by `releases:list`.
+
+---
+
+## Built-in tasks
+
+Tasks are listed by name; options go in a map: `- composer/install: { flags: '--no-dev' }`.
+Paths of `fs/*` tasks accept `%environment%`, `%host%` and `%release%`; `exec` accepts `%environment%` and `%release%`.
+
+| Task | Options (default) | Description |
+|---|---|---|
+| `composer/install` | `path` (`composer`), `flags` (`--optimize-autoloader`), `timeout` (`120`) | `composer install` |
+| `composer/dump-autoload` | `path`, `flags` (`--optimize`) | `composer dump-autoload` |
+| `symfony/cache-clear` | `console` (`bin/console`), `env` (`dev`), `flags` | `cache:clear` |
+| `symfony/cache-warmup` | `console`, `env`, `flags` | `cache:warmup` |
+| `symfony/cache-pool-clear` | `pools` (required), `console`, `env`, `flags` | `cache:pool:clear` |
+| `symfony/cache-pool-prune` | `console`, `env`, `flags` | `cache:pool:prune` |
+| `symfony/assets-install` | `target` (`web`), `flags` (`--symlink --relative`), `console`, `env` | `assets:install` |
+| `git/update` | `path` (`git`) | `git pull`, skipped when deploying a tag |
+| `git/change-branch` | `path`, `branch`, `tag` | Checkout before deploying, restore afterwards |
+| `fs/copy` | `from`, `to`, `flags` (`-p`) | `cp` |
+| `fs/move` | `from`, `to`, `flags` | `mv` |
+| `fs/link` | `from`, `to`, `flags` (`-snf`) | `ln` |
+| `fs/remove` | `file`, `flags` | `rm` |
+| `fs/chmod` | `file`, `mode`, `flags` | `chmod` |
+| `exec` | `cmd` (required), `desc`, `timeout` (`120`) | Any shell command |
+| `sleep` | `seconds` (`1`) | Wait |
+
+`composer` and `symfony` options can be set once per environment or globally
+(`composer: { path: /usr/local/bin/composer }`).
+
+---
+
+## Custom tasks
+
+```php
+namespace App\Deployment;
+
+use Mage\Task\AbstractTask;
+use Mage\Task\Exception\ErrorException;
+use Mage\Task\Exception\SkipException;
+
+class MagicTask extends AbstractTask
+{
+    public function getName(): string { return 'magic'; }
+    public function getDescription(): string { return '[Magic] Doing magic'; }
+
+    public function execute(): bool
+    {
+        // $this->options holds the task options from .mage.yml
+        // runCommand() runs locally or on the current host depending on the stage
+        return $this->runtime->runCommand('echo magic')->isSuccessful();
+    }
+}
+```
+
+- Register the class in `custom_tasks`, or reference it by its class name in a stage.
+- Throw `SkipException` to mark the task as skipped, `ErrorException` to fail with a message.
+- Implement `ExecuteOnRollbackInterface` to run the task during `releases:rollback`.
+
+---
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| `0` | Success |
+| `7` | Deployment failed (task failure, invalid task, configuration error) |
+| `9` | Uncaught error while starting `mage` |
+| other non-zero | Error code of the failure (`releases:*` commands), e.g. `70` releases not enabled, `72` release not available, `80`/`85` releases could not be read, `100` unknown environment, `110` `host_path` missing |
+
+---
+
+## Planned features
+
+Not implemented yet. The configuration shown is the intended design and may change.
+
+### Configuration validation
+
+`.mage.yml` is checked when `mage` starts: unknown keys (typos), wrong types
+(`releases: "4"`), missing required options and invalid hosts are reported
+together, before anything runs.
+
+### Shared files and directories (Releases)
+
+Files and directories that must survive across releases live in
+`host_path/shared/` and are symlinked into each new release by the new
+`deploy/release/shared` task, added automatically after `deploy/tar/copy`.
+
+```yaml
+            shared:
+                dirs:
+                    - var/log
+                    - public/uploads
+                files:
+                    - .env.local
+```
+
+The shared directory is created on first deploy; whatever the archive contains
+at those paths is removed from the release before linking.
+
+### Deployment lock
+
+`mage deploy` creates `host_path/.mage.lock` on every host (`mkdir`, atomic)
+and removes it at the end, whether the deployment succeeds or fails. A second
+deployment on a locked host stops before running anything and shows who holds
+the lock and since when. `mage releases:unlock <env>` removes a stale lock.
+
+### Rollback to the previous release
+
+`mage releases:rollback <env>` without a release ID goes back to the release
+before the current one, on every host.
+
+### Atomic symlink switch
+
+The new release is linked as `current.tmp`, then renamed over `current`
+(`mv -T`), so `current` never disappears. `symlink_atomic: false` restores
+`ln -snf` for hosts whose `mv` has no `-T` (BSD).
+
+### Multi-host consistency
+
+Before `on-release`, the current release of each host is recorded. If the
+switch fails on one host, the hosts already switched are pointed back to their
+previous release. A failed deployment also removes the incomplete
+`releases/<id>` folder from the hosts.
+
+### Timeouts
+
+Every remote step has a configurable timeout instead of none:
+
+```yaml
+            timeouts:
+                rsync: 600
+                extract: 600
+                release: 60
+```
+
+### Dry run
+
+`mage deploy <env> --dry-run` prints every command it would run, stage by
+stage, without running any. Commands whose output is needed (current git
+branch, release list) are treated as successful with an empty output.
+
+### Live output
+
+With `-v`, each command is printed before it runs and its output is streamed
+as it arrives.
+
+### Parallel deployment
+
+`parallel: true` runs the `on-deploy` stage on all hosts at the same time.
+`on-release` stays sequential so the switch remains controlled.
+
+### PHAR distribution
+
+A self-contained `mage.phar`, built with Box and attached to each release,
+avoids dependency conflicts with the application being deployed.
