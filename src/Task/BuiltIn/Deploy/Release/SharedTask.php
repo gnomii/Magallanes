@@ -24,6 +24,8 @@ use Mage\Task\Exception\SkipException;
  * Links the shared directories and files of the "shared" option into the new release.
  * On first use, a shared entry is initialized with what the release contains (or created empty);
  * after that, the version in "shared/" always wins.
+ * An entry that is, or is inside, a symbolic link of the release is refused: it would be read and deleted
+ * through that link.
  */
 class SharedTask extends AbstractTask
 {
@@ -52,7 +54,20 @@ class SharedTask extends AbstractTask
         }
 
         foreach ($entries as [$path, $isDirectory]) {
-            $process = $this->runtime->runRemoteCommand($this->buildLinkCommand($path, $isDirectory), false);
+            $process = $this->runtime->runRemoteCommand($this->buildSymlinkCheck($path), false);
+            if (!$process->isSuccessful()) {
+                return false;
+            }
+            if (trim($process->getOutput()) !== '') {
+                throw new ErrorException(sprintf('"%s" is a symbolic link, or inside one, in the release', $path));
+            }
+
+            // The first use may move the data to another disk
+            $process = $this->runtime->runRemoteCommand(
+                $this->buildLinkCommand($path, $isDirectory),
+                false,
+                $this->runtime->getTimeout('extract')
+            );
             if (!$process->isSuccessful()) {
                 return false;
             }
@@ -71,11 +86,27 @@ class SharedTask extends AbstractTask
         $entries = [];
         foreach (['dirs' => true, 'files' => false] as $key => $isDirectory) {
             foreach (Value::stringList($shared[$key] ?? null) as $path) {
-                $entries[] = [rtrim($path, '/'), $isDirectory];
+                // Listed twice, an entry would be found already linked
+                $entries[rtrim($path, '/')] ??= [rtrim($path, '/'), $isDirectory];
             }
         }
 
-        return $entries;
+        return array_values($entries);
+    }
+
+    /**
+     * Command printing something when a level of the path is a symbolic link in the release
+     */
+    private function buildSymlinkCheck(string $path): string
+    {
+        $level = $this->runtime->getHostPath() . '/releases/' . $this->runtime->getReleaseId();
+        $tests = [];
+        foreach (explode('/', $path) as $segment) {
+            $level .= '/' . $segment;
+            $tests[] = sprintf('[ -L %s ]', Shell::arg($level));
+        }
+
+        return sprintf('if %s; then echo symlink; fi', implode(' || ', $tests));
     }
 
     private function buildLinkCommand(string $path, bool $isDirectory): string
@@ -88,10 +119,11 @@ class SharedTask extends AbstractTask
         // The link sits in the release: go up to the host path, then down to shared/
         $target = str_repeat('../', substr_count($path, '/') + 2) . $sharedPath;
 
+        // Moved aside then renamed: an interrupted first copy never passes for the shared data
         return sprintf(
             'cd %1$s'
                 . ' && if [ ! -e %2$s ]; then mkdir -p %3$s'
-                . ' && if [ -e %4$s ]; then cp -a %4$s %2$s; else %5$s %2$s; fi; fi'
+                . ' && if [ -e %4$s ]; then rm -rf %8$s && mv %4$s %8$s && mv %8$s %2$s; else %5$s %2$s; fi; fi'
                 . ' && rm -rf %4$s && mkdir -p %6$s && ln -s %7$s %4$s',
             Shell::arg($this->runtime->getHostPath()),
             Shell::arg($sharedPath),
@@ -99,7 +131,8 @@ class SharedTask extends AbstractTask
             Shell::arg($releasePath),
             $isDirectory ? 'mkdir -p' : 'touch',
             Shell::arg($release . $parent),
-            Shell::arg($target)
+            Shell::arg($target),
+            Shell::arg($sharedPath . '.mage.tmp')
         );
     }
 }

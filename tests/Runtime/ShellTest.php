@@ -66,13 +66,18 @@ class ShellTest extends TestCase
             "tar cfzp /tmp/mageXYZ --exclude=.git --exclude='./var/cache/*' ./",
             $ranCommands
         );
-        $this->assertContains($ssh . "\"sudo mkdir -p '/var/www/my app/releases/1234567890'\"", $ranCommands);
+        $quoted = fn (string $path): string => "'\\\\''/var/www/my app/releases" . $path . "'\\\\''";
+        $this->assertContains(
+            $ssh . "\"sudo sh -c 'mkdir -p " . $quoted('') . ' && touch ' . $quoted('/1234567890.incomplete')
+                . ' && mkdir -p ' . $quoted('/1234567890') . "'\"",
+            $ranCommands
+        );
         $this->assertContains(
             $ssh . "\"cd '/var/www/my app/releases/1234567890' && sudo sh -c 'composer install && echo ok'\"",
             $ranCommands
         );
         $this->assertContains(
-            $ssh . "\"sudo sh -c 'cd '\\\\''/var/www/my app'\\\\'' && ln -sfn releases/1234567890 current.tmp && mv -fT current.tmp current'\"",
+            $ssh . "\"sudo sh -c 'cd '\\\\''/var/www/my app'\\\\'' && ln -sfn releases/1234567890 current.tmp && mv -fT current.tmp current && rm -f releases/1234567890.incomplete'\"",
             $ranCommands
         );
         $this->assertContains(

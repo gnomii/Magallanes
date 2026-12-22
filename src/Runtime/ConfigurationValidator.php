@@ -40,7 +40,7 @@ class ConfigurationValidator
     private const ENVIRONMENT_OPTIONS = [
         'user' => 'string',
         'hosts' => 'hosts',
-        'host_path' => 'string',
+        'host_path' => 'host-path',
         'branch' => 'string-or-false',
         'tag' => 'string-or-false',
         'releases' => 'releases',
@@ -123,6 +123,17 @@ class ConfigurationValidator
         switch ($type) {
             case 'string':
                 $this->check(is_string($value), $path, 'must be a string');
+                break;
+            case 'host-path':
+                // It is quoted for the shell: a variable would name a folder, or be expanded to nothing on the host
+                if ($this->check(is_string($value), $path, 'must be a string')) {
+                    /** @var string $value */
+                    $this->check(
+                        strpbrk($value, '$`') === false,
+                        $path,
+                        'must be a path without "$" nor "`": variables are not expanded'
+                    );
+                }
                 break;
             case 'string-or-false':
                 $this->check(is_string($value) || $value === false, $path, 'must be a string');

@@ -35,20 +35,24 @@ class DeployReleaseSafetyTest extends TestCase
     private static function switchTo(string $host, string $target, string $symlink = 'current'): string
     {
         return self::ssh($host, sprintf(
-            'cd /var/www/test && ln -sfn %s %2$s.tmp && mv -fT %2$s.tmp %2$s',
+            'cd /var/www/test && ln -sfn %s %2$s.tmp && mv -fT %2$s.tmp %2$s%3$s',
             $target,
-            $symlink
+            $symlink,
+            $target === 'releases/' . self::RELEASE ? ' && rm -f ' . $target . '.incomplete' : ''
         ));
     }
 
     private static function readlink(string $host): string
     {
-        return self::ssh($host, 'readlink /var/www/test/current');
+        return self::ssh($host, '[ ! -L /var/www/test/current ] || readlink /var/www/test/current');
     }
 
     private static function removeRelease(string $host, string $release = self::RELEASE): string
     {
-        return self::ssh($host, 'rm -rf /var/www/test/releases/' . $release);
+        return self::ssh($host, sprintf(
+            '[ ! /var/www/test/current -ef %1$s ] && rm -rf %1$s %1$s.incomplete',
+            '/var/www/test/releases/' . $release
+        ));
     }
 
     /**
@@ -103,7 +107,8 @@ class DeployReleaseSafetyTest extends TestCase
         [, $commands] = $this->mage('testhost-symlink-not-atomic.yml');
 
         $this->assertContains(
-            self::ssh('testhost', 'cd /var/www/test && ln -snf releases/' . self::RELEASE . ' current'),
+            self::ssh('testhost', 'cd /var/www/test && ln -snf releases/' . self::RELEASE
+                . ' current && rm -f releases/' . self::RELEASE . '.incomplete'),
             $commands
         );
     }

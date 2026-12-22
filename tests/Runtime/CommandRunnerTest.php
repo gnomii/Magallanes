@@ -52,4 +52,34 @@ class CommandRunnerTest extends TestCase
         $this->assertSame("mage\n", $process->getOutput());
         $this->assertSame(5.0, $process->getTimeout());
     }
+
+    public function testTimeoutIsAFailureNotAnException(): void
+    {
+        $output = '';
+        $process = (new ProcessCommandRunner())->run(
+            'sleep 5',
+            1,
+            function (string $type, string $buffer) use (&$output): void {
+                $output .= $buffer;
+            }
+        );
+
+        $this->assertFalse($process->isSuccessful());
+        $this->assertStringContainsString('exceeded the timeout of 1 seconds', $process->getErrorOutput());
+        $this->assertStringContainsString('exceeded the timeout of 1 seconds', $output);
+    }
+
+    public function testTimeoutIsAFailureEvenWhenTheCommandExitsWithZero(): void
+    {
+        $process = (new ProcessCommandRunner())->run('trap "exit 0" TERM; sleep 3 & wait', 1);
+
+        $this->assertFalse($process->isSuccessful());
+    }
+
+    public function testCommandKilledByASignalIsAFailureNotAnException(): void
+    {
+        $process = (new ProcessCommandRunner())->run('kill -9 $$', 5);
+
+        $this->assertFalse($process->isSuccessful());
+    }
 }

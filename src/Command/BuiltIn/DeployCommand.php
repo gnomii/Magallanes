@@ -326,7 +326,11 @@ class DeployCommand extends AbstractCommand
     }
 
     /**
-     * Reads where the release symlink of each host points to, before switching it
+     * Reads where the release symlink of each host points to, before switching it.
+     * A host without symlink is a first deployment; a host that cannot answer stops the deployment,
+     * since there would be no way back.
+     *
+     * @throws RuntimeException
      */
     protected function recordPreviousReleases(): void
     {
@@ -339,14 +343,21 @@ class DeployCommand extends AbstractCommand
             $this->runtime->setWorkingHost($host);
             $symlink = $this->runtime->getEnvString('symlink', 'current');
             $process = $this->runtime->runRemoteCommand(
-                sprintf('readlink %s', Shell::arg($this->runtime->getHostPath() . '/' . $symlink)),
+                sprintf('[ ! -L %1$s ] || readlink %1$s', Shell::arg($this->runtime->getHostPath() . '/' . $symlink)),
                 false
             );
+            $this->runtime->setWorkingHost(null);
+            if (!$process->isSuccessful()) {
+                throw new RuntimeException(
+                    sprintf('Unable to read the current release on host "%s"', $host),
+                    ExitCode::CURRENT_RELEASE_UNREADABLE
+                );
+            }
+
             $target = trim($process->getOutput());
-            if ($process->isSuccessful() && $target !== '') {
+            if ($target !== '') {
                 $this->previousReleases[$host] = $target;
             }
-            $this->runtime->setWorkingHost(null);
         }
     }
 
@@ -393,8 +404,23 @@ class DeployCommand extends AbstractCommand
 
         foreach ($copiedHosts as $host) {
             $this->runtime->setWorkingHost($host);
-            $releaseDir = sprintf('%s/releases/%s', $this->runtime->getHostPath(), $this->runtime->getReleaseId());
-            $this->runtime->runRemoteCommand(sprintf('rm -rf %s', Shell::arg($releaseDir)), false);
+            $releaseId = strval($this->runtime->getReleaseId());
+            $hostPath = $this->runtime->getHostPath();
+            $releaseDir = Shell::arg($hostPath . '/releases/' . $releaseId);
+            // Checked by the host itself: going back may have failed, a live release must stay
+            $removed = $this->runtime->runRemoteCommand(sprintf(
+                '[ ! %s -ef %s ] && rm -rf %s %s',
+                Shell::arg($hostPath . '/' . $this->runtime->getEnvString('symlink', 'current')),
+                $releaseDir,
+                $releaseDir,
+                Shell::arg($hostPath . '/' . $this->runtime->getIncompleteMarker($releaseId))
+            ), false)->isSuccessful();
+            if (!$removed) {
+                $output->writeln(sprintf(
+                    '        %s: the new release was left in place, it is still live or could not be removed',
+                    $host
+                ));
+            }
         }
 
         $this->runtime->setWorkingHost(null);

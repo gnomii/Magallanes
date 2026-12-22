@@ -104,7 +104,7 @@ magephp:
 |---|---|---|
 | `user` | current user | SSH user. |
 | `hosts` | `[]` | Hosts, optionally `host:port`. |
-| `host_path` | — | Deployment path on the hosts. **Required** when `hosts` is not empty. |
+| `host_path` | — | Deployment path on the hosts. **Required** when `hosts` is not empty. Variables are not expanded: `$` and backticks are refused. Spaces are allowed, except with openrsync (the `rsync` of macOS). |
 | `branch` | — | Branch checked out locally before deploying, restored afterwards. |
 | `tag` | — | Tag checked out locally before deploying. Wins over `branch`. |
 | `releases` | `false` | Enables the Releases strategy. A number keeps that many releases; `true` keeps them all. |
@@ -113,11 +113,11 @@ magephp:
 | `shared.dirs`, `shared.files` | none | Paths, relative to the release, kept across releases in `host_path/shared/` (releases only). |
 | `lock` | `true` | Lock the hosts during `deploy` and `releases:rollback`. |
 | `timeouts.rsync` | `3600` | Timeout in seconds of `deploy/rsync`, `0` for none. |
-| `timeouts.extract` | `600` | Timeout in seconds of the archive extraction on the hosts. |
+| `timeouts.extract` | `600` | Timeout in seconds of the archive extraction on the hosts, and of the linking of each `shared` entry. |
 | `timeouts.release` | `60` | Timeout in seconds of the symlink switch. |
 | `from` | `./` | Local directory to deploy. |
 | `copyDirectory` | `false` | Releases: archive the content of `from` instead of the directory itself. |
-| `exclude` | `[]` | Paths excluded from the archive / rsync. `.git` is always excluded. |
+| `exclude` | `[]` | Paths excluded from the archive / rsync. `.git` is always excluded, and the deployment lock with rsync. |
 | `rsync` | `-avz` | Flags passed to `rsync` (no releases). |
 | `tar_create` | `cfzp` | Flags to create the archive (`--force-local -c -z -p -f` on Windows). |
 | `tar_create_path` | `tar` | Local `tar` binary. |
@@ -138,7 +138,7 @@ is reported at once:
 - unknown options (typos such as `relases`), at any level;
 - wrong types (`releases: "4"`, `sudo: "yes"`, `hosts: web1`…);
 - invalid hosts (`web 1`, `web1:ssh`);
-- `host_path` missing while `hosts` is not empty;
+- `host_path` missing while `hosts` is not empty, or containing `$` or a backtick;
 - stages that are not a list of tasks, task options that are not a map.
 
 Task names are checked when the deployment starts. Options for custom tasks
@@ -163,13 +163,15 @@ Host keys are checked: a host is trusted the first time and saved in
 | `post-release` | once per host | remotely, inside the new release |
 | `post-deploy` | once | locally |
 
-The first failing task stops the deployment. Then, on the way out:
+The first failing task stops the deployment. A command that reaches its timeout
+is a failed command. Then, on the way out:
 
 1. with releases, if the symlink switch had started, every host already
    switched is pointed back to its previous release;
 2. with releases, if the failure happened before the release was live
    (`on-deploy` or `on-release`), the incomplete `releases/<id>` folder is
-   removed from the hosts (never during a rollback);
+   removed from the hosts (never during a rollback, nor on a host where the
+   symlink still points to it);
 3. the local tarball is removed and the original branch is checked out again;
 4. the hosts are unlocked.
 
@@ -224,7 +226,15 @@ The switch is atomic: the link is created as `current.tmp`, then renamed over
 `current` (`mv -fT`), so `current` never disappears. `mv -T` is GNU only: set
 `symlink_atomic: false` for BSD hosts to use `ln -snf` instead.
 
-Entries of `releases/` that are not numeric are ignored by the cleanup and by `releases:list`.
+Before the switch, the current release of every host is read; if a host cannot
+answer, the deployment stops there, since there would be no way back.
+
+Until it goes live, a release is marked by an empty file next to it,
+`releases/<id>.incomplete`. A killed deployment leaves both behind: such a
+release is refused by `releases:rollback` and does not count for the cleanup,
+which removes it once it is older than the releases kept.
+
+Other entries of `releases/` that are not numeric are ignored by the cleanup and by `releases:list`.
 
 #### Shared files and directories
 
@@ -240,16 +250,19 @@ Entries of `releases/` that are not numeric are ignored by the cleanup and by `r
 Each entry lives in `host_path/shared/` and is linked into every new release by
 `deploy/release/shared`, added right after `deploy/tar/copy`. On the first
 deployment that knows an entry, `shared/<path>` is initialized with what the
-archive holds at that path (or created empty); from then on, the copy in
+archive holds at that path (or created empty), through the temporary name
+`shared/<path>.mage.tmp`; from then on, the copy in
 `shared/` is the reference and the archive's version is replaced by the link.
 Paths must be relative to the release, without `..`, and an entry cannot sit
 inside another one (`var` and `var/log`): it would be deleted through the
-other's link.
+other's link. For the same reason, the deployment fails if an entry is a symbolic
+link in the release, or inside one: remove that link from the deployed files.
 
 #### Rollback to the previous release
 
 `mage releases:rollback <env>` without an ID reads where `current` points on
-each host and picks the newest release older than it. If the hosts do not agree
+each host and picks the newest release older than it, incomplete ones excluded.
+If `current` does not point to a release, the command stops. If the hosts do not agree
 on that release, nothing is changed and the command asks for an explicit ID.
 
 ---
@@ -329,7 +342,7 @@ their error.
 | `7` | `DEPLOY_FAILED` | `deploy` failed, whatever the cause |
 | `9` | `STARTUP_FAILED` | `.mage.yml` missing, unreadable, unparsable or invalid, or `log_dir` missing |
 | `70` | `RELEASES_DISABLED` | A `releases:*` command on an environment without `releases` |
-| `72` | `RELEASE_NOT_AVAILABLE` | The release to roll back to is missing on a host |
+| `72` | `RELEASE_NOT_AVAILABLE` | The release to roll back to is not a release ID, is missing on a host, or never went live there |
 | `73` | `NO_COMMON_PREVIOUS_RELEASE` | No hosts, or the hosts disagree on the previous release |
 | `75` | `NO_PREVIOUS_RELEASE` | No release before the current one |
 | `76` | `RELEASE_ID_REQUIRED` | `releases:rollback --dry-run` without a release ID |

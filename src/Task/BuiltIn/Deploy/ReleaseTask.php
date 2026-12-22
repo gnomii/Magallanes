@@ -47,7 +47,11 @@ class ReleaseTask extends AbstractTask implements ExecuteOnRollbackInterface
             );
         }
 
-        $cmdLinkRelease = self::buildSwitchCommand($this->runtime, 'releases/' . $this->runtime->getReleaseId());
+        $releaseId = strval($this->runtime->getReleaseId());
+        $cmdLinkRelease = self::buildSwitchCommand($this->runtime, 'releases/' . $releaseId);
+        if (!$this->runtime->inRollback()) {
+            $cmdLinkRelease .= sprintf(' && rm -f %s', Shell::arg($this->runtime->getIncompleteMarker($releaseId)));
+        }
 
         /** @var Process $process */
         $process = $this->runtime->runRemoteCommand($cmdLinkRelease, false, $this->runtime->getTimeout('release'));

@@ -43,6 +43,8 @@ class Runtime
      */
     public const DEFAULT_SSH_FLAGS = '-q -o StrictHostKeyChecking=accept-new';
 
+    public const INCOMPLETE_SUFFIX = '.incomplete';
+
     /**
      * Default timeouts in seconds of the long running steps, overridable with the "timeouts" option
      */
@@ -502,6 +504,15 @@ class Runtime
         }
 
         return $hostPath;
+    }
+
+    /**
+     * Marker of a release that never went live, relative to the host path. It sits beside the release folder,
+     * is created with it and removed by the symlink switch: a killed deployment leaves it behind.
+     */
+    public function getIncompleteMarker(string $releaseId): string
+    {
+        return 'releases/' . $releaseId . self::INCOMPLETE_SUFFIX;
     }
 
     /**

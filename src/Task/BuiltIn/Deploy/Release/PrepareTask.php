@@ -38,7 +38,15 @@ class PrepareTask extends AbstractTask
     {
         $hostPath = $this->runtime->getHostPath();
 
-        $cmdMakeDir = sprintf('mkdir -p %s', Shell::arg($hostPath . '/releases/' . $this->runtime->getReleaseId()));
+        $releaseId = strval($this->runtime->getReleaseId());
+
+        // The marker comes first: a release folder without it has been live
+        $cmdMakeDir = sprintf(
+            'mkdir -p %s && touch %s && mkdir -p %s',
+            Shell::arg($hostPath . '/releases'),
+            Shell::arg($hostPath . '/' . $this->runtime->getIncompleteMarker($releaseId)),
+            Shell::arg($hostPath . '/releases/' . $releaseId)
+        );
 
         /** @var Process $process */
         $process = $this->runtime->runRemoteCommand($cmdMakeDir, false);

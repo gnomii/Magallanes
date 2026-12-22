@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Mage\Task\BuiltIn\Deploy;
 
+use Mage\Deploy\HostLock;
 use Mage\Runtime\Value;
 use Mage\Runtime\Shell;
 use Mage\Task\Exception\ErrorException;
@@ -68,7 +69,11 @@ class RsyncTask extends AbstractTask
     protected function getExcludes(): string
     {
         $excludes = Value::stringList($this->runtime->getMergedOption('exclude'));
-        $excludes = array_merge(['.git'], array_filter($excludes, fn (string $exclude): bool => $exclude !== ''));
+        // The lock of this deployment is in the target: "--delete" must not remove it
+        $excludes = array_merge(
+            ['.git', '/' . HostLock::DIRECTORY],
+            array_filter($excludes, fn (string $exclude): bool => $exclude !== '')
+        );
 
         return implode(' ', array_map(fn (string $exclude): string => '--exclude=' . Shell::arg($exclude), $excludes));
     }

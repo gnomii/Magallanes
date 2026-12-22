@@ -36,7 +36,7 @@ class RollbackCommandTest extends TestCase
         $testCase = array(
             0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
             1 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
-            2 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "readlink /var/www/test/current"',
+            2 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "[ ! -L /var/www/test/current ] || readlink /var/www/test/current"',
             3 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && ln -sfn releases/20170101015115 current.tmp && mv -fT current.tmp current"',
             4 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );

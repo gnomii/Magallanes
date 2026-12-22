@@ -93,7 +93,7 @@ class TaskFactoryTest extends TestCase
 
         $testCase = array(
             0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new app@webserver "mkdir -p /var/www/myapp && mkdir /var/www/myapp/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/myapp/.mage.lock/info"',
-            1 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git ./ app@webserver:/var/www/myapp',
+            1 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=/.mage.lock ./ app@webserver:/var/www/myapp',
             2 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new app@webserver "cd /var/www/myapp && echo \"custom-valid\""',
             3 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new app@webserver "rm -rf /var/www/myapp/.mage.lock"',
         );

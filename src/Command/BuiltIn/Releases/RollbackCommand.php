@@ -15,6 +15,7 @@ namespace Mage\Command\BuiltIn\Releases;
 
 use Symfony\Component\Console\Attribute\AsCommand;
 use Mage\ExitCode;
+use Mage\Runtime\Runtime;
 use Mage\Runtime\Value;
 use Mage\Runtime\Shell;
 use Mage\Task\TaskFactory;
@@ -74,6 +75,14 @@ class RollbackCommand extends DeployCommand
             $this->acquireLock();
 
             $releaseToRollback = Value::nullableString($input->getArgument('release'));
+            $releaseToRollback = $releaseToRollback === null ? null : trim($releaseToRollback);
+            if ($releaseToRollback !== null && !ctype_digit($releaseToRollback)) {
+                throw new RuntimeException(
+                    sprintf('"%s" is not a release ID', $releaseToRollback),
+                    ExitCode::RELEASE_NOT_AVAILABLE
+                );
+            }
+
             if ($this->dryRun && $releaseToRollback === null) {
                 throw new RuntimeException('A release ID is required with --dry-run', ExitCode::RELEASE_ID_REQUIRED);
             }
@@ -119,9 +128,6 @@ class RollbackCommand extends DeployCommand
         return intval($this->statusCode);
     }
 
-    /**
-     * Check if the provided Release ID is available in all hosts
-     */
     /**
      * The release just before the current one, which must be the same on every host
      *
@@ -169,7 +175,8 @@ class RollbackCommand extends DeployCommand
         $cmdCurrent = sprintf('readlink -f %s', Shell::arg($hostPath . '/' . $symlink));
         $process = $this->runtime->runRemoteCommand($cmdCurrent, false);
         $current = basename(trim($process->getOutput()));
-        if (!$process->isSuccessful() || $current === '') {
+        // The symlink may be missing or point elsewhere (maintenance page...): nothing is "previous" then
+        if (!$process->isSuccessful() || preg_match('/^\d{14}$/', $current) !== 1) {
             throw new RuntimeException(
                 sprintf('Unable to read the current release on host "%s"', $host),
                 ExitCode::CURRENT_RELEASE_UNREADABLE
@@ -184,9 +191,12 @@ class RollbackCommand extends DeployCommand
             );
         }
 
+        $entries = explode("\n", trim($process->getOutput()));
         $older = array_filter(
-            explode("\n", trim($process->getOutput())),
-            fn (string $release): bool => preg_match('/^\d{14}$/', $release) === 1 && $release < $current
+            $entries,
+            fn (string $release): bool => preg_match('/^\d{14}$/', $release) === 1
+                && $release < $current
+                && !in_array($release . Runtime::INCOMPLETE_SUFFIX, $entries, true)
         );
         if (count($older) === 0) {
             throw new RuntimeException(
@@ -198,6 +208,9 @@ class RollbackCommand extends DeployCommand
         return max($older);
     }
 
+    /**
+     * Check if the provided Release ID is available, and was live once, in all hosts
+     */
     protected function checkReleaseAvailability(string $releaseToRollback): bool
     {
         $hosts = $this->runtime->getHosts();
@@ -218,7 +231,10 @@ class RollbackCommand extends DeployCommand
                 rsort($releases);
             }
 
-            if (in_array($releaseToRollback, $releases)) {
+            if (
+                in_array($releaseToRollback, $releases, true)
+                && !in_array($releaseToRollback . Runtime::INCOMPLETE_SUFFIX, $releases, true)
+            ) {
                 $availableInHosts++;
             }
 
