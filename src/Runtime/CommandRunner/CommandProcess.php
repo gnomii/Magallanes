@@ -35,8 +35,16 @@ class CommandProcess extends Process
         return $this->interruption === null && parent::isSuccessful();
     }
 
+    /**
+     * Empty when the command was refused, never started
+     */
+    public function getOutput(): string
+    {
+        return $this->isStarted() ? parent::getOutput() : '';
+    }
+
     public function getErrorOutput(): string
     {
-        return parent::getErrorOutput() . $this->interruption;
+        return ($this->isStarted() ? parent::getErrorOutput() : '') . $this->interruption;
     }
 }

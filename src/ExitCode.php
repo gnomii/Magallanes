@@ -42,5 +42,7 @@ final class ExitCode
     public const HOST_PATH_MISSING = 110;
     public const HOST_LOCKED = 120;
     public const UNLOCK_FAILED = 121;
+    /** "releases:rollback" was stopped by Ctrl-C or a signal */
+    public const INTERRUPTED = 122;
     public const TEMPORARY_FILE_FAILED = 130;
 }

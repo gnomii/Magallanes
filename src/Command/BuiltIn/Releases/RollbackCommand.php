@@ -116,9 +116,12 @@ class RollbackCommand extends DeployCommand
             $this->runDeployment($output, $strategy);
             $rolledBack = true;
         } catch (RuntimeException $exception) {
-            $output->writeln(sprintf('<error>%s</error>', $exception->getMessage()));
-            $this->statusCode = $this->getExitCode($exception);
+            $output->writeln(sprintf('<error>%s</error>', $this->getFailureMessage($exception)));
+            $this->statusCode = $this->runtime->getInterruption()->isRequested()
+                ? ExitCode::INTERRUPTED
+                : $this->getExitCode($exception);
         } finally {
+            $this->runtime->getInterruption()->beginCleanup();
             if (!$rolledBack && !$this->dryRun) {
                 $this->recoverHosts($output);
             }

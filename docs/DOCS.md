@@ -16,6 +16,7 @@ This document covers the `mageng` branch.
 ## Requirements and installation
 
 - PHP 8.4 or later, `ssh`, `scp`, `tar` (releases) or `rsync` (no releases) on the machine that deploys.
+- `ext-pcntl` is suggested: without it Ctrl-C does not clean up the hosts.
 - `ext-posix` is suggested: without it the current user is read from `USERNAME`.
 
 As a PHAR, attached to each release of the fork, with its dependencies bundled
@@ -181,6 +182,18 @@ is a failed command. Then, on the way out:
    symlink still points to it);
 3. the local tarball is removed and the original branch is checked out again;
 4. the hosts are unlocked.
+
+### Interrupting a deployment
+
+Ctrl-C stops `deploy` and `releases:rollback` cleanly: the command in progress
+finishes, no other one starts, then the steps above run. Press Ctrl-C again to
+stop that command instead of waiting for it; `SIGTERM` (a cancelled CI job) and
+`SIGHUP` (a closed terminal) do so at once. A command stopped this way may go on
+for a while on the host. The recovery itself is not interruptible. Once every
+host is switched, the new release stays live.
+
+This requires the `pcntl` extension, which does not exist on Windows: without
+it, Ctrl-C stops `mage` at once and `mage deploy:unlock <env>` is needed.
 
 ### Deployment lock
 
@@ -370,3 +383,4 @@ their error.
 | `110` | `HOST_PATH_MISSING` | `host_path` missing in an environment with hosts |
 | `120` | `HOST_LOCKED` | A host is locked by another deployment |
 | `121` | `UNLOCK_FAILED` | The lock could not be removed from a host |
+| `122` | `INTERRUPTED` | `releases:rollback` was stopped by Ctrl-C or a signal |

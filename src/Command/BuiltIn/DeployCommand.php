@@ -28,11 +28,13 @@ use Mage\Task\Exception\ErrorException;
 use Mage\Task\Exception\SkipException;
 use Mage\Task\TaskFactory;
 use Mage\Task\BuiltIn\Deploy\ReleaseTask;
+use Symfony\Component\Console\Command\SignalableCommandInterface;
 use Symfony\Component\Console\Event\ConsoleTerminateEvent;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\SignalRegistry\SignalRegistry;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Process\Exception\ProcessSignaledException;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
@@ -44,8 +46,10 @@ use Mage\Command\AbstractCommand;
  * @author Andrés Montañez <andresmontanez@gmail.com>
  */
 #[AsCommand(name: 'deploy', description: 'Deploy code to hosts')]
-class DeployCommand extends AbstractCommand
+class DeployCommand extends AbstractCommand implements SignalableCommandInterface
 {
+    private ?OutputInterface $output = null;
+
     protected TaskFactory $taskFactory;
 
     protected ?HostLock $hostLock = null;
@@ -144,10 +148,11 @@ class DeployCommand extends AbstractCommand
             $deployed = true;
         } catch (RuntimeException $exception) {
             $output->writeln('');
-            $output->writeln(sprintf('<error>%s</error>', $exception->getMessage()));
+            $output->writeln(sprintf('<error>%s</error>', $this->getFailureMessage($exception)));
             $output->writeln('');
             $this->statusCode = ExitCode::DEPLOY_FAILED;
         } finally {
+            $this->runtime->getInterruption()->beginCleanup();
             if (!$deployed && !$this->dryRun) {
                 $this->recoverHosts($output);
                 $this->restoreLocalState($output);
@@ -159,6 +164,44 @@ class DeployCommand extends AbstractCommand
         $output->writeln('Finished <fg=blue>Magallanes</>');
 
         return intval($this->statusCode);
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function getSubscribedSignals(): array
+    {
+        // Without the pcntl extension (Windows), Ctrl-C stops mage at once and leaves the hosts locked
+        return SignalRegistry::isSupported() ? [SIGINT, SIGTERM, SIGHUP] : [];
+    }
+
+    /**
+     * Never exits by itself: the command goes on until its own cleanup is done
+     */
+    public function handleSignal(int $signal, int|false $previousExitCode = 0): false
+    {
+        $this->log(sprintf('Signal %d received', $signal));
+        $message = $this->runtime->getInterruption()->request($signal !== SIGINT);
+        $this->output?->writeln(['', sprintf('    <fg=yellow>%s</>', $message)]);
+
+        return false;
+    }
+
+    protected function initialize(InputInterface $input, OutputInterface $output): void
+    {
+        parent::initialize($input, $output);
+
+        $this->output = $output;
+        if (SignalRegistry::isSupported() && pcntl_signal_get_handler(SIGINT) !== SIG_DFL) {
+            $this->runtime->getInterruption()->watch();
+        }
+    }
+
+    protected function getFailureMessage(RuntimeException $exception): string
+    {
+        return $this->runtime->getInterruption()->isRequested()
+            ? 'Interrupted before the end.'
+            : $exception->getMessage();
     }
 
     /**
@@ -281,6 +324,10 @@ class DeployCommand extends AbstractCommand
         $failed = false;
 
         foreach ($tasks as $taskName) {
+            if ($this->runtime->getInterruption()->isRequested()) {
+                break;
+            }
+
             $task = $this->taskFactory->get($taskName);
             // With -v or --dry-run the commands are printed under the task, its status goes on a line of its own
             $listsCommands = $this->dryRun || $output->isVerbose();
@@ -301,7 +348,7 @@ class DeployCommand extends AbstractCommand
                 );
             } else {
                 try {
-                    if ($task->execute()) {
+                    if ($this->executeTask($task)) {
                         $succeededTasks++;
                         $output->writeln($status . '<fg=green>OK</>');
                         $this->log(
@@ -361,6 +408,16 @@ class DeployCommand extends AbstractCommand
         $output->writeln('');
 
         return ($succeededTasks == $totalTasks);
+    }
+
+    private function executeTask(AbstractTask $task): bool
+    {
+        $this->runtime->getInterruption()->setInTask(true);
+        try {
+            return $task->execute();
+        } finally {
+            $this->runtime->getInterruption()->setInTask(false);
+        }
     }
 
     /**

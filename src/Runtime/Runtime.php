@@ -61,6 +61,8 @@ class Runtime
 
     protected bool $dryRun = false;
 
+    private ?Interruption $interruption = null;
+
     /** Identifies the locks taken by this run */
     private ?string $lockSignature = null;
 
@@ -116,6 +118,11 @@ class Runtime
     {
         $this->dryRun = $dryRun;
         return $this;
+    }
+
+    public function getInterruption(): Interruption
+    {
+        return $this->interruption ??= new Interruption();
     }
 
     public function hasPosix(): bool
@@ -202,7 +209,7 @@ class Runtime
     public function getCommandRunner(): CommandRunnerInterface
     {
         if ($this->commandRunner === null) {
-            $this->commandRunner = new ProcessCommandRunner();
+            $this->commandRunner = new ProcessCommandRunner($this->getInterruption());
         }
 
         return $this->commandRunner;

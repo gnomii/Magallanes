@@ -28,6 +28,7 @@
     "php-coveralls/php-coveralls": "^2.9"
   },
   "suggest": {
+    "ext-pcntl": "Recovers and unlocks the hosts when a deployment is interrupted",
     "ext-posix": "*"
   },
   "autoload": {

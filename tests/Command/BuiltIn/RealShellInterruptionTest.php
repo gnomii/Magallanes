@@ -1,0 +1,202 @@
+<?php
+
+/*
+ * This file is part of the Magallanes package.
+ *
+ * (c) Andrés Montañez <andres@andresmontanez.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+declare(strict_types=1);
+
+namespace Mage\Tests\Command\BuiltIn;
+
+use Mage\ExitCode;
+use Symfony\Component\Process\PhpProcess;
+
+/**
+ * Ctrl-C and kill during a deployment, with real signals
+ */
+class RealShellInterruptionTest extends RealShellTestCase
+{
+    private const OLD = '20260101000000';
+
+    protected function setUp(): void
+    {
+        if (!function_exists('pcntl_signal') || !function_exists('posix_setsid')) {
+            $this->markTestSkipped('Requires the pcntl and posix extensions');
+        }
+
+        parent::setUp();
+        $this->release(self::OLD);
+        $this->goLive(self::OLD);
+    }
+
+    /**
+     * Starts mage in its own process group, like a terminal does
+     *
+     * @param array<string, mixed> $options
+     */
+    private function start(array $options, string $input = '["deploy", "environment" => "test"]'): PhpProcess
+    {
+        $this->configure($options);
+        $process = new PhpProcess(sprintf(
+            '<?php namespace App;
+            posix_setsid();
+            require %s;
+            class Loop extends \Mage\Task\AbstractTask {
+                public function getName(): string { return "loop"; }
+                public function getDescription(): string { return "Loop"; }
+                public function execute(): bool {
+                    touch(%s);
+                    for ($end = microtime(true) + 20; microtime(true) < $end;) { usleep(10000); }
+                    return true;
+                }
+            }
+            $input = new \Symfony\Component\Console\Input\ArrayInput(%s + ["--no-ansi" => true]);
+            (new \Mage\MageApplication(%s))->run($input);',
+            var_export(dirname(__DIR__, 3) . '/vendor/autoload.php', true),
+            var_export($this->root . '/started', true),
+            $input,
+            var_export($this->root . '/mage.yml', true)
+        ));
+        $process->setTimeout(30);
+        $process->start();
+        $this->waitFor($process, fn (): bool => file_exists($this->root . '/started'));
+
+        return $process;
+    }
+
+    private function waitFor(PhpProcess $process, callable $condition): void
+    {
+        for ($end = microtime(true) + 10; !$condition(); usleep(20000)) {
+            if (!$process->isRunning() || microtime(true) > $end) {
+                $this->fail('Not reached: ' . $process->getOutput() . $process->getErrorOutput());
+            }
+        }
+    }
+
+    /**
+     * Ctrl-C: the terminal sends the signal to mage and to the commands it runs
+     */
+    private function ctrlC(PhpProcess $process, string $expectedAnswer): void
+    {
+        $answers = substr_count($process->getOutput(), $expectedAnswer);
+        posix_kill(-intval($process->getPid()), SIGINT);
+        $this->waitFor(
+            $process,
+            fn (): bool => substr_count($process->getOutput(), $expectedAnswer) > $answers
+        );
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function exec(string $cmd): array
+    {
+        return [['exec' => ['cmd' => sprintf("touch '%s/started' && %s", $this->root, $cmd), 'timeout' => 25]]];
+    }
+
+    private function assertRecovered(PhpProcess $process, int $exitCode = ExitCode::DEPLOY_FAILED): void
+    {
+        $process->wait();
+        $display = $process->getOutput() . $process->getErrorOutput();
+        $this->assertSame($exitCode, $process->getExitCode(), $display);
+        $this->assertStringContainsString('Finished Magallanes', $display);
+        $this->assertSame('releases/' . self::OLD, readlink($this->host . '/current'), $display);
+        $this->assertSame([self::OLD], $this->releases(), $display);
+        $this->assertDirectoryDoesNotExist($this->host . '/.mage.lock');
+    }
+
+    public function testCtrlCLetsTheCommandFinishThenCleansUp(): void
+    {
+        $process = $this->start(['on-deploy' => [
+            ...$this->exec(sprintf("sleep 1 && touch '%s/finished'", $this->root)),
+            ['exec' => ['cmd' => sprintf("touch '%s/next'", $this->root)]],
+        ]]);
+        $this->ctrlC($process, 'waiting for the current command');
+
+        $this->assertRecovered($process);
+        $this->assertFileExists($this->root . '/finished');
+        $this->assertFileDoesNotExist($this->root . '/next');
+    }
+
+    public function testSecondCtrlCStopsTheCommand(): void
+    {
+        $start = microtime(true);
+        $process = $this->start(['on-deploy' => $this->exec('exec sleep 20')]);
+        $this->ctrlC($process, 'waiting for the current command');
+        $this->ctrlC($process, 'Stopping the current command');
+
+        $this->assertRecovered($process);
+        $this->assertLessThan(10, microtime(true) - $start);
+    }
+
+    public function testTerminationStopsTheCommandAtOnce(): void
+    {
+        $start = microtime(true);
+        $process = $this->start(['on-deploy' => $this->exec('exec sleep 20')]);
+        $process->signal(SIGTERM);
+
+        $this->assertRecovered($process);
+        $this->assertLessThan(10, microtime(true) - $start);
+    }
+
+    public function testInterruptionAfterTheSwitchGoesBack(): void
+    {
+        $process = $this->start(['on-release' => [
+            ...$this->exec('sleep 1'),
+            ['exec' => ['cmd' => 'true']],
+        ]]);
+        $this->assertNotSame('releases/' . self::OLD, readlink($this->host . '/current'));
+        $this->ctrlC($process, 'waiting for the current command');
+
+        $this->assertRecovered($process);
+    }
+
+    public function testCleanupIsNotInterrupted(): void
+    {
+        // A slow removal of the release, during which Ctrl-C is pressed again
+        $this->script('rm', "#!/bin/sh\ncase \"$*\" in *releases*) touch '" . $this->root . "/cleaning'; sleep 1;; esac\n"
+            . 'PATH=${PATH#*:} exec rm "$@"');
+        $process = $this->start(['on-deploy' => $this->exec('false')]);
+        $this->waitFor($process, fn (): bool => file_exists($this->root . '/cleaning'));
+        $this->ctrlC($process, 'Already cleaning up');
+        $process->signal(SIGTERM);
+
+        $this->assertRecovered($process);
+    }
+
+    public function testTaskWithoutCommandIsStoppedByTheSecondCtrlC(): void
+    {
+        $start = microtime(true);
+        $process = $this->start(['on-deploy' => ['App\Loop']]);
+        $this->ctrlC($process, 'waiting for the current command');
+        posix_kill(-intval($process->getPid()), SIGINT);
+
+        $this->assertRecovered($process);
+        $this->assertLessThan(10, microtime(true) - $start);
+    }
+
+    public function testInterruptedRollbackGoesBack(): void
+    {
+        $this->release('20260102000000');
+        $this->goLive('20260102000000');
+        // The switch itself is slow
+        $this->script('ln', "#!/bin/sh\ncase \"$*\" in *" . self::OLD . "*) touch '" . $this->root . "/started'; sleep 1;; esac\n"
+            . 'PATH=${PATH#*:} exec ln "$@"');
+        $process = $this->start(
+            ['hosts' => ['web1', 'web2']],
+            '["releases:rollback", "environment" => "test", "release" => "' . self::OLD . '"]'
+        );
+        $this->ctrlC($process, 'waiting for the current command');
+        $process->wait();
+
+        $this->assertSame(ExitCode::INTERRUPTED, $process->getExitCode(), $process->getOutput());
+        $this->assertSame('releases/20260102000000', readlink($this->host . '/current'));
+        $this->assertSame([self::OLD, '20260102000000'], $this->releases());
+        $this->assertDirectoryDoesNotExist($this->host . '/.mage.lock');
+    }
+}
