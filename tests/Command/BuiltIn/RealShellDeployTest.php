@@ -356,4 +356,62 @@ class RealShellDeployTest extends RealShellTestCase
         $this->assertStringContainsString('Finished Magallanes', $process->getOutput());
         $this->assertDirectoryDoesNotExist($this->host . '/.mage.lock');
     }
+
+    /**
+     * A site answering these statuses in turn, then the last one
+     */
+    private function site(int ...$statuses): void
+    {
+        file_put_contents($this->root . '/statuses', implode("\n", $statuses) . "\n");
+        $this->script('curl', sprintf(<<<'SH'
+            #!/bin/sh
+            cd '%s' || exit 1
+            echo x >> requests
+            line=$(wc -l < requests)
+            status=$(sed -n "$((line))p" statuses)
+            printf '%%s' "${status:-$(tail -n 1 statuses)}"
+            SH, $this->root));
+    }
+
+    public function testHttpCheckWaitsForTheSite(): void
+    {
+        $this->site(503, 503, 200);
+
+        $tester = $this->mage('deploy', [
+            'on-release' => [['http/check' => ['url' => 'http://localhost/', 'delay' => 0]]],
+        ]);
+
+        $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        $this->assertSame('new', file_get_contents($this->host . '/current/index.php'));
+        $this->assertSame(3, substr_count(strval(file_get_contents($this->root . '/requests')), 'x'));
+    }
+
+    public function testFailedHttpCheckGoesBackToThePreviousRelease(): void
+    {
+        $this->release('20260101000000');
+        $this->goLive('20260101000000');
+        $this->site(500);
+
+        $tester = $this->mage('deploy', [
+            'on-release' => [['http/check' => ['url' => 'http://localhost/', 'delay' => 0, 'attempts' => 2]]],
+        ]);
+
+        $this->assertSame(ExitCode::DEPLOY_FAILED, $tester->getStatusCode());
+        $this->assertStringContainsString('Got status 500 instead of 200, attempts: 2', $tester->getDisplay());
+        $this->assertSame('releases/20260101000000', readlink($this->host . '/current'));
+        $this->assertSame(['20260101000000'], $this->releases());
+    }
+
+    public function testHttpCheckIsSkippedDuringARollback(): void
+    {
+        $this->release('20260101000000');
+        $this->release('20260102000000');
+        $this->goLive('20260102000000');
+        $this->site(500);
+
+        $tester = $this->mage('releases:rollback', ['on-release' => [['http/check' => ['url' => 'http://localhost/']]]]);
+
+        $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        $this->assertSame('releases/20260101000000', readlink($this->host . '/current'));
+    }
 }

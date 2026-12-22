@@ -45,6 +45,7 @@ CHANGELOG for 5.X
   * Change: CI uses `shivammathur/setup-php`, tests PHP 8.4 / 8.5 and the lowest dependencies, runs `composer audit`, and builds the PHAR.
   * Fix: an empty `.mage.yaml` is reported as an invalid configuration instead of a PHP TypeError.
   * New: Ctrl-C during `deploy` and `releases:rollback` lets the current command finish, then recovers and unlocks the hosts as after a failure; a second Ctrl-C, or `SIGTERM`, stops the command first. Requires the `pcntl` extension.
+  * New: `http/check` task: in `on-release`, the hosts go back to their previous release when the site does not answer as expected after the switch.
   * **Deprecated**: the configuration file is now `.mage.yaml`. `.mage.yml` is still read, with a warning, when there is no `.mage.yaml`; if both exist, `.mage.yml` is ignored.
 
 * 5.0.0 (2022-04-15)

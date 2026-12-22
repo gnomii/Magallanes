@@ -298,7 +298,7 @@ on that release, nothing is changed and the command asks for an explicit ID.
 ## Built-in tasks
 
 Tasks are listed by name; options go in a map: `- composer/install: { flags: '--no-dev' }`.
-Paths of `fs/*` tasks accept `%environment%`, `%host%` and `%release%`; `exec` accepts `%environment%` and `%release%`.
+Paths of `fs/*` tasks and the `url` of `http/check` accept `%environment%`, `%host%` and `%release%`; `exec` accepts `%environment%` and `%release%`.
 
 | Task | Options (default) | Description |
 |---|---|---|
@@ -317,6 +317,7 @@ Paths of `fs/*` tasks accept `%environment%`, `%host%` and `%release%`; `exec` a
 | `fs/remove` | `file`, `flags` | `rm` |
 | `fs/chmod` | `file`, `mode`, `flags` | `chmod` |
 | `exec` | `cmd` (required), `desc`, `timeout` (`120`) | Any shell command |
+| `http/check` | `url` (required), `status` (`200`), `attempts` (`5`), `delay` (`2`), `timeout` (`5`), `flags` | Check that a URL answers with a status, see below |
 | `sleep` | `seconds` (`1`) | Wait |
 
 Paths, release IDs and excludes are quoted for the shell when they contain
@@ -325,6 +326,25 @@ globs are not expanded in `fs/*` paths: use `exec` for that.
 
 `composer` and `symfony` options can be set once per environment or globally
 (`composer: { path: /usr/local/bin/composer }`).
+
+#### Checking the site after the switch
+
+```yaml
+            on-release:
+                - http/check: { url: 'http://localhost/health', flags: '-H "Host: example.com"' }
+```
+
+In `on-release`, the task runs right after the switch of each host: if the URL
+does not answer with `status` after all the `attempts` (`delay` seconds apart,
+`timeout` seconds each), every host goes back to its previous release. In
+`post-release` or `post-deploy` a failure only stops the deployment, the new
+release stays live.
+
+The request is sent with `curl`, by the host in the stages run on the hosts, by
+the machine that deploys in the others. `flags` are added to the command.
+Redirects are not followed: expect the `status` of the redirect, or add `-L`.
+The task is skipped by `releases:rollback`, since its failure would put back
+online the release being left.
 
 ---
 
