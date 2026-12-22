@@ -25,7 +25,7 @@ jobs:
         with:
           php-version: '8.4'
           coverage: none
-          tools: composer:v2, box
+          tools: composer:v2, box:4
 
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --no-dev --classmap-authoritative
