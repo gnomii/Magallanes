@@ -18,11 +18,11 @@ use Symfony\Component\Process\Process;
  */
 class ProcessCommandRunner implements CommandRunnerInterface
 {
-    public function run(string $cmd, int $timeout): Process
+    public function run(string $cmd, int $timeout, ?callable $onOutput = null): Process
     {
         $process = Process::fromShellCommandline($cmd);
         $process->setTimeout($timeout);
-        $process->run();
+        $process->run($onOutput);
 
         return $process;
     }

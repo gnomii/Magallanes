@@ -25,7 +25,7 @@ class CommandRunnerTest extends TestCase
             /** @var array<int, array{string, int}> */
             public array $calls = [];
 
-            public function run(string $cmd, int $timeout): Process
+            public function run(string $cmd, int $timeout, ?callable $onOutput = null): Process
             {
                 $this->calls[] = [$cmd, $timeout];
                 return new ProcessMockup($cmd);

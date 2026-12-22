@@ -20,6 +20,8 @@ interface CommandRunnerInterface
 {
     /**
      * @param int $timeout Timeout in seconds, 0 for none
+     * @param (callable(string, string): void)|null $onOutput Called with the type (Process::OUT or Process::ERR)
+     *                                                       and each chunk of output, as it arrives
      */
-    public function run(string $cmd, int $timeout): Process;
+    public function run(string $cmd, int $timeout, ?callable $onOutput = null): Process;
 }

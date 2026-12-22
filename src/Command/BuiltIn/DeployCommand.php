@@ -13,6 +13,7 @@ namespace Mage\Command\BuiltIn;
 
 use Mage\Runtime\Shell;
 use Mage\Deploy\HostLock;
+use Mage\Runtime\CommandRunner\DryRunCommandRunner;
 use Mage\Deploy\Strategy\StrategyInterface;
 use Mage\Runtime\Exception\RuntimeException;
 use Mage\Runtime\Runtime;
@@ -39,6 +40,8 @@ class DeployCommand extends AbstractCommand
 
     protected ?HostLock $hostLock = null;
 
+    protected bool $dryRun = false;
+
     /** @var array<string, string> Target of the release symlink of each host before the switch */
     protected array $previousReleases = [];
 
@@ -61,6 +64,7 @@ class DeployCommand extends AbstractCommand
                 'Force to switch to a branch other than the one defined.',
                 false
             )
+            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Print the commands without running them.')
             ->addOption(
                 'tag',
                 null,
@@ -81,6 +85,7 @@ class DeployCommand extends AbstractCommand
         $output->writeln('');
 
         $deployed = false;
+        $this->enableDryRun($input, $output);
         try {
             $this->runtime->setEnvironment($input->getArgument('environment'));
             $this->checkHostPath();
@@ -132,11 +137,12 @@ class DeployCommand extends AbstractCommand
             $output->writeln('');
             $this->statusCode = 7;
         } finally {
-            if (!$deployed) {
+            if (!$deployed && !$this->dryRun) {
                 $this->recoverHosts($output);
                 $this->restoreLocalState($output);
             }
             $this->releaseLock();
+            $this->finishDryRun($output);
         }
 
         $output->writeln('Finished <fg=blue>Magallanes</>');
@@ -237,12 +243,16 @@ class DeployCommand extends AbstractCommand
 
         foreach ($tasks as $taskName) {
             $task = $this->taskFactory->get($taskName);
-            $output->write(sprintf('        Running <fg=magenta>%s</> ... ', $task->getDescription()));
+            // With -v or --dry-run the commands are printed under the task, its status goes on a line of its own
+            $listsCommands = $this->dryRun || $output->isVerbose();
+            $status = $listsCommands ? '        ... ' : '';
+            $running = sprintf('        Running <fg=magenta>%s</> ... ', $task->getDescription());
+            $listsCommands ? $output->writeln(rtrim($running)) : $output->write($running);
             $this->log(sprintf('Running task %s (%s)', $task->getDescription(), $task->getName()));
 
             if ($this->runtime->inRollback() && !$task instanceof ExecuteOnRollbackInterface) {
                 $succeededTasks++;
-                $output->writeln('<fg=yellow>SKIPPED</>');
+                $output->writeln($status . '<fg=yellow>SKIPPED</>');
                 $this->log(
                     sprintf(
                         'Task %s (%s) finished with SKIPPED, it was in a Rollback',
@@ -254,12 +264,12 @@ class DeployCommand extends AbstractCommand
                 try {
                     if ($task->execute()) {
                         $succeededTasks++;
-                        $output->writeln('<fg=green>OK</>');
+                        $output->writeln($status . '<fg=green>OK</>');
                         $this->log(
                             sprintf('Task %s (%s) finished with OK', $task->getDescription(), $task->getName())
                         );
                     } else {
-                        $output->writeln('<fg=red>FAIL</>');
+                        $output->writeln($status . '<fg=red>FAIL</>');
                         $this->statusCode = 180;
                         $this->log(
                             sprintf('Task %s (%s) finished with FAIL', $task->getDescription(), $task->getName())
@@ -267,7 +277,7 @@ class DeployCommand extends AbstractCommand
                     }
                 } catch (SkipException $exception) {
                     $succeededTasks++;
-                    $output->writeln('<fg=yellow>SKIPPED</>');
+                    $output->writeln($status . '<fg=yellow>SKIPPED</>');
                     $this->log(
                         sprintf(
                             'Task %s (%s) finished with SKIPPED, thrown SkipException',
@@ -276,7 +286,7 @@ class DeployCommand extends AbstractCommand
                         )
                     );
                 } catch (ErrorException $exception) {
-                    $output->writeln(sprintf('<fg=red>ERROR</> [%s]', $exception->getTrimmedMessage()));
+                    $output->writeln($status . sprintf('<fg=red>ERROR</> [%s]', $exception->getTrimmedMessage()));
                     $this->log(
                         sprintf(
                             'Task %s (%s) finished with FAIL, with Error "%s"',
@@ -391,12 +401,43 @@ class DeployCommand extends AbstractCommand
     }
 
     /**
+     * With --dry-run, commands are printed instead of being run
+     */
+    protected function enableDryRun(InputInterface $input, OutputInterface $output): void
+    {
+        $this->dryRun = (bool) $input->getOption('dry-run');
+        if ($this->dryRun) {
+            $this->runtime->setCommandRunner(new DryRunCommandRunner($output));
+        }
+    }
+
+    protected function finishDryRun(OutputInterface $output): void
+    {
+        if (!$this->dryRun) {
+            return;
+        }
+
+        // The archive name was reserved as a real temporary file, nothing was written to it
+        $tarLocal = $this->runtime->getVar('tar_local');
+        if ($tarLocal !== null && is_file($tarLocal) && filesize($tarLocal) === 0) {
+            unlink($tarLocal);
+        }
+
+        $output->writeln('    <fg=cyan>Dry run: no command was executed.</>');
+        $output->writeln('');
+    }
+
+    /**
      * Locks the hosts of the environment for the duration of the command
      *
      * @throws RuntimeException if a host is already locked
      */
     protected function acquireLock(): void
     {
+        if ($this->dryRun) {
+            return;
+        }
+
         $this->hostLock = new HostLock($this->runtime);
         $this->hostLock->acquire();
     }

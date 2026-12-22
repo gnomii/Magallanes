@@ -56,6 +56,7 @@ class ConfigurationValidator
         'lock' => 'bool',
         'ssh' => 'ssh',
         'timeouts' => 'timeouts',
+        'shared' => 'shared',
         'composer' => 'map',
         'symfony' => 'map',
     ];
@@ -65,6 +66,11 @@ class ConfigurationValidator
         'flags' => 'string',
         'scp_flags' => 'string',
         'timeout' => 'positive-int',
+    ];
+
+    private const SHARED_OPTIONS = [
+        'dirs' => 'relative-paths',
+        'files' => 'relative-paths',
     ];
 
     private const TIMEOUT_OPTIONS = [
@@ -127,6 +133,27 @@ class ConfigurationValidator
                 break;
             case 'timeout':
                 $this->check(is_int($value) && $value >= 0, $path, 'must be a positive integer or 0');
+                break;
+            case 'shared':
+                if ($this->check($this->isMap($value), $path, 'must be a map')) {
+                    /** @var array<mixed> $value */
+                    $this->validateOptions($value, self::SHARED_OPTIONS, $path . '.');
+                    $this->validateSharedNesting($value, $path);
+                }
+                break;
+            case 'relative-paths':
+                if ($this->check($this->isList($value, false), $path, 'must be a list of strings')) {
+                    /** @var string[] $value */
+                    foreach ($value as $relativePath) {
+                        if (!self::isReleasePath($relativePath)) {
+                            $this->errors[] = sprintf(
+                                'Invalid path "%s" in "%s": it must be relative to the release',
+                                $relativePath,
+                                $path
+                            );
+                        }
+                    }
+                }
                 break;
             case 'timeouts':
                 if ($this->check($this->isMap($value), $path, 'must be a map')) {
@@ -194,6 +221,10 @@ class ConfigurationValidator
                 }
             }
 
+            if (isset($environment['shared']) && empty($environment['releases'])) {
+                $this->errors[] = sprintf('"%s.shared" requires "releases"', $path);
+            }
+
             $hosts = $environment['hosts'] ?? [];
             if (is_array($hosts) && count($hosts) > 0 && !isset($environment['host_path'])) {
                 $this->errors[] = sprintf('"%s.host_path" is required when hosts are defined', $path);
@@ -235,6 +266,56 @@ class ConfigurationValidator
                 $this->errors[] = sprintf('Invalid task #%d in "%s"', $index + 1, $path);
             }
         }
+    }
+
+    /**
+     * A shared entry inside another one would be removed through the other's link, in shared/ itself
+     *
+     * @param array<mixed> $shared
+     */
+    private function validateSharedNesting(array $shared, string $path): void
+    {
+        $entries = [];
+        foreach (['dirs', 'files'] as $key) {
+            foreach (is_array($shared[$key] ?? null) ? $shared[$key] : [] as $entry) {
+                if (is_string($entry) && self::isReleasePath($entry)) {
+                    $entries[] = rtrim($entry, '/');
+                }
+            }
+        }
+
+        foreach ($entries as $entry) {
+            foreach ($entries as $other) {
+                if ($entry !== $other && str_starts_with($entry, $other . '/')) {
+                    $this->errors[] = sprintf(
+                        '"%s" is inside "%s" in "%s": shared entries cannot be nested',
+                        $entry,
+                        $other,
+                        $path
+                    );
+                }
+            }
+        }
+    }
+
+    /**
+     * A path inside the release: relative, without "..", not empty
+     */
+    public static function isReleasePath(string $path): bool
+    {
+        if (str_starts_with($path, '/')) {
+            return false;
+        }
+
+        $path = rtrim($path, '/');
+
+        foreach (explode('/', $path) as $segment) {
+            if ($segment === '..' || $segment === '.' || $segment === '') {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

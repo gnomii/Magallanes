@@ -24,6 +24,10 @@ CHANGELOG for 5.X
   * New: when the symlink switch fails, the hosts already switched are pointed back to their previous release; a deployment failing before its release is live removes the incomplete release from the hosts.
   * **BC break**: long running steps have finite default timeouts (`rsync` 3600 s, symlink switch 60 s, archive extraction 600 s), configurable with the new `timeouts` option (`0` for none).
   * Fix: no PHP deprecation when the `Runtime` has no environment set.
+  * New: `shared` option (`dirs`, `files`) with the releases strategy, linked from `host_path/shared/` by the new `deploy/release/shared` task; on first use an entry is initialized from the archive.
+  * New: `releases:rollback <env>` without a release ID goes back to the release before the current one, if all hosts agree on it.
+  * New: `--dry-run` on `deploy` and `releases:rollback` prints the commands without running them.
+  * New: with `-v`, every command is printed before it runs, followed by its output as it arrives.
   * Fix: an empty `.mage.yml` is reported as an invalid configuration instead of a PHP TypeError.
 
 * 5.0.0 (2022-04-15)

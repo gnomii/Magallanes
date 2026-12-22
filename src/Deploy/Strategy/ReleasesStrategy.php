@@ -66,6 +66,16 @@ class ReleasesStrategy implements StrategyInterface
             array_unshift($tasks, 'deploy/release/prepare');
         }
 
+        if (
+            !$this->runtime->inRollback() &&
+            $this->runtime->getEnvOption('shared', false) &&
+            !in_array('deploy/release/shared', $tasks)
+        ) {
+            // Right after the copy, before any task that may use the shared paths
+            $position = intval(array_search('deploy/tar/copy', $tasks, true)) + 1;
+            array_splice($tasks, $position, 0, ['deploy/release/shared']);
+        }
+
         return $tasks;
     }
 

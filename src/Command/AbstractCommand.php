@@ -16,7 +16,10 @@ use Mage\Utils;
 use Mage\Runtime\Runtime;
 use Mage\Runtime\Exception\RuntimeException;
 use Psr\Log\LogLevel;
+use Mage\Runtime\CommandRunner\VerboseCommandRunner;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * Abstract base class for Magallanes Commands
@@ -52,6 +55,17 @@ abstract class AbstractCommand extends Command
     {
         $utils = new Utils();
         return $utils->getStageName($this->runtime->getStage());
+    }
+
+    /**
+     * With -v, every command is printed before it runs, followed by its output
+     */
+    protected function initialize(InputInterface $input, OutputInterface $output): void
+    {
+        $runner = $this->runtime->getCommandRunner();
+        if ($output->isVerbose() && !$runner instanceof VerboseCommandRunner) {
+            $this->runtime->setCommandRunner(new VerboseCommandRunner($runner, $output));
+        }
     }
 
     /**

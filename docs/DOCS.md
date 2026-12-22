@@ -34,9 +34,9 @@ vendor/bin/mage version
 
 | Command | Description |
 |---|---|
-| `mage deploy <env> [--branch=B \| --tag=T]` | Deploy to every host of the environment. `--branch` and `--tag` are mutually exclusive. |
+| `mage deploy <env> [--branch=B \| --tag=T] [--dry-run]` | Deploy to every host of the environment. `--branch` and `--tag` are mutually exclusive. |
 | `mage releases:list <env>` | List the releases on each host and mark the current one. Requires `releases`. |
-| `mage releases:rollback <env> <release-id>` | Point `current` to an existing release on every host. Only tasks implementing `ExecuteOnRollbackInterface` run. |
+| `mage releases:rollback <env> [<release-id>] [--dry-run]` | Point `current` to an existing release on every host; without an ID, to the release before the current one. Only tasks implementing `ExecuteOnRollbackInterface` run. |
 | `mage deploy:unlock <env>` | Remove the deployment lock from every host, after a deployment that was killed. |
 | `mage config:dump` | Print the loaded configuration. |
 | `mage config:environments` | List the environments with their user, branch and hosts. |
@@ -98,6 +98,7 @@ magephp:
 | `releases` | `false` | Enables the Releases strategy. A number keeps that many releases; `true` keeps them all. |
 | `symlink` | `current` | Name of the symlink pointing to the live release. |
 | `symlink_atomic` | `true` | Switch the symlink atomically with `mv -T` (GNU). Set `false` for hosts without it (BSD). |
+| `shared.dirs`, `shared.files` | none | Paths, relative to the release, kept across releases in `host_path/shared/` (releases only). |
 | `lock` | `true` | Lock the hosts during `deploy` and `releases:rollback`. |
 | `timeouts.rsync` | `3600` | Timeout in seconds of `deploy/rsync`, `0` for none. |
 | `timeouts.extract` | `600` | Timeout in seconds of the archive extraction on the hosts. |
@@ -176,6 +177,18 @@ The lock is removed at the end, whether the command succeeds or fails. Only a
 killed process leaves it behind: `mage deploy:unlock <env>` removes it. Set
 `lock: false` to disable it.
 
+### Dry run and live output
+
+`--dry-run` (on `deploy` and `releases:rollback`) prints every command instead
+of running it, prefixed by `[dry-run]`. Every command is taken as successful
+with an empty output, so steps that depend on an output (current branch,
+release cleanup) may differ from a real run. No lock is taken. A rollback in
+dry run needs an explicit release ID, since finding the previous one needs the
+hosts.
+
+With `-v`, on any command, each command is printed (`$ ...`) before it runs,
+followed by its output as it arrives (`> ...`), under the task that runs it.
+
 ### Rsync strategy (`releases` not set)
 
 Files are synchronized with `rsync` into `host_path`. Tasks added automatically:
@@ -200,6 +213,32 @@ The switch is atomic: the link is created as `current.tmp`, then renamed over
 `symlink_atomic: false` for BSD hosts to use `ln -snf` instead.
 
 Entries of `releases/` that are not numeric are ignored by the cleanup and by `releases:list`.
+
+#### Shared files and directories
+
+```yaml
+            shared:
+                dirs:
+                    - var/log
+                    - public/uploads
+                files:
+                    - .env.local
+```
+
+Each entry lives in `host_path/shared/` and is linked into every new release by
+`deploy/release/shared`, added right after `deploy/tar/copy`. On the first
+deployment that knows an entry, `shared/<path>` is initialized with what the
+archive holds at that path (or created empty); from then on, the copy in
+`shared/` is the reference and the archive's version is replaced by the link.
+Paths must be relative to the release, without `..`, and an entry cannot sit
+inside another one (`var` and `var/log`): it would be deleted through the
+other's link.
+
+#### Rollback to the previous release
+
+`mage releases:rollback <env>` without an ID reads where `current` points on
+each host and picks the newest release older than it. If the hosts do not agree
+on that release, nothing is changed and the command asks for an explicit ID.
 
 ---
 
@@ -272,47 +311,13 @@ class MagicTask extends AbstractTask
 | `0` | Success |
 | `7` | Deployment failed (task failure, invalid task, configuration error) |
 | `9` | Uncaught error while starting `mage` |
-| other non-zero | Error code of the failure (`releases:*` commands), e.g. `70` releases not enabled, `72` release not available, `80`/`85` releases could not be read, `100` unknown environment, `110` `host_path` missing, `120` host locked, `121` lock could not be removed |
+| other non-zero | Error code of the failure (`releases:*` commands), e.g. `70` releases not enabled, `72` release not available, `80`/`85` releases could not be read, `100` unknown environment, `110` `host_path` missing, `120` host locked, `121` lock could not be removed, `73` hosts disagree on the previous release, `74` current release unreadable, `75` no previous release, `76` rollback in dry run without a release ID |
 
 ---
 
 ## Planned features
 
 Not implemented yet. The configuration shown is the intended design and may change.
-
-### Shared files and directories (Releases)
-
-Files and directories that must survive across releases live in
-`host_path/shared/` and are symlinked into each new release by the new
-`deploy/release/shared` task, added automatically after `deploy/tar/copy`.
-
-```yaml
-            shared:
-                dirs:
-                    - var/log
-                    - public/uploads
-                files:
-                    - .env.local
-```
-
-The shared directory is created on first deploy; whatever the archive contains
-at those paths is removed from the release before linking.
-
-### Rollback to the previous release
-
-`mage releases:rollback <env>` without a release ID goes back to the release
-before the current one, on every host.
-
-### Dry run
-
-`mage deploy <env> --dry-run` prints every command it would run, stage by
-stage, without running any. Commands whose output is needed (current git
-branch, release list) are treated as successful with an empty output.
-
-### Live output
-
-With `-v`, each command is printed before it runs and its output is streamed
-as it arrives.
 
 ### Parallel deployment
 

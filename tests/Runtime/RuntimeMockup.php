@@ -39,10 +39,15 @@ class RuntimeMockup extends Runtime
         return $this;
     }
 
+    public function __construct()
+    {
+        $this->setCommandRunner(new MockCommandRunner($this));
+    }
+
     /**
-     * Execute a command locally
+     * Records a command instead of running it, called by MockCommandRunner
      */
-    public function runLocalCommand(string $cmd, int $timeout = 120): Process
+    public function recordCommand(string $cmd, int $timeout = 120): Process
     {
         $this->ranCommands[] = $cmd;
         $this->ranCommandTimeouts[$cmd] = $timeout;
