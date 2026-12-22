@@ -1,13 +1,28 @@
 #!/usr/bin/env php
 <?php
+
+declare(strict_types=1);
+
 date_default_timezone_set('UTC');
 
 if (file_exists(__DIR__ . '/../../../autoload.php')) {
-    require __DIR__ . '/../../../autoload.php';
+    $loader = require __DIR__ . '/../../../autoload.php';
 } elseif (file_exists(__DIR__ . '/../vendor/autoload.php')) {
-    require __DIR__ . '/../vendor/autoload.php';
+    $loader = require __DIR__ . '/../vendor/autoload.php';
 }
 
+if (Phar::running() !== '' && is_file(getcwd() . '/vendor/autoload.php')) {
+    // Run from mage.phar: the custom tasks of the project come from its own autoloader, which Composer
+    // puts first. Put the PHAR's back in front, so its Mage classes win over a copy in the project.
+    require getcwd() . '/vendor/autoload.php';
+    // The class of the loader is not named: the PHAR build moves this script into a prefixed namespace
+    if (isset($loader) && is_object($loader) && method_exists($loader, 'unregister')) {
+        $loader->unregister();
+        $loader->register(true);
+    }
+}
+
+use Mage\ExitCode;
 use Mage\MageApplication;
 
 try {
@@ -16,5 +31,5 @@ try {
     $mage->run();
 } catch (Exception $exception) {
     printf('Error: %s' . PHP_EOL, $exception->getMessage());
-    exit(9);
+    exit(ExitCode::STARTUP_FAILED);
 }

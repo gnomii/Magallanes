@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Task\BuiltIn\FS;
 
 use Mage\Runtime\Shell;
@@ -39,7 +41,7 @@ class CopyTask extends AbstractFileTask
     {
         $copyFrom = $this->getFile('from');
         $copyTo = $this->getFile('to');
-        $flags = $this->options['flags'];
+        $flags = $this->getStringOption('flags');
 
         $cmd = sprintf('cp %s %s %s', $flags, Shell::arg($copyFrom), Shell::arg($copyTo));
 

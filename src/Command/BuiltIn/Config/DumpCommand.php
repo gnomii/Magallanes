@@ -9,8 +9,11 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Command\BuiltIn\Config;
 
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Mage\Command\AbstractCommand;
@@ -20,18 +23,9 @@ use Mage\Command\AbstractCommand;
  *
  * @author Andrés Montañez <andresmontanez@gmail.com>
  */
+#[AsCommand(name: 'config:dump', description: 'Dumps the Magallanes configuration')]
 class DumpCommand extends AbstractCommand
 {
-    /**
-     * Configure the Command
-     */
-    protected function configure(): void
-    {
-        $this
-            ->setName('config:dump')
-            ->setDescription('Dumps the Magallanes configuration');
-    }
-
     /**
      * Execute the Command
      */

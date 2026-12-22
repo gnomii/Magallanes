@@ -9,8 +9,11 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Runtime;
 
+use Mage\ExitCode;
 use Mage\Deploy\Strategy\ReleasesStrategy;
 use Mage\Runtime\CommandRunner\CommandRunnerInterface;
 use Mage\Runtime\CommandRunner\ProcessCommandRunner;
@@ -153,7 +156,7 @@ class Runtime
     /**
      * Retrieve a value from the Vars bag, or a default (null) if not set
      */
-    public function getVar(string $key, mixed $default = null): ?string
+    public function getVar(string $key, ?string $default = null): ?string
     {
         if (array_key_exists($key, $this->vars)) {
             return $this->vars[$key];
@@ -226,6 +229,32 @@ class Runtime
     }
 
     /**
+     * A global configuration option as a string
+     */
+    public function getConfigString(string $key, string $default = ''): string
+    {
+        return Value::string($this->getConfigOption($key), $default);
+    }
+
+    /**
+     * An option of the current environment as a string
+     */
+    public function getEnvString(string $key, string $default = ''): string
+    {
+        return Value::string($this->getEnvOption($key), $default);
+    }
+
+    /**
+     * The hosts of the current environment
+     *
+     * @return list<string>
+     */
+    public function getHosts(): array
+    {
+        return Value::stringList($this->getEnvOption('hosts'));
+    }
+
+    /**
      * Returns the Configuration Option for a specific section the current Environment
      */
     public function getEnvOption(string $key, mixed $default = null): mixed
@@ -266,10 +295,7 @@ class Runtime
         $userGlobalOptions = $this->getConfigOption($key, $defaultEnv);
         $userEnvOptions = $this->getEnvOption($key, $defaultEnv);
 
-        return array_merge(
-            (is_array($userGlobalOptions) ? $userGlobalOptions : []),
-            (is_array($userEnvOptions) ? $userEnvOptions : [])
-        );
+        return array_merge(Value::map($userGlobalOptions), Value::map($userEnvOptions));
     }
 
     /**
@@ -277,8 +303,12 @@ class Runtime
      */
     public function setEnvOption(string $key, mixed $value): self
     {
-        if ($this->environment !== null && $this->getEnvironmentConfiguration() !== null) {
-            $this->configuration['environments'][$this->environment][$key] = $value;
+        $environment = $this->getEnvironmentConfiguration();
+        if ($this->environment !== null && $environment !== null) {
+            $environment[$key] = $value;
+            $environments = Value::map($this->configuration['environments']);
+            $environments[$this->environment] = $environment;
+            $this->configuration['environments'] = $environments;
         }
 
         return $this;
@@ -291,15 +321,16 @@ class Runtime
      */
     public function setEnvironment(string $environment): self
     {
-        if (
-            array_key_exists('environments', $this->configuration) &&
-            array_key_exists($environment, $this->configuration['environments'])
-        ) {
+        $environments = $this->configuration['environments'] ?? null;
+        if (is_array($environments) && array_key_exists($environment, $environments)) {
             $this->environment = $environment;
             return $this;
         }
 
-        throw new RuntimeException(sprintf('The environment "%s" does not exists.', $environment), 100);
+        throw new RuntimeException(
+            sprintf('The environment "%s" does not exists.', $environment),
+            ExitCode::UNKNOWN_ENVIRONMENT
+        );
     }
 
     /**
@@ -328,9 +359,10 @@ class Runtime
     }
 
     /**
-     * Retrieve the defined Tasks for the current Environment and Stage
+     * Retrieve the defined Tasks for the current Environment and Stage:
+     * a task name, or a map of a task name to its options
      *
-     * @return string[]
+     * @return list<string|array<mixed>>
      */
     public function getTasks(): array
     {
@@ -340,7 +372,18 @@ class Runtime
         }
 
         $tasks = $environment[$this->stage] ?? null;
-        return is_array($tasks) ? $tasks : [];
+        if (!is_array($tasks)) {
+            return [];
+        }
+
+        $list = [];
+        foreach ($tasks as $task) {
+            if (is_string($task) || is_array($task)) {
+                $list[] = $task;
+            }
+        }
+
+        return $list;
     }
 
     /**
@@ -407,9 +450,9 @@ class Runtime
      */
     public function runRemoteCommand(string $cmd, bool $jail, int $timeout = 120): Process
     {
-        $user = $this->getEnvOption('user', $this->getCurrentUser());
+        $user = $this->getEnvString('user', $this->getCurrentUser());
         $sudo = $this->getEnvOption('sudo', false);
-        $host = $this->getHostName();
+        $host = strval($this->getHostName());
         $sshConfig = $this->getSSHConfig();
 
         $cmdDelegate = $cmd;
@@ -447,11 +490,14 @@ class Runtime
      */
     public function getHostPath(): string
     {
-        $hostPath = rtrim(strval($this->getEnvOption('host_path', '')), '/');
+        $hostPath = rtrim($this->getEnvString('host_path'), '/');
         if ($hostPath === '') {
             throw new RuntimeException(
-                sprintf('The "host_path" option is not defined for the environment "%s".', $this->getEnvironment()),
-                110
+                sprintf(
+                    'The "host_path" option is not defined for the environment "%s".',
+                    strval($this->getEnvironment())
+                ),
+                ExitCode::HOST_PATH_MISSING
             );
         }
 
@@ -474,35 +520,21 @@ class Runtime
     /**
      * Get the SSH configuration based on the environment
      *
-     * @return array<string, string>
+     * @return array{port: int, flags: string, scp_flags: string, timeout: int}
      */
     public function getSSHConfig(): array
     {
-        $sshConfig = $this->getEnvOption(
-            'ssh',
-            [
-                'port' => 22,
-                'flags' => self::DEFAULT_SSH_FLAGS
-            ]
-        );
+        $sshConfig = $this->getEnvOption('ssh', []);
+        $sshConfig = is_array($sshConfig) ? $sshConfig : [];
 
-        if ($this->getHostPort() !== null) {
-            $sshConfig['port'] = $this->getHostPort();
-        }
+        $flags = Value::string($sshConfig['flags'] ?? null, self::DEFAULT_SSH_FLAGS);
 
-        if (!array_key_exists('port', $sshConfig)) {
-            $sshConfig['port'] = '22';
-        }
-
-        if (!array_key_exists('flags', $sshConfig)) {
-            $sshConfig['flags'] = self::DEFAULT_SSH_FLAGS;
-        }
-
-        if (!array_key_exists('timeout', $sshConfig)) {
-            $sshConfig['timeout'] = 300;
-        }
-
-        return $sshConfig;
+        return [
+            'port' => $this->getHostPort() ?? Value::int($sshConfig['port'] ?? null, 22),
+            'flags' => $flags,
+            'scp_flags' => Value::string($sshConfig['scp_flags'] ?? null, $flags),
+            'timeout' => Value::int($sshConfig['timeout'] ?? null, 300),
+        ];
     }
 
     /**
@@ -519,12 +551,12 @@ class Runtime
      */
     public function getHostName(): ?string
     {
-        if (strpos(strval($this->getWorkingHost()), ':') === false) {
-            return $this->getWorkingHost();
+        $host = $this->getWorkingHost();
+        if ($host === null || !str_contains($host, ':')) {
+            return $host;
         }
 
-        $info = explode(':', $this->getWorkingHost());
-        return strval($info[0]);
+        return explode(':', $host)[0];
     }
 
     /**
@@ -532,7 +564,12 @@ class Runtime
      */
     public function getTempFile(): string
     {
-        return tempnam(sys_get_temp_dir(), 'mage');
+        $file = tempnam(sys_get_temp_dir(), 'mage');
+        if ($file === false) {
+            throw new RuntimeException('Unable to create a temporary file', ExitCode::TEMPORARY_FILE_FAILED);
+        }
+
+        return $file;
     }
 
     /**
@@ -542,7 +579,9 @@ class Runtime
     {
         if ($this->hasPosix()) {
             $userData = posix_getpwuid(posix_geteuid());
-            return $userData['name'];
+            if ($userData !== false) {
+                return $userData['name'];
+            }
         }
 
         // Windows fallback
@@ -558,23 +597,21 @@ class Runtime
     }
 
     /**
-     * Shortcut for getting Branch information
-     *
-     * @return bool|string
+     * The branch to deploy, false when none is set
      */
-    public function getBranch(): mixed
+    public function getBranch(): string|false
     {
-        return $this->getEnvOption('branch', false);
+        $branch = $this->getEnvString('branch');
+        return $branch === '' ? false : $branch;
     }
 
     /**
-     * Shortcut for getting Tag information
-     *
-     * @return bool|string
+     * The tag to deploy, false when none is set
      */
-    public function getTag(): mixed
+    public function getTag(): string|false
     {
-        return $this->getEnvOption('tag', false);
+        $tag = $this->getEnvString('tag');
+        return $tag === '' ? false : $tag;
     }
 
     /**

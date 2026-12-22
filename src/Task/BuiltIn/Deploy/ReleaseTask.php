@@ -9,8 +9,11 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Task\BuiltIn\Deploy;
 
+use Mage\ExitCode;
 use Mage\Runtime\Runtime;
 use Mage\Runtime\Shell;
 use Mage\Task\Exception\ErrorException;
@@ -38,7 +41,10 @@ class ReleaseTask extends AbstractTask implements ExecuteOnRollbackInterface
     public function execute(): bool
     {
         if (!$this->runtime->getEnvOption('releases', false)) {
-            throw new ErrorException('This task is only available with releases enabled', 40);
+            throw new ErrorException(
+                'This task is only available with releases enabled',
+                ExitCode::TASK_REQUIRES_RELEASES
+            );
         }
 
         $cmdLinkRelease = self::buildSwitchCommand($this->runtime, 'releases/' . $this->runtime->getReleaseId());
@@ -54,7 +60,7 @@ class ReleaseTask extends AbstractTask implements ExecuteOnRollbackInterface
      */
     public static function buildSwitchCommand(Runtime $runtime, string $target): string
     {
-        $symlink = strval($runtime->getEnvOption('symlink', 'current'));
+        $symlink = $runtime->getEnvString('symlink', 'current');
 
         if ($runtime->getEnvOption('symlink_atomic', true) === false) {
             return sprintf(

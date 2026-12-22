@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Task\BuiltIn\FS;
 
 use Mage\Task\Exception\ErrorException;
@@ -24,7 +26,7 @@ abstract class AbstractFileTask extends AbstractTask
     /**
      * Returns the Task options
      *
-     * @return array<string, string|int|null>
+     * @return array<string, string>
      * @throws ErrorException
      */
     protected function getOptions(): array
@@ -39,7 +41,7 @@ abstract class AbstractFileTask extends AbstractTask
             }
         }
 
-        return $this->options;
+        return self::stringOptions($this->options);
     }
 
     /**
@@ -57,22 +59,24 @@ abstract class AbstractFileTask extends AbstractTask
     protected function getFile(string $file): string
     {
         $mapping = [
-            '%environment%' => $this->runtime->getEnvironment(),
+            '%environment%' => strval($this->runtime->getEnvironment()),
         ];
 
-        if ($this->runtime->getHostName() !== null) {
-            $mapping['%host%'] = $this->runtime->getHostName();
+        $hostName = $this->runtime->getHostName();
+        if ($hostName !== null) {
+            $mapping['%host%'] = $hostName;
         }
 
-        if ($this->runtime->getReleaseId() !== null) {
-            $mapping['%release%'] = $this->runtime->getReleaseId();
+        $releaseId = $this->runtime->getReleaseId();
+        if ($releaseId !== null) {
+            $mapping['%release%'] = $releaseId;
         }
 
         $options = $this->getOptions();
         return str_replace(
             array_keys($mapping),
             array_values($mapping),
-            strval($options[$file])
+            $options[$file] ?? ''
         );
     }
 }

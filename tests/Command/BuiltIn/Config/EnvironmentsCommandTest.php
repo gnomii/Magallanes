@@ -8,6 +8,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Tests\Command\BuiltIn\Config;
 
 use Mage\Command\BuiltIn\Config\EnvironmentsCommand;

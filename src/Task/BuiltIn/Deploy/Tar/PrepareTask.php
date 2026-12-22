@@ -9,8 +9,12 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Task\BuiltIn\Deploy\Tar;
 
+use Mage\ExitCode;
+use Mage\Runtime\Value;
 use Mage\Runtime\Shell;
 use Mage\Task\Exception\ErrorException;
 use Symfony\Component\Process\Process;
@@ -36,19 +40,22 @@ class PrepareTask extends AbstractTask
     public function execute(): bool
     {
         if (!$this->runtime->getEnvOption('releases', false)) {
-            throw new ErrorException('This task is only available with releases enabled', 40);
+            throw new ErrorException(
+                'This task is only available with releases enabled',
+                ExitCode::TASK_REQUIRES_RELEASES
+            );
         }
 
         $tarLocal = $this->runtime->getTempFile();
         $this->runtime->setVar('tar_local', $tarLocal);
 
         $excludes = $this->getExcludes();
-        $tarPath = $this->runtime->getEnvOption('tar_create_path', 'tar');
-        $flags = $this->runtime->getEnvOption(
+        $tarPath = $this->runtime->getEnvString('tar_create_path', 'tar');
+        $flags = $this->runtime->getEnvString(
             'tar_create',
             $this->runtime->isWindows() ? '--force-local -c -z -p -f' : 'cfzp'
         );
-        $from = $this->runtime->getEnvOption('from', './');
+        $from = $this->runtime->getEnvString('from', './');
 
         if ($this->runtime->getEnvOption('copyDirectory', false)) {
             $from = sprintf('-C %s ./', Shell::arg($from));
@@ -65,13 +72,9 @@ class PrepareTask extends AbstractTask
 
     protected function getExcludes(): string
     {
-        $excludes = $this->runtime->getMergedOption('exclude', []);
-        $excludes = array_merge(['.git'], array_filter($excludes));
+        $excludes = Value::stringList($this->runtime->getMergedOption('exclude'));
+        $excludes = array_merge(['.git'], array_filter($excludes, fn (string $exclude): bool => $exclude !== ''));
 
-        foreach ($excludes as &$exclude) {
-            $exclude = '--exclude=' . Shell::arg($exclude);
-        }
-
-        return implode(' ', $excludes);
+        return implode(' ', array_map(fn (string $exclude): string => '--exclude=' . Shell::arg($exclude), $excludes));
     }
 }

@@ -9,8 +9,13 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Command\BuiltIn;
 
+use Symfony\Component\Console\Attribute\AsCommand;
+use Mage\ExitCode;
+use Mage\Runtime\Value;
 use Mage\Command\AbstractCommand;
 use Mage\Deploy\HostLock;
 use Mage\Runtime\Exception\RuntimeException;
@@ -21,13 +26,12 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * Removes a stale deployment lock from the hosts of an environment
  */
+#[AsCommand(name: 'deploy:unlock', description: 'Remove the deployment lock from the hosts of an environment')]
 class UnlockCommand extends AbstractCommand
 {
     protected function configure(): void
     {
         $this
-            ->setName('deploy:unlock')
-            ->setDescription('Remove the deployment lock from the hosts of an environment')
             ->addArgument('environment', InputArgument::REQUIRED, 'Name of the environment to unlock');
     }
 
@@ -39,12 +43,15 @@ class UnlockCommand extends AbstractCommand
         $output->writeln('');
 
         try {
-            $this->runtime->setEnvironment($input->getArgument('environment'));
+            $this->runtime->setEnvironment(Value::string($input->getArgument('environment')));
             $this->checkHostPath();
 
             $failed = (new HostLock($this->runtime))->forceRelease();
             if (count($failed) > 0) {
-                throw new RuntimeException(sprintf('Unable to unlock host(s): %s', implode(', ', $failed)), 121);
+                throw new RuntimeException(
+                    sprintf('Unable to unlock host(s): %s', implode(', ', $failed)),
+                    ExitCode::UNLOCK_FAILED
+                );
             }
 
             $output->writeln(sprintf('    Environment <fg=green>%s</> unlocked', $this->runtime->getEnvironment()));

@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Task\BuiltIn\FS;
 
 use Mage\Runtime\Shell;
@@ -40,7 +42,7 @@ class MoveTask extends AbstractFileTask
     {
         $moveFrom = $this->getFile('from');
         $moveTo = $this->getFile('to');
-        $flags = $this->options['flags'];
+        $flags = $this->getStringOption('flags');
 
         $cmd = sprintf('mv %s %s %s', $flags, Shell::arg($moveFrom), Shell::arg($moveTo));
 

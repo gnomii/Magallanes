@@ -9,8 +9,11 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Deploy;
 
+use Mage\ExitCode;
 use Mage\Runtime\Exception\RuntimeException;
 use Mage\Runtime\Runtime;
 use Mage\Runtime\Shell;
@@ -113,7 +116,7 @@ class HostLock
         $process = $this->runtime->runRemoteCommand(sprintf('cat %s', Shell::arg($lockDir . '/info')), false);
         $holder = trim($process->getOutput());
         if (!$process->isSuccessful() || $holder === '') {
-            return new RuntimeException(sprintf('Unable to lock host "%s".', $host), 120);
+            return new RuntimeException(sprintf('Unable to lock host "%s".', $host), ExitCode::HOST_LOCKED);
         }
 
         return new RuntimeException(sprintf(
@@ -121,15 +124,14 @@ class HostLock
             $host,
             $holder,
             $this->runtime->getEnvironment()
-        ), 120);
+        ), ExitCode::HOST_LOCKED);
     }
 
     /**
-     * @return string[]
+     * @return list<string>
      */
     private function getHosts(): array
     {
-        $hosts = $this->runtime->getEnvOption('hosts', []);
-        return is_array($hosts) ? array_values(array_filter($hosts, 'is_string')) : [];
+        return $this->runtime->getHosts();
     }
 }

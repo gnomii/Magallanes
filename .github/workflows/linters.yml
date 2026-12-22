@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - master
-      - galactica
+      - mageng
   pull_request:
   release:
     types:
@@ -12,21 +12,30 @@ on:
 
 jobs:
   linters:
-    name: Linters
+    name: Static analysis and coding standard
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
         with:
-          fetch-depth: 0
-      - name: Composer install
-        uses: php-actions/composer@v5
-        with:
-          command: install
-          args: --ignore-platform-reqs --no-scripts
-          version: 2
-          php_version: 8.4
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate composer.json
+        run: composer validate --strict
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress
+
+      - name: Audit dependencies
+        run: composer audit
+
       - name: PHPStan
-        run: ./vendor/bin/phpstan analyse
+        run: vendor/bin/phpstan analyse --no-progress
+
       - name: PHP Code Sniffer
-        run: ./vendor/bin/phpcs
+        run: vendor/bin/phpcs

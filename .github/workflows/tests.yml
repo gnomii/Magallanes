@@ -1,10 +1,10 @@
-name: PHPUnit
+name: Tests
 
 on:
   push:
     branches:
       - master
-      - galactica
+      - mageng
   pull_request:
   release:
     types:
@@ -12,35 +12,47 @@ on:
 
 jobs:
   unit_tests:
-    name: Unit tests
+    name: PHP ${{ matrix.php }}${{ matrix.lowest && ' (lowest dependencies)' || '' }}
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         include:
-          - php: 8.4
-            coveralls: true
-          - php: 8.5
-            coveralls: false
+          - php: '8.4'
+            coverage: true
+          - php: '8.5'
+          - php: '8.4'
+            lowest: true
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
         with:
-          fetch-depth: 0
-      - name: Composer install
-        uses: php-actions/composer@v5
-        with:
-          command: install
-          args: --ignore-platform-reqs --no-scripts
-          version: 2
-          php_version: ${{ matrix.php }}
+          php-version: ${{ matrix.php }}
+          coverage: ${{ matrix.coverage && 'xdebug' || 'none' }}
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer update --no-interaction --no-progress ${{ matrix.lowest && '--prefer-lowest --prefer-stable' || '' }}
+
       - name: Run tests
+        if: ${{ !matrix.coverage }}
+        run: |
+          mkdir -p .logs
+          vendor/bin/phpunit
+
+      - name: Run tests with coverage
+        if: ${{ matrix.coverage }}
         env:
           XDEBUG_MODE: coverage
         run: |
-          mkdir .logs
-          ./vendor/bin/phpunit --coverage-clover build/logs/coverage.xml
-      - name: Run Coveralls
-        if: ${{ matrix.coveralls }}
+          mkdir -p .logs
+          vendor/bin/phpunit --coverage-clover build/logs/coverage.xml
+
+      - name: Upload coverage to Coveralls
+        if: ${{ matrix.coverage }}
         env:
           COVERALLS_REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./vendor/bin/php-coveralls -v --coverage_clover build/logs/coverage.xml
+        run: vendor/bin/php-coveralls -v --coverage_clover build/logs/coverage.xml

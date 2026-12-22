@@ -1,0 +1,49 @@
+name: PHAR
+
+on:
+  push:
+    branches:
+      - master
+      - mageng
+  pull_request:
+  release:
+    types:
+      - published
+
+jobs:
+  phar:
+    name: Build mage.phar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2, box
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --no-dev --classmap-authoritative
+
+      - name: Build
+        run: box compile --no-interaction
+
+      - name: Smoke test
+        run: php build/mage.phar version
+
+      - name: Keep the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: mage.phar
+          path: build/mage.phar
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" build/mage.phar --clobber

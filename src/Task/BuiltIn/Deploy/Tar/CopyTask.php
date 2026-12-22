@@ -9,8 +9,11 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Task\BuiltIn\Deploy\Tar;
 
+use Mage\ExitCode;
 use Mage\Runtime\Shell;
 use Mage\Task\Exception\ErrorException;
 use Symfony\Component\Process\Process;
@@ -36,32 +39,41 @@ class CopyTask extends AbstractTask
     public function execute(): bool
     {
         if (!$this->runtime->getEnvOption('releases', false)) {
-            throw new ErrorException('This task is only available with releases enabled', 40);
+            throw new ErrorException(
+                'This task is only available with releases enabled',
+                ExitCode::TASK_REQUIRES_RELEASES
+            );
         }
 
-        $user = $this->runtime->getEnvOption('user', $this->runtime->getCurrentUser());
-        $host = $this->runtime->getHostName();
-        $sshConfig = $sshConfig = $this->runtime->getSSHConfig();
+        $user = $this->runtime->getEnvString('user', $this->runtime->getCurrentUser());
+        $host = strval($this->runtime->getHostName());
+        $sshConfig = $this->runtime->getSSHConfig();
         $hostPath = $this->runtime->getHostPath();
         $currentReleaseId = $this->runtime->getReleaseId();
 
-        $tarPath = $this->runtime->getEnvOption('tar_extract_path', 'tar');
-        $flags = $this->runtime->getEnvOption('tar_extract', 'xfzop');
+        $tarPath = $this->runtime->getEnvString('tar_extract_path', 'tar');
+        $flags = $this->runtime->getEnvString('tar_extract', 'xfzop');
         $targetDir = sprintf('%s/releases/%s', $hostPath, $currentReleaseId);
 
         $tarLocal = $this->runtime->getVar('tar_local');
+        if ($tarLocal === null) {
+            throw new ErrorException(
+                'The archive was not prepared, run "deploy/tar/prepare" first',
+                ExitCode::TASK_ARCHIVE_MISSING
+            );
+        }
         $tarRemote = basename($tarLocal);
 
         $cmdCopy = sprintf(
             'scp -P %d %s %s %s',
             $sshConfig['port'],
-            isset($sshConfig['scp_flags']) ? $sshConfig['scp_flags'] : $sshConfig['flags'],
+            $sshConfig['scp_flags'],
             Shell::arg($tarLocal),
             Shell::arg(sprintf('%s@%s:%s/%s', $user, $host, $targetDir, $tarRemote))
         );
 
         /** @var Process $process */
-        $process = $this->runtime->runLocalCommand($cmdCopy, intval($sshConfig['timeout']));
+        $process = $this->runtime->runLocalCommand($cmdCopy, $sshConfig['timeout']);
         if ($process->isSuccessful()) {
             $cmdUnTar = sprintf('cd %s && %s %s %s', Shell::arg($targetDir), $tarPath, $flags, Shell::arg($tarRemote));
             $process = $this->runtime->runRemoteCommand($cmdUnTar, false, $this->runtime->getTimeout('extract'));

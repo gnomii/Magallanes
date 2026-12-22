@@ -9,30 +9,25 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Command\BuiltIn\Config;
 
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Helper\Table;
 use Mage\Command\AbstractCommand;
+use Mage\Runtime\Value;
 
 /**
  * Command for listing all the Environments
  *
  * @author Andrés Montañez <andresmontanez@gmail.com>
  */
+#[AsCommand(name: 'config:environments', description: 'List all Magallanes configured Environments')]
 class EnvironmentsCommand extends AbstractCommand
 {
-    /**
-     * Configure the Command
-     */
-    protected function configure(): void
-    {
-        $this
-            ->setName('config:environments')
-            ->setDescription('List all Magallanes configured Environments');
-    }
-
     /**
      * Execute the Command
      */
@@ -46,13 +41,15 @@ class EnvironmentsCommand extends AbstractCommand
         $table = new Table($output);
         $table->setHeaders(['Environment', 'User', 'Branch', 'Hosts']);
 
-        $configuration = $this->runtime->getConfigOption('environments');
-        foreach ($configuration as $environment => $config) {
-            $row = [$environment];
+        $environments = Value::map($this->runtime->getConfigOption('environments'));
+        foreach ($environments as $environment => $config) {
+            $config = Value::map($config);
+            $hosts = Value::stringList($config['hosts'] ?? null);
 
-            $row[] = (isset($config['user']) ? $config['user'] : '-');
-            $row[] = (isset($config['branch']) ? $config['branch'] : '-');
-            $row[] = (isset($config['hosts']) ? implode(PHP_EOL, $config['hosts']) : '-');
+            $row = [$environment];
+            $row[] = Value::string($config['user'] ?? null, '-');
+            $row[] = Value::string($config['branch'] ?? null, '-');
+            $row[] = count($hosts) > 0 ? implode(PHP_EOL, $hosts) : '-';
 
             $table->addRow($row);
         }

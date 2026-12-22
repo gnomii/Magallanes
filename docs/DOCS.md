@@ -1,8 +1,7 @@
 # Magallanes — Documentation
 
 Magallanes (`mage`) deploys PHP applications to one or more hosts over SSH.
-This document covers the `mageng` branch: what is available today, then the
-planned features with the configuration they will use.
+This document covers the `mageng` branch.
 
 - [Requirements and installation](#requirements-and-installation)
 - [Commands](#commands)
@@ -11,20 +10,33 @@ planned features with the configuration they will use.
 - [Built-in tasks](#built-in-tasks)
 - [Custom tasks](#custom-tasks)
 - [Exit codes](#exit-codes)
-- [Planned features](#planned-features)
 
 ---
 
 ## Requirements and installation
 
 - PHP 8.4 or later, `ssh`, `scp`, `tar` (releases) or `rsync` (no releases) on the machine that deploys.
-- Symfony 7.4 or 8.x components, Monolog 3.
 - `ext-posix` is suggested: without it the current user is read from `USERNAME`.
 
+As a PHAR, attached to each release of the fork, with its dependencies bundled
+and prefixed (`MageVendor\`) so they never conflict with the project's own:
+
 ```bash
-composer require --dev andres-montanez/magallanes
+curl -LO https://github.com/gnomii/Magallanes/releases/latest/download/mage.phar
+php mage.phar version
+```
+
+Or with Composer (Symfony 7.4 or 8.x components, Monolog 3), from the fork's
+repository declared as a `vcs` repository in the project's `composer.json`:
+
+```bash
+composer require --dev andres-montanez/magallanes:dev-mageng
 vendor/bin/mage version
 ```
+
+From the PHAR, custom tasks are loaded through the project's
+`vendor/autoload.php` and can use the project's own dependencies. If the project
+also requires `andres-montanez/magallanes`, the `Mage\` classes of the PHAR win.
 
 `mage` reads `.mage.yml` from the current directory.
 
@@ -306,25 +318,24 @@ class MagicTask extends AbstractTask
 
 ## Exit codes
 
-| Code | Meaning |
-|---|---|
-| `0` | Success |
-| `7` | Deployment failed (task failure, invalid task, configuration error) |
-| `9` | Uncaught error while starting `mage` |
-| other non-zero | Error code of the failure (`releases:*` commands), e.g. `70` releases not enabled, `72` release not available, `80`/`85` releases could not be read, `100` unknown environment, `110` `host_path` missing, `120` host locked, `121` lock could not be removed, `73` hosts disagree on the previous release, `74` current release unreadable, `75` no previous release, `76` rollback in dry run without a release ID |
+They are defined as constants of `Mage\ExitCode`. `deploy` exits with `7`
+whatever the cause (failed task, locked host, unknown environment...): the
+cause is in its output and in the log. The other commands exit with the code of
+their error.
 
----
-
-## Planned features
-
-Not implemented yet. The configuration shown is the intended design and may change.
-
-### Parallel deployment
-
-`parallel: true` runs the `on-deploy` stage on all hosts at the same time.
-`on-release` stays sequential so the switch remains controlled.
-
-### PHAR distribution
-
-A self-contained `mage.phar`, built with Box and attached to each release,
-avoids dependency conflicts with the application being deployed.
+| Code | Constant | Meaning |
+|---|---|---|
+| `0` | `SUCCESS` | Success |
+| `7` | `DEPLOY_FAILED` | `deploy` failed, whatever the cause |
+| `9` | `STARTUP_FAILED` | `.mage.yml` missing, unreadable, unparsable or invalid, or `log_dir` missing |
+| `70` | `RELEASES_DISABLED` | A `releases:*` command on an environment without `releases` |
+| `72` | `RELEASE_NOT_AVAILABLE` | The release to roll back to is missing on a host |
+| `73` | `NO_COMMON_PREVIOUS_RELEASE` | No hosts, or the hosts disagree on the previous release |
+| `75` | `NO_PREVIOUS_RELEASE` | No release before the current one |
+| `76` | `RELEASE_ID_REQUIRED` | `releases:rollback --dry-run` without a release ID |
+| `80` | `RELEASES_UNREADABLE` | The list of releases could not be read on a host |
+| `85` | `CURRENT_RELEASE_UNREADABLE` | The current release could not be read on a host |
+| `100` | `UNKNOWN_ENVIRONMENT` | Unknown environment |
+| `110` | `HOST_PATH_MISSING` | `host_path` missing in an environment with hosts |
+| `120` | `HOST_LOCKED` | A host is locked by another deployment |
+| `121` | `UNLOCK_FAILED` | The lock could not be removed from a host |

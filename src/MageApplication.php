@@ -9,13 +9,16 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage;
 
 use Mage\Command\AbstractCommand;
+use Mage\ExitCode;
 use Mage\Runtime\ConfigurationValidator;
+use Mage\Runtime\Value;
 use Mage\Runtime\Runtime;
 use Symfony\Component\Finder\Finder;
-use Symfony\Component\Finder\SplFileInfo;
 use Monolog\Logger;
 use Monolog\Handler\StreamHandler;
 use Symfony\Component\EventDispatcher\EventDispatcher;
@@ -34,6 +37,19 @@ use Symfony\Component\Filesystem\Filesystem;
  */
 class MageApplication extends Application
 {
+    /**
+     * @var list<class-string<AbstractCommand>>
+     */
+    private const BUILT_IN_COMMANDS = [
+        Command\BuiltIn\DeployCommand::class,
+        Command\BuiltIn\UnlockCommand::class,
+        Command\BuiltIn\Releases\ListCommand::class,
+        Command\BuiltIn\Releases\RollbackCommand::class,
+        Command\BuiltIn\Config\DumpCommand::class,
+        Command\BuiltIn\Config\EnvironmentsCommand::class,
+        Command\BuiltIn\VersionCommand::class,
+    ];
+
     protected Runtime $runtime;
     protected string $file;
 
@@ -70,55 +86,64 @@ class MageApplication extends Application
     public function configure(): void
     {
         if (!file_exists($this->file) || !is_readable($this->file)) {
-            throw new RuntimeException(sprintf('The file "%s" does not exists or is not readable.', $this->file));
+            throw new RuntimeException(
+                sprintf('The file "%s" does not exists or is not readable.', $this->file),
+                ExitCode::STARTUP_FAILED
+            );
+        }
+
+        $content = file_get_contents($this->file);
+        if ($content === false) {
+            throw new RuntimeException(
+                sprintf('The file "%s" does not exists or is not readable.', $this->file),
+                ExitCode::STARTUP_FAILED
+            );
         }
 
         try {
-            $parser = new Parser();
-            $config = $parser->parse(file_get_contents($this->file));
+            $config = (new Parser())->parse($content);
         } catch (ParseException $exception) {
-            throw new RuntimeException(sprintf('Error parsing the file "%s".', $this->file));
+            throw new RuntimeException(sprintf('Error parsing the file "%s".', $this->file), ExitCode::STARTUP_FAILED);
         }
 
         if (is_array($config) && array_key_exists('magephp', $config) && is_array($config['magephp'])) {
-            $errors = (new ConfigurationValidator())->validate($config['magephp']);
+            $magephp = Value::map($config['magephp']);
+            $errors = (new ConfigurationValidator())->validate($magephp);
             if (count($errors) > 0) {
                 throw new RuntimeException(sprintf(
                     "Invalid configuration in \"%s\":\n  - %s",
                     $this->file,
                     implode("\n  - ", $errors)
-                ));
+                ), ExitCode::STARTUP_FAILED);
             }
 
             $logger = null;
-            if (
-                array_key_exists('log_dir', $config['magephp']) &&
-                file_exists($config['magephp']['log_dir']) && is_dir($config['magephp']['log_dir'])
-            ) {
-                $logfile = sprintf('%s/%s.log', $config['magephp']['log_dir'], date('Ymd_His'));
-                $config['magephp']['log_file'] = $logfile;
+            if (array_key_exists('log_dir', $magephp)) {
+                $logDir = Value::string($magephp['log_dir']);
+                if (!is_dir($logDir)) {
+                    throw new RuntimeException(
+                        sprintf('The configured log_dir "%s" does not exists or is not a directory.', $logDir),
+                        ExitCode::STARTUP_FAILED
+                    );
+                }
+
+                $logfile = sprintf('%s/%s.log', $logDir, date('Ymd_His'));
+                $magephp['log_file'] = $logfile;
 
                 $logger = new Logger('magephp');
                 $logger->pushHandler(new StreamHandler($logfile));
 
-                $logLimit = isset($config['magephp']['log_limit']) ? intval($config['magephp']['log_limit']) : 30;
-                $this->clearOldLogs($config['magephp']['log_dir'], $logLimit);
-            } elseif (array_key_exists('log_dir', $config['magephp']) && !is_dir($config['magephp']['log_dir'])) {
-                throw new RuntimeException(
-                    sprintf(
-                        'The configured log_dir "%s" does not exists or is not a directory.',
-                        $config['magephp']['log_dir']
-                    )
-                );
+                $this->clearOldLogs($logDir, Value::int($magephp['log_limit'] ?? null, 30));
             }
 
-            $this->runtime->setConfiguration($config['magephp']);
+            $this->runtime->setConfiguration($magephp);
             $this->runtime->setLogger($logger);
             return;
         }
 
         throw new RuntimeException(
-            sprintf('The file "%s" does not have a valid Magallanes configuration.', $this->file)
+            sprintf('The file "%s" does not have a valid Magallanes configuration.', $this->file),
+            ExitCode::STARTUP_FAILED
         );
     }
 
@@ -145,22 +170,10 @@ class MageApplication extends Application
      */
     protected function loadBuiltInCommands(): void
     {
-        $finder = new Finder();
-        $finder->files()->in(__DIR__ . '/Command/BuiltIn')->name('*Command.php');
-
-        /** @var SplFileInfo $file */
-        foreach ($finder as $file) {
-            $class = substr('\\Mage\\Command\\BuiltIn\\' . str_replace('/', '\\', $file->getRelativePathname()), 0, -4);
-            if (class_exists($class)) {
-                $reflex = new \ReflectionClass($class);
-                if ($reflex->isInstantiable()) {
-                    $command = new $class();
-                    if ($command instanceof AbstractCommand) {
-                        $command->setRuntime($this->runtime);
-                        $this->addCommand($command);
-                    }
-                }
-            }
+        foreach (self::BUILT_IN_COMMANDS as $class) {
+            $command = new $class();
+            $command->setRuntime($this->runtime);
+            $this->addCommand($command);
         }
     }
 

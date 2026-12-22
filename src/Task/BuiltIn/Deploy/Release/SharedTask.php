@@ -9,8 +9,12 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Task\BuiltIn\Deploy\Release;
 
+use Mage\ExitCode;
+use Mage\Runtime\Value;
 use Mage\Runtime\Shell;
 use Mage\Task\AbstractTask;
 use Mage\Task\Exception\ErrorException;
@@ -36,7 +40,10 @@ class SharedTask extends AbstractTask
     public function execute(): bool
     {
         if (!$this->runtime->getEnvOption('releases', false)) {
-            throw new ErrorException('This task is only available with releases enabled', 40);
+            throw new ErrorException(
+                'This task is only available with releases enabled',
+                ExitCode::TASK_REQUIRES_RELEASES
+            );
         }
 
         $entries = $this->getEntries();
@@ -59,14 +66,12 @@ class SharedTask extends AbstractTask
      */
     private function getEntries(): array
     {
-        $shared = $this->runtime->getEnvOption('shared', []);
-        $shared = is_array($shared) ? $shared : [];
+        $shared = Value::map($this->runtime->getEnvOption('shared'));
 
         $entries = [];
         foreach (['dirs' => true, 'files' => false] as $key => $isDirectory) {
-            $paths = $shared[$key] ?? [];
-            foreach (is_array($paths) ? $paths : [] as $path) {
-                $entries[] = [rtrim(strval($path), '/'), $isDirectory];
+            foreach (Value::stringList($shared[$key] ?? null) as $path) {
+                $entries[] = [rtrim($path, '/'), $isDirectory];
             }
         }
 

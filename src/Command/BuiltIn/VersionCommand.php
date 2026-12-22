@@ -9,8 +9,11 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Command\BuiltIn;
 
+use Symfony\Component\Console\Attribute\AsCommand;
 use Mage\Mage;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -21,18 +24,9 @@ use Mage\Command\AbstractCommand;
  *
  * @author Andrés Montañez <andresmontanez@gmail.com>
  */
+#[AsCommand(name: 'version', description: 'Get the version of Magallanes')]
 class VersionCommand extends AbstractCommand
 {
-    /**
-     * Configure the Command
-     */
-    protected function configure(): void
-    {
-        $this
-            ->setName('version')
-            ->setDescription('Get the version of Magallanes');
-    }
-
     /**
      * Executes the Command
      */

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Mage\Tests\Task\BuiltIn\Composer;
 
 use Mage\Tests\Runtime\RuntimeMockup;

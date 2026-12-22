@@ -9,8 +9,11 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Tests\Command\BuiltIn\Releases;
 
+use Mage\ExitCode;
 use Mage\Tests\MageApplicationMockup;
 use Mage\Tests\Runtime\RuntimeMockup;
 use PHPUnit\Framework\TestCase;
@@ -114,6 +117,7 @@ class RollbackPreviousTest extends TestCase
         });
 
         $this->assertStringContainsString('Unable to read the current release on host "testhost"', $tester->getDisplay());
+        $this->assertSame(ExitCode::CURRENT_RELEASE_UNREADABLE, $tester->getStatusCode());
         $this->assertNotSame(0, $tester->getStatusCode());
     }
 }

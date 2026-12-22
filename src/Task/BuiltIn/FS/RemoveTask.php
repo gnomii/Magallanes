@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Task\BuiltIn\FS;
 
 use Mage\Runtime\Shell;
@@ -38,7 +40,7 @@ class RemoveTask extends AbstractFileTask
     public function execute(): bool
     {
         $file = $this->getFile('file');
-        $flags = $this->options['flags'];
+        $flags = $this->getStringOption('flags');
 
         $cmd = sprintf('rm %s %s', $flags, Shell::arg($file));
 

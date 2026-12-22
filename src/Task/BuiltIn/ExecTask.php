@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Task\BuiltIn;
 
 use Mage\Task\Exception\ErrorException;
@@ -58,17 +60,18 @@ class ExecTask extends AbstractTask
         }
 
         $mapping = [
-            '%environment%' => $this->runtime->getEnvironment(),
+            '%environment%' => strval($this->runtime->getEnvironment()),
         ];
 
-        if ($this->runtime->getReleaseId() !== null) {
-            $mapping['%release%'] = $this->runtime->getReleaseId();
+        $releaseId = $this->runtime->getReleaseId();
+        if ($releaseId !== null) {
+            $mapping['%release%'] = $releaseId;
         }
 
         $cmd = str_replace(
             array_keys($mapping),
             array_values($mapping),
-            strval($options['cmd'])
+            $options['cmd']
         );
 
         /** @var Process $process */
@@ -77,7 +80,7 @@ class ExecTask extends AbstractTask
     }
 
     /**
-     * @return array<string, string|int>
+     * @return array<string, string>
      */
     protected function getOptions(): array
     {
@@ -86,6 +89,6 @@ class ExecTask extends AbstractTask
             $this->options
         );
 
-        return $options;
+        return self::stringOptions($options);
     }
 }

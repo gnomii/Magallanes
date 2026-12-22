@@ -9,8 +9,11 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Command;
 
+use Mage\ExitCode;
 use Mage\MageApplication;
 use Mage\Utils;
 use Mage\Runtime\Runtime;
@@ -28,7 +31,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 abstract class AbstractCommand extends Command
 {
-    protected int $statusCode = 0;
+    protected int $statusCode = ExitCode::SUCCESS;
     protected Runtime $runtime;
 
     /**
@@ -54,7 +57,7 @@ abstract class AbstractCommand extends Command
     protected function getStageName(): string
     {
         $utils = new Utils();
-        return $utils->getStageName($this->runtime->getStage());
+        return $utils->getStageName(strval($this->runtime->getStage()));
     }
 
     /**
@@ -75,8 +78,7 @@ abstract class AbstractCommand extends Command
      */
     protected function checkHostPath(): void
     {
-        $hosts = $this->runtime->getEnvOption('hosts');
-        if (is_array($hosts) && count($hosts) > 0) {
+        if (count($this->runtime->getHosts()) > 0) {
             $this->runtime->getHostPath();
         }
     }
@@ -87,7 +89,7 @@ abstract class AbstractCommand extends Command
     protected function getExitCode(\Throwable $exception): int
     {
         $code = intval($exception->getCode());
-        return $code !== 0 ? $code : 7;
+        return $code !== ExitCode::SUCCESS ? $code : ExitCode::DEPLOY_FAILED;
     }
 
     /**

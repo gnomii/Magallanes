@@ -9,8 +9,11 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Task\BuiltIn\Deploy;
 
+use Mage\Runtime\Value;
 use Mage\Runtime\Shell;
 use Mage\Task\Exception\ErrorException;
 use Symfony\Component\Process\Process;
@@ -35,10 +38,10 @@ class RsyncTask extends AbstractTask
 
     public function execute(): bool
     {
-        $flags = $this->runtime->getEnvOption('rsync', '-avz');
+        $flags = $this->runtime->getEnvString('rsync', '-avz');
         $sshConfig = $this->runtime->getSSHConfig();
-        $user = $this->runtime->getEnvOption('user', $this->runtime->getCurrentUser());
-        $host = $this->runtime->getHostName();
+        $user = $this->runtime->getEnvString('user', $this->runtime->getCurrentUser());
+        $host = strval($this->runtime->getHostName());
         $targetDir = $this->runtime->getHostPath();
 
         if ($this->runtime->getEnvOption('releases', false)) {
@@ -46,14 +49,14 @@ class RsyncTask extends AbstractTask
         }
 
         $excludes = $this->getExcludes();
-        $from = $this->runtime->getEnvOption('from', './');
+        $from = $this->runtime->getEnvString('from', './');
         $cmdRsync = sprintf(
             'rsync -e "ssh -p %d %s" %s %s %s %s',
             $sshConfig['port'],
             $sshConfig['flags'],
             $flags,
             $excludes,
-            Shell::arg(strval($from)),
+            Shell::arg($from),
             Shell::arg(sprintf('%s@%s:%s', $user, $host, $targetDir))
         );
 
@@ -64,13 +67,9 @@ class RsyncTask extends AbstractTask
 
     protected function getExcludes(): string
     {
-        $excludes = $this->runtime->getMergedOption('exclude', []);
-        $excludes = array_merge(['.git'], array_filter($excludes));
+        $excludes = Value::stringList($this->runtime->getMergedOption('exclude'));
+        $excludes = array_merge(['.git'], array_filter($excludes, fn (string $exclude): bool => $exclude !== ''));
 
-        foreach ($excludes as &$exclude) {
-            $exclude = '--exclude=' . Shell::arg($exclude);
-        }
-
-        return implode(' ', $excludes);
+        return implode(' ', array_map(fn (string $exclude): string => '--exclude=' . Shell::arg($exclude), $excludes));
     }
 }

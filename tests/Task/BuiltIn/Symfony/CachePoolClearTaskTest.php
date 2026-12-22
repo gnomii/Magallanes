@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Mage\tests\Task\BuiltIn\Symfony;
 
 

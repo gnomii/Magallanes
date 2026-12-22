@@ -9,8 +9,13 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Command\BuiltIn\Releases;
 
+use Symfony\Component\Console\Attribute\AsCommand;
+use Mage\ExitCode;
+use Mage\Runtime\Value;
 use Mage\Runtime\Shell;
 use Mage\Task\TaskFactory;
 use Mage\Runtime\Exception\RuntimeException;
@@ -26,6 +31,7 @@ use Mage\Command\BuiltIn\DeployCommand;
  *
  * @author Andrés Montañez <andresmontanez@gmail.com>
  */
+#[AsCommand(name: 'releases:rollback', description: 'Rollback to a release on an environment')]
 class RollbackCommand extends DeployCommand
 {
     /**
@@ -34,8 +40,6 @@ class RollbackCommand extends DeployCommand
     protected function configure(): void
     {
         $this
-            ->setName('releases:rollback')
-            ->setDescription('Rollback to a release on an environment')
             ->addArgument('environment', InputArgument::REQUIRED, 'Name of the environment to deploy to')
             ->addArgument(
                 'release',
@@ -58,27 +62,27 @@ class RollbackCommand extends DeployCommand
         $rolledBack = false;
         $this->enableDryRun($input, $output);
         try {
-            $this->runtime->setEnvironment($input->getArgument('environment'));
+            $this->runtime->setEnvironment(Value::string($input->getArgument('environment')));
 
             $strategy = $this->runtime->guessStrategy();
             $this->taskFactory = new TaskFactory($this->runtime);
 
             if (!$this->runtime->getEnvOption('releases', false)) {
-                throw new RuntimeException('Releases are not enabled', 70);
+                throw new RuntimeException('Releases are not enabled', ExitCode::RELEASES_DISABLED);
             }
 
             $this->acquireLock();
 
-            $releaseToRollback = $input->getArgument('release');
+            $releaseToRollback = Value::nullableString($input->getArgument('release'));
             if ($this->dryRun && $releaseToRollback === null) {
-                throw new RuntimeException('A release ID is required with --dry-run', 76);
+                throw new RuntimeException('A release ID is required with --dry-run', ExitCode::RELEASE_ID_REQUIRED);
             }
 
             $releaseToRollback ??= $this->findPreviousRelease();
             if (!$this->dryRun && $this->checkReleaseAvailability($releaseToRollback) === false) {
                 throw new RuntimeException(
                     sprintf('Release "%s" is not available on all hosts', $releaseToRollback),
-                    72
+                    ExitCode::RELEASE_NOT_AVAILABLE
                 );
             }
 
@@ -91,7 +95,7 @@ class RollbackCommand extends DeployCommand
             $this->log(sprintf('Release ID: %s', $this->runtime->getReleaseId()));
 
             if ($this->runtime->getConfigOption('log_file', false)) {
-                $output->writeln(sprintf('    Logfile: <fg=green>%s</>', $this->runtime->getConfigOption('log_file')));
+                $output->writeln(sprintf('    Logfile: <fg=green>%s</>', $this->runtime->getConfigString('log_file')));
             }
 
             $output->writeln(sprintf('    Strategy: <fg=green>%s</>', $strategy->getName()));
@@ -125,9 +129,8 @@ class RollbackCommand extends DeployCommand
      */
     protected function findPreviousRelease(): string
     {
-        $hosts = $this->runtime->getEnvOption('hosts');
         $previousReleases = [];
-        foreach (is_array($hosts) ? $hosts : [] as $host) {
+        foreach ($this->runtime->getHosts() as $host) {
             $this->runtime->setWorkingHost($host);
             try {
                 $previousReleases[$host] = $this->findPreviousReleaseOnHost($host);
@@ -137,7 +140,7 @@ class RollbackCommand extends DeployCommand
         }
 
         if (count($previousReleases) === 0) {
-            throw new RuntimeException('No hosts defined', 73);
+            throw new RuntimeException('No hosts defined', ExitCode::NO_COMMON_PREVIOUS_RELEASE);
         }
 
         if (count(array_unique($previousReleases)) > 1) {
@@ -149,7 +152,7 @@ class RollbackCommand extends DeployCommand
             throw new RuntimeException(sprintf(
                 'The previous release is not the same on all hosts (%s), give the release ID to rollback to',
                 implode(', ', $details)
-            ), 73);
+            ), ExitCode::NO_COMMON_PREVIOUS_RELEASE);
         }
 
         return strval(reset($previousReleases));
@@ -161,18 +164,24 @@ class RollbackCommand extends DeployCommand
     private function findPreviousReleaseOnHost(string $host): string
     {
         $hostPath = $this->runtime->getHostPath();
-        $symlink = strval($this->runtime->getEnvOption('symlink', 'current'));
+        $symlink = $this->runtime->getEnvString('symlink', 'current');
 
         $cmdCurrent = sprintf('readlink -f %s', Shell::arg($hostPath . '/' . $symlink));
         $process = $this->runtime->runRemoteCommand($cmdCurrent, false);
         $current = basename(trim($process->getOutput()));
         if (!$process->isSuccessful() || $current === '') {
-            throw new RuntimeException(sprintf('Unable to read the current release on host "%s"', $host), 74);
+            throw new RuntimeException(
+                sprintf('Unable to read the current release on host "%s"', $host),
+                ExitCode::CURRENT_RELEASE_UNREADABLE
+            );
         }
 
         $process = $this->runtime->runRemoteCommand(sprintf('ls -1 %s', Shell::arg($hostPath . '/releases')), false);
         if (!$process->isSuccessful()) {
-            throw new RuntimeException(sprintf('Unable to retrieve releases from host "%s"', $host), 80);
+            throw new RuntimeException(
+                sprintf('Unable to retrieve releases from host "%s"', $host),
+                ExitCode::RELEASES_UNREADABLE
+            );
         }
 
         $older = array_filter(
@@ -180,7 +189,10 @@ class RollbackCommand extends DeployCommand
             fn (string $release): bool => preg_match('/^\d{14}$/', $release) === 1 && $release < $current
         );
         if (count($older) === 0) {
-            throw new RuntimeException(sprintf('No release before the current one on host "%s"', $host), 75);
+            throw new RuntimeException(
+                sprintf('No release before the current one on host "%s"', $host),
+                ExitCode::NO_PREVIOUS_RELEASE
+            );
         }
 
         return max($older);
@@ -188,10 +200,7 @@ class RollbackCommand extends DeployCommand
 
     protected function checkReleaseAvailability(string $releaseToRollback): bool
     {
-        $hosts = $this->runtime->getEnvOption('hosts');
-        if (!is_array($hosts)) {
-            $hosts = [];
-        }
+        $hosts = $this->runtime->getHosts();
         $hostPath = $this->runtime->getHostPath();
 
         $availableInHosts = 0;

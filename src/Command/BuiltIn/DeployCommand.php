@@ -9,8 +9,13 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Command\BuiltIn;
 
+use Symfony\Component\Console\Attribute\AsCommand;
+use Mage\ExitCode;
+use Mage\Runtime\Value;
 use Mage\Runtime\Shell;
 use Mage\Deploy\HostLock;
 use Mage\Runtime\CommandRunner\DryRunCommandRunner;
@@ -34,6 +39,7 @@ use Mage\Command\AbstractCommand;
  *
  * @author Andrés Montañez <andresmontanez@gmail.com>
  */
+#[AsCommand(name: 'deploy', description: 'Deploy code to hosts')]
 class DeployCommand extends AbstractCommand
 {
     protected TaskFactory $taskFactory;
@@ -54,8 +60,6 @@ class DeployCommand extends AbstractCommand
     protected function configure(): void
     {
         $this
-            ->setName('deploy')
-            ->setDescription('Deploy code to hosts')
             ->addArgument('environment', InputArgument::REQUIRED, 'Name of the environment to deploy to.')
             ->addOption(
                 'branch',
@@ -87,7 +91,7 @@ class DeployCommand extends AbstractCommand
         $deployed = false;
         $this->enableDryRun($input, $output);
         try {
-            $this->runtime->setEnvironment($input->getArgument('environment'));
+            $this->runtime->setEnvironment(Value::string($input->getArgument('environment')));
             $this->checkHostPath();
 
             $strategy = $this->runtime->guessStrategy();
@@ -103,7 +107,7 @@ class DeployCommand extends AbstractCommand
             }
 
             if ($this->runtime->getConfigOption('log_file', false)) {
-                $output->writeln(sprintf('    Logfile: <fg=green>%s</>', $this->runtime->getConfigOption('log_file')));
+                $output->writeln(sprintf('    Logfile: <fg=green>%s</>', $this->runtime->getConfigString('log_file')));
             }
 
             $output->writeln(sprintf('    Strategy: <fg=green>%s</>', $strategy->getName()));
@@ -119,11 +123,11 @@ class DeployCommand extends AbstractCommand
             if ($input->getOption('tag') !== false) {
                 $this->runtime->setEnvOption('branch', false);
                 $this->runtime->setEnvOption('tag', $input->getOption('tag'));
-                $output->writeln(sprintf('    Tag: <fg=green>%s</>', $this->runtime->getEnvOption('tag')));
+                $output->writeln(sprintf('    Tag: <fg=green>%s</>', $this->runtime->getEnvString('tag')));
             }
 
             if ($this->runtime->getEnvOption('branch', false)) {
-                $output->writeln(sprintf('    Branch: <fg=green>%s</>', $this->runtime->getEnvOption('branch')));
+                $output->writeln(sprintf('    Branch: <fg=green>%s</>', $this->runtime->getEnvString('branch')));
             }
 
 
@@ -135,7 +139,7 @@ class DeployCommand extends AbstractCommand
             $output->writeln('');
             $output->writeln(sprintf('<error>%s</error>', $exception->getMessage()));
             $output->writeln('');
-            $this->statusCode = 7;
+            $this->statusCode = ExitCode::DEPLOY_FAILED;
         } finally {
             if (!$deployed && !$this->dryRun) {
                 $this->recoverHosts($output);
@@ -184,15 +188,11 @@ class DeployCommand extends AbstractCommand
     }
 
     /**
-     * @param string[] $tasks
+     * @param list<string|array<mixed>> $tasks
      */
     protected function runOnHosts(OutputInterface $output, array $tasks): void
     {
-        $hosts = $this->runtime->getEnvOption('hosts');
-        if (!is_array($hosts) && !$hosts instanceof \Countable) {
-            $hosts = [];
-        }
-
+        $hosts = $this->runtime->getHosts();
         if (count($hosts) === 0) {
             $output->writeln(sprintf('    No hosts defined, skipping %s tasks', $this->getStageName()));
             $output->writeln('');
@@ -213,7 +213,7 @@ class DeployCommand extends AbstractCommand
     /**
      * Runs all the tasks
      *
-     * @param string[] $tasks
+     * @param list<string|array<mixed>> $tasks
      * @throws RuntimeException
      */
     protected function runTasks(OutputInterface $output, array $tasks): bool
@@ -240,6 +240,7 @@ class DeployCommand extends AbstractCommand
 
         $totalTasks = count($tasks);
         $succeededTasks = 0;
+        $failed = false;
 
         foreach ($tasks as $taskName) {
             $task = $this->taskFactory->get($taskName);
@@ -270,7 +271,7 @@ class DeployCommand extends AbstractCommand
                         );
                     } else {
                         $output->writeln($status . '<fg=red>FAIL</>');
-                        $this->statusCode = 180;
+                        $failed = true;
                         $this->log(
                             sprintf('Task %s (%s) finished with FAIL', $task->getDescription(), $task->getName())
                         );
@@ -287,6 +288,7 @@ class DeployCommand extends AbstractCommand
                     );
                 } catch (ErrorException $exception) {
                     $output->writeln($status . sprintf('<fg=red>ERROR</> [%s]', $exception->getTrimmedMessage()));
+                    $failed = true;
                     $this->log(
                         sprintf(
                             'Task %s (%s) finished with FAIL, with Error "%s"',
@@ -295,11 +297,11 @@ class DeployCommand extends AbstractCommand
                             $exception->getMessage()
                         )
                     );
-                    $this->statusCode = 190;
                 }
             }
 
-            if ($this->statusCode !== 0) {
+            // The first failing task stops the stage
+            if ($failed) {
                 break;
             }
         }
@@ -333,10 +335,9 @@ class DeployCommand extends AbstractCommand
             return;
         }
 
-        $hosts = $this->runtime->getEnvOption('hosts', []);
-        foreach (is_array($hosts) ? $hosts : [] as $host) {
+        foreach ($this->runtime->getHosts() as $host) {
             $this->runtime->setWorkingHost($host);
-            $symlink = strval($this->runtime->getEnvOption('symlink', 'current'));
+            $symlink = $this->runtime->getEnvString('symlink', 'current');
             $process = $this->runtime->runRemoteCommand(
                 sprintf('readlink %s', Shell::arg($this->runtime->getHostPath() . '/' . $symlink)),
                 false

@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Task\BuiltIn;
 
 use Mage\Task\Exception\ErrorException;
@@ -47,7 +49,7 @@ class SleepTask extends AbstractTask
     }
 
     /**
-     * @return array<string, string|int>
+     * @return array<string, string>
      */
     protected function getOptions(): array
     {
@@ -56,6 +58,6 @@ class SleepTask extends AbstractTask
             $this->options
         );
 
-        return $options;
+        return self::stringOptions($options);
     }
 }

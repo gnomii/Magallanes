@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Task\BuiltIn\FS;
 
 use Mage\Runtime\Shell;
@@ -29,7 +31,7 @@ class ChangeModeTask extends AbstractFileTask
     public function getDescription(): string
     {
         try {
-            return sprintf('[FS] Change mode of "%s" to "%s"', $this->getFile('file'), $this->options['mode']);
+            return sprintf('[FS] Change mode of "%s" to "%s"', $this->getFile('file'), $this->getStringOption('mode'));
         } catch (\Exception $exception) {
             return '[FS] Chmod [missing parameters]';
         }
@@ -38,8 +40,8 @@ class ChangeModeTask extends AbstractFileTask
     public function execute(): bool
     {
         $file = $this->getFile('file');
-        $mode = $this->options['mode'];
-        $flags = $this->options['flags'];
+        $mode = $this->getStringOption('mode');
+        $flags = $this->getStringOption('flags');
 
         $cmd = sprintf('chmod %s %s %s', $flags, $mode, Shell::arg($file));
 

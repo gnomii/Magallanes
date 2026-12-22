@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Task\BuiltIn\Composer;
 
 use Mage\Task\AbstractTask;
@@ -32,7 +34,7 @@ abstract class AbstractComposerTask extends AbstractTask
             $this->options
         );
 
-        return $options;
+        return self::stringOptions($options);
     }
 
     /**

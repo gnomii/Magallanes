@@ -9,8 +9,13 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Command\BuiltIn\Releases;
 
+use Symfony\Component\Console\Attribute\AsCommand;
+use Mage\ExitCode;
+use Mage\Runtime\Value;
 use Mage\Runtime\Shell;
 use Mage\Utils;
 use Mage\Runtime\Exception\RuntimeException;
@@ -25,6 +30,7 @@ use Mage\Command\AbstractCommand;
  *
  * @author Andrés Montañez <andresmontanez@gmail.com>
  */
+#[AsCommand(name: 'releases:list', description: 'List the releases on an environment')]
 class ListCommand extends AbstractCommand
 {
     /**
@@ -33,8 +39,6 @@ class ListCommand extends AbstractCommand
     protected function configure(): void
     {
         $this
-            ->setName('releases:list')
-            ->setDescription('List the releases on an environment')
             ->addArgument('environment', InputArgument::REQUIRED, 'Name of the environment to deploy to');
     }
 
@@ -50,26 +54,23 @@ class ListCommand extends AbstractCommand
         $output->writeln('');
 
         try {
-            $this->runtime->setEnvironment($input->getArgument('environment'));
+            $this->runtime->setEnvironment(Value::string($input->getArgument('environment')));
 
             if (!$this->runtime->getEnvOption('releases', false)) {
-                throw new RuntimeException('Releases are not enabled', 70);
+                throw new RuntimeException('Releases are not enabled', ExitCode::RELEASES_DISABLED);
             }
 
             $output->writeln(sprintf('    Environment: <fg=green>%s</>', $this->runtime->getEnvironment()));
             $this->log(sprintf('Environment: %s', $this->runtime->getEnvironment()));
 
             if ($this->runtime->getConfigOption('log_file', false)) {
-                $output->writeln(sprintf('    Logfile: <fg=green>%s</>', $this->runtime->getConfigOption('log_file')));
+                $output->writeln(sprintf('    Logfile: <fg=green>%s</>', $this->runtime->getConfigString('log_file')));
             }
 
             $output->writeln('');
 
-            $hosts = $this->runtime->getEnvOption('hosts');
-            if (!is_array($hosts) && !$hosts instanceof \Countable) {
-                $hosts = [];
-            }
-            if (count($hosts) == 0) {
+            $hosts = $this->runtime->getHosts();
+            if (count($hosts) === 0) {
                 $output->writeln('No hosts defined');
                 $output->writeln('');
             } else {
@@ -84,7 +85,10 @@ class ListCommand extends AbstractCommand
                     /** @var Process $process */
                     $process = $this->runtime->runRemoteCommand($cmdListReleases, false);
                     if (!$process->isSuccessful()) {
-                        throw new RuntimeException(sprintf('Unable to retrieve releases from host "%s"', $host), 80);
+                        throw new RuntimeException(
+                            sprintf('Unable to retrieve releases from host "%s"', $host),
+                            ExitCode::RELEASES_UNREADABLE
+                        );
                     }
 
                     $releases = [];
@@ -105,7 +109,7 @@ class ListCommand extends AbstractCommand
                         // Get Current Release
                         $cmdCurrentRelease = sprintf(
                             'readlink -f %s',
-                            Shell::arg($hostPath . '/' . strval($this->runtime->getEnvOption('symlink', 'current')))
+                            Shell::arg($hostPath . '/' . $this->runtime->getEnvString('symlink', 'current'))
                         );
 
                         /** @var Process $process */
@@ -113,7 +117,7 @@ class ListCommand extends AbstractCommand
                         if (!$process->isSuccessful()) {
                             throw new RuntimeException(
                                 sprintf('Unable to retrieve current release from host "%s"', $host),
-                                85
+                                ExitCode::CURRENT_RELEASE_UNREADABLE
                             );
                         }
 

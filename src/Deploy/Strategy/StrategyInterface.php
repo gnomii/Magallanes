@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Deploy\Strategy;
 
 use Mage\Runtime\Runtime;
@@ -25,27 +27,27 @@ interface StrategyInterface
     public function setRuntime(Runtime $runtime): void;
 
     /**
-     * @return string[]
+     * @return list<string|array<mixed>> A task name, or a map of a task name to its options
      */
     public function getPreDeployTasks(): array;
 
     /**
-     * @return string[]
+     * @return list<string|array<mixed>> A task name, or a map of a task name to its options
      */
     public function getOnDeployTasks(): array;
 
     /**
-     * @return string[]
+     * @return list<string|array<mixed>> A task name, or a map of a task name to its options
      */
     public function getOnReleaseTasks(): array;
 
     /**
-     * @return string[]
+     * @return list<string|array<mixed>> A task name, or a map of a task name to its options
      */
     public function getPostReleaseTasks(): array;
 
     /**
-     * @return string[]
+     * @return list<string|array<mixed>> A task name, or a map of a task name to its options
      */
     public function getPostDeployTasks(): array;
 }

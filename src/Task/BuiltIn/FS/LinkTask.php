@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Task\BuiltIn\FS;
 
 use Mage\Runtime\Shell;
@@ -39,7 +41,7 @@ class LinkTask extends AbstractFileTask
     {
         $linkFrom = $this->getFile('from');
         $linkTo = $this->getFile('to');
-        $flags = $this->options['flags'];
+        $flags = $this->getStringOption('flags');
 
         $cmd = sprintf('ln %s %s %s', $flags, Shell::arg($linkFrom), Shell::arg($linkTo));
 

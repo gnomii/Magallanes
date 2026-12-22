@@ -9,8 +9,11 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Task;
 
+use Mage\Runtime\Value;
 use Mage\Runtime\Runtime;
 use Mage\Runtime\Exception\RuntimeException;
 use Symfony\Component\Finder\Finder;
@@ -38,7 +41,7 @@ class TaskFactory
     {
         $this->runtime = $runtime;
         $this->loadBuiltInTasks();
-        $this->loadCustomTasks($runtime->getConfigOption('custom_tasks', []));
+        $this->loadCustomTasks(Value::stringList($runtime->getConfigOption('custom_tasks')));
     }
 
     /**
@@ -61,10 +64,11 @@ class TaskFactory
     {
         $options = [];
         if (is_array($name)) {
-            $options = $name;
-            list($name) = array_keys($name);
-            $options = $options[$name];
+            $taskName = strval(array_key_first($name));
+            $options = Value::map($name[$taskName] ?? []);
+            $name = $taskName;
         }
+        $name = Value::string($name);
 
         if (array_key_exists($name, $this->registeredTasks)) {
             // Registered tasks are prototypes: every use gets its own instance and options

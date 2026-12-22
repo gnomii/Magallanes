@@ -9,8 +9,11 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Task\BuiltIn\Deploy\Tar;
 
+use Mage\ExitCode;
 use Mage\Runtime\Shell;
 use Mage\Task\Exception\ErrorException;
 use Symfony\Component\Process\Process;
@@ -36,7 +39,10 @@ class CleanupTask extends AbstractTask
     public function execute(): bool
     {
         if (!$this->runtime->getEnvOption('releases', false)) {
-            throw new ErrorException('This task is only available with releases enabled', 40);
+            throw new ErrorException(
+                'This task is only available with releases enabled',
+                ExitCode::TASK_REQUIRES_RELEASES
+            );
         }
 
         $tarLocal = $this->runtime->getVar('tar_local');

@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Task\BuiltIn\Git;
 
 use Symfony\Component\Process\Process;
@@ -59,6 +61,6 @@ class UpdateTask extends AbstractTask
             $this->options
         );
 
-        return $options;
+        return self::stringOptions($options);
     }
 }

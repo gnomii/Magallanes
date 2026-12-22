@@ -9,8 +9,11 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Mage\Task;
 
+use Mage\Runtime\Value;
 use Mage\Runtime\Runtime;
 
 /**
@@ -20,7 +23,7 @@ use Mage\Runtime\Runtime;
  */
 abstract class AbstractTask
 {
-    /** @var array<string, string|int|null> */
+    /** @var array<string, mixed> */
     protected array $options = [];
 
     protected Runtime $runtime;
@@ -43,7 +46,7 @@ abstract class AbstractTask
     /**
      * Set additional Options for the Task
      *
-     * @param array<string, string|int|null> $options
+     * @param array<string, mixed> $options
      */
     public function setOptions(array $options = []): self
     {
@@ -63,10 +66,29 @@ abstract class AbstractTask
     /**
      * Return Default options
      *
-     * @return array<string, string|int|null>
+     * @return array<string, mixed>
      */
     public function getDefaults(): array
     {
         return [];
+    }
+
+    /**
+     * Options read as strings: built-in tasks only use scalar options
+     *
+     * @param array<string, mixed> $options
+     * @return array<string, string>
+     */
+    protected static function stringOptions(array $options): array
+    {
+        return array_map(fn (mixed $value): string => Value::string($value), $options);
+    }
+
+    /**
+     * An option of the task as a string, empty when missing
+     */
+    protected function getStringOption(string $key): string
+    {
+        return Value::string($this->options[$key] ?? null);
     }
 }

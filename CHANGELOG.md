@@ -28,6 +28,13 @@ CHANGELOG for 5.X
   * New: `releases:rollback <env>` without a release ID goes back to the release before the current one, if all hosts agree on it.
   * New: `--dry-run` on `deploy` and `releases:rollback` prints the commands without running them.
   * New: with `-v`, every command is printed before it runs, followed by its output as it arrives.
+  * New: `mage.phar`, built with Box and attached to each GitHub release; its dependencies are prefixed so they cannot conflict with the project's. Custom tasks are loaded through the project's `vendor/autoload.php`.
+  * New: exit codes are constants of `Mage\ExitCode`. "Current release unreadable" is `85` for every command.
+  * Change: a missing, unparsable or invalid `.mage.yml` exits with `9` (was `1`).
+  * Change: `declare(strict_types=1)` in every file, PHPStan at level `max`.
+  * Change: commands are declared with `#[AsCommand]` and registered from an explicit list instead of being discovered on disk.
+  * Change: task options are typed `array<string, mixed>`; options of the built-in tasks are read as strings.
+  * Change: CI uses `shivammathur/setup-php`, tests PHP 8.4 / 8.5 and the lowest dependencies, runs `composer audit`, and builds the PHAR.
   * Fix: an empty `.mage.yml` is reported as an invalid configuration instead of a PHP TypeError.
 
 * 5.0.0 (2022-04-15)
