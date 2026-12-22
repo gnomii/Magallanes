@@ -43,7 +43,9 @@ class SleepTask extends AbstractTask
     {
         $options = $this->getOptions();
 
-        sleep(intval($options['seconds']));
+        if (!$this->runtime->isDryRun()) {
+            sleep(intval($options['seconds']));
+        }
 
         return true;
     }

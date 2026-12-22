@@ -24,10 +24,12 @@ class DeploySharedTest extends TestCase
     private const SSH = 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost ';
     private const RELEASE = 'releases/1234567890';
 
-    private const CHECK_DIR = self::SSH . '"if [ -L /var/www/test/' . self::RELEASE . '/var ]'
-        . ' || [ -L /var/www/test/' . self::RELEASE . '/var/log ]; then echo symlink; fi"';
+    private const CHECK_DIR = self::SSH . '"if [ -L /var/www/test/' . self::RELEASE . '/var/log ]'
+        . ' && [ ! /var/www/test/' . self::RELEASE . '/var/log -ef /var/www/test/shared/var/log ]'
+        . ' || [ -L /var/www/test/' . self::RELEASE . '/var ]; then echo symlink; fi"';
 
-    private const CHECK_FILE = self::SSH . '"if [ -L /var/www/test/' . self::RELEASE . '/.env.local ];'
+    private const CHECK_FILE = self::SSH . '"if [ -L /var/www/test/' . self::RELEASE . '/.env.local ]'
+        . ' && [ ! /var/www/test/' . self::RELEASE . '/.env.local -ef /var/www/test/shared/.env.local ];'
         . ' then echo symlink; fi"';
 
     private const SHARED_DIR = self::SSH . '"cd /var/www/test'
@@ -36,7 +38,9 @@ class DeploySharedTest extends TestCase
         . ' && mv ' . self::RELEASE . '/var/log shared/var/log.mage.tmp && mv shared/var/log.mage.tmp shared/var/log;'
         . ' else mkdir -p shared/var/log; fi; fi'
         . ' && rm -rf ' . self::RELEASE . '/var/log && mkdir -p ' . self::RELEASE . '/var'
-        . ' && ln -s ../../../shared/var/log ' . self::RELEASE . '/var/log"';
+        . ' && ln -s ../../../shared/var/log ' . self::RELEASE . '/var/log'
+        . ' && { [ ' . self::RELEASE . '/var/log -ef shared/var/log ]'
+        . ' || ln -sfn \"\$(pwd -P)\"/shared/var/log ' . self::RELEASE . '/var/log; }"';
 
     private const SHARED_FILE = self::SSH . '"cd /var/www/test'
         . ' && if [ ! -e shared/.env.local ]; then mkdir -p shared'
@@ -45,7 +49,9 @@ class DeploySharedTest extends TestCase
         . ' && mv shared/.env.local.mage.tmp shared/.env.local;'
         . ' else touch shared/.env.local; fi; fi'
         . ' && rm -rf ' . self::RELEASE . '/.env.local && mkdir -p ' . self::RELEASE
-        . ' && ln -s ../../shared/.env.local ' . self::RELEASE . '/.env.local"';
+        . ' && ln -s ../../shared/.env.local ' . self::RELEASE . '/.env.local'
+        . ' && { [ ' . self::RELEASE . '/.env.local -ef shared/.env.local ]'
+        . ' || ln -sfn \"\$(pwd -P)\"/shared/.env.local ' . self::RELEASE . '/.env.local; }"';
 
     /**
      * @return array{0: CommandTester, 1: string[]}

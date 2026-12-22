@@ -95,18 +95,23 @@ class SharedTask extends AbstractTask
     }
 
     /**
-     * Command printing something when a level of the path is a symbolic link in the release
+     * Command printing something when a level of the path is a symbolic link in the release.
+     * The entry itself may already be linked to the shared one, by another host with the same path.
      */
     private function buildSymlinkCheck(string $path): string
     {
         $level = $this->runtime->getHostPath() . '/releases/' . $this->runtime->getReleaseId();
-        $tests = [];
-        foreach (explode('/', $path) as $segment) {
+        $entry = Shell::arg($level . '/' . $path);
+        $shared = Shell::arg($this->runtime->getHostPath() . '/shared/' . $path);
+
+        // "&&" and "||" have the same precedence in a shell: the entry has to come first
+        $test = sprintf('[ -L %1$s ] && [ ! %1$s -ef %2$s ]', $entry, $shared);
+        foreach (array_slice(explode('/', $path), 0, -1) as $segment) {
             $level .= '/' . $segment;
-            $tests[] = sprintf('[ -L %s ]', Shell::arg($level));
+            $test .= sprintf(' || [ -L %s ]', Shell::arg($level));
         }
 
-        return sprintf('if %s; then echo symlink; fi', implode(' || ', $tests));
+        return sprintf('if %s; then echo symlink; fi', $test);
     }
 
     private function buildLinkCommand(string $path, bool $isDirectory): string
@@ -124,7 +129,9 @@ class SharedTask extends AbstractTask
             'cd %1$s'
                 . ' && if [ ! -e %2$s ]; then mkdir -p %3$s'
                 . ' && if [ -e %4$s ]; then rm -rf %8$s && mv %4$s %8$s && mv %8$s %2$s; else %5$s %2$s; fi; fi'
-                . ' && rm -rf %4$s && mkdir -p %6$s && ln -s %7$s %4$s',
+                . ' && rm -rf %4$s && mkdir -p %6$s && ln -s %7$s %4$s'
+                // "releases" may itself be a link to another disk, where "../" leads elsewhere
+                . ' && { [ %4$s -ef %2$s ] || ln -sfn "$(pwd -P)"/%2$s %4$s; }',
             Shell::arg($this->runtime->getHostPath()),
             Shell::arg($sharedPath),
             Shell::arg('shared' . $parent),

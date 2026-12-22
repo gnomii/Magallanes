@@ -11,19 +11,15 @@ if (file_exists(__DIR__ . '/../../../autoload.php')) {
     $loader = require __DIR__ . '/../vendor/autoload.php';
 }
 
-if (Phar::running() !== '' && is_file(getcwd() . '/vendor/autoload.php')) {
-    // Run from mage.phar: the custom tasks of the project come from its own autoloader, which Composer
-    // puts first. Put the PHAR's back in front, so its Mage classes win over a copy in the project.
-    require getcwd() . '/vendor/autoload.php';
-    // The class of the loader is not named: the PHAR build moves this script into a prefixed namespace
-    if (isset($loader) && is_object($loader) && method_exists($loader, 'unregister')) {
-        $loader->unregister();
-        $loader->register(true);
-    }
-}
-
 use Mage\ExitCode;
 use Mage\MageApplication;
+use Mage\ProjectAutoloader;
+
+if (Phar::running() !== '' && is_file(getcwd() . '/vendor/autoload.php')) {
+    // Run from mage.phar: the custom tasks come from the project. The build moves this script into the
+    // namespace that prefixes the bundled dependencies.
+    ProjectAutoloader::register(getcwd() . '/vendor/autoload.php', __NAMESPACE__, $loader ?? null);
+}
 
 try {
     $file = sprintf('%s/.mage.yml', getcwd());

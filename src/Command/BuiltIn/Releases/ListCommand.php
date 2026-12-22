@@ -15,6 +15,7 @@ namespace Mage\Command\BuiltIn\Releases;
 
 use Symfony\Component\Console\Attribute\AsCommand;
 use Mage\ExitCode;
+use Mage\Runtime\Runtime;
 use Mage\Runtime\Value;
 use Mage\Runtime\Shell;
 use Mage\Utils;
@@ -92,10 +93,11 @@ class ListCommand extends AbstractCommand
                     }
 
                     $releases = [];
+                    $entries = explode("\n", trim($process->getOutput()));
                     if (trim($process->getOutput()) != '') {
                         // Only release folders (YmdHis) are listed, anything else is ignored
                         $releases = array_filter(
-                            explode("\n", trim($process->getOutput())),
+                            $entries,
                             fn (string $release): bool => preg_match('/^\d{14}$/', $release) === 1
                         );
                         rsort($releases);
@@ -138,6 +140,8 @@ class ListCommand extends AbstractCommand
 
                             if ($releaseId == $currentReleaseId) {
                                 $output->writeln(' <fg=red;options=bold>[current]</>');
+                            } elseif (in_array($releaseId . Runtime::INCOMPLETE_SUFFIX, $entries, true)) {
+                                $output->writeln(' <fg=yellow>[incomplete]</>');
                             } else {
                                 $output->writeln('');
                             }

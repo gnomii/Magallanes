@@ -19,6 +19,7 @@ use Mage\Tests\MageApplicationMockup;
 use Mage\Tests\Runtime\RuntimeMockup;
 use Mage\MageApplication;
 use Symfony\Component\Console\Tester\CommandTester;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -206,5 +207,82 @@ class DeployCommandFixesTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('does not have a valid Magallanes configuration');
         $application->configure();
+    }
+
+    public function testBranchOptionWinsOverConfiguredTag(): void
+    {
+        [$tester, $runtime] = $this->mage(
+            'git-branch-and-tag.yml',
+            'deploy',
+            ['environment' => 'test', '--branch' => 'hotfix']
+        );
+
+        $this->assertContains('git checkout hotfix', $runtime->getRanCommands());
+        $this->assertNotContains('git checkout v1.0.0', $runtime->getRanCommands());
+        $this->assertEquals(0, $tester->getStatusCode());
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function emptyReferences(): array
+    {
+        return ['tag' => ['--tag', ''], 'branch' => ['--branch', ''], 'spaces' => ['--tag', ' ']];
+    }
+
+    #[DataProvider('emptyReferences')]
+    public function testEmptyReferenceIsRefused(string $option, string $value): void
+    {
+        [$tester, $runtime] = $this->mage('testhost.yml', 'deploy', ['environment' => 'test', $option => $value]);
+
+        $this->assertSame([], $runtime->getRanCommands());
+        $this->assertStringContainsString(sprintf('The option "%s" is empty', $option), $tester->getDisplay());
+        $this->assertNotEquals(0, $tester->getStatusCode());
+    }
+
+    /**
+     * @return array<string, array{bool}>
+     */
+    public static function strategies(): array
+    {
+        return ['rsync' => [false], 'releases' => [true]];
+    }
+
+    #[DataProvider('strategies')]
+    public function testChangeBranchWithOptionsIsNotAddedTwice(bool $releases): void
+    {
+        $runtime = new RuntimeMockup();
+        $task = ['git/change-branch' => ['path' => '/usr/bin/git']];
+        $runtime->setConfiguration(['environments' => ['test' => [
+            'branch' => 'main',
+            'releases' => $releases,
+            'pre-deploy' => [$task],
+            'post-deploy' => [$task],
+        ]]]);
+        $runtime->setEnvironment('test');
+        $strategy = $runtime->guessStrategy();
+
+        $runtime->setStage(Runtime::PRE_DEPLOY);
+        $this->assertSame($releases ? [$task, 'deploy/tar/prepare'] : [$task], $strategy->getPreDeployTasks());
+        $runtime->setStage(Runtime::POST_DEPLOY);
+        $this->assertSame($releases ? ['deploy/tar/cleanup', $task] : [$task], $strategy->getPostDeployTasks());
+    }
+
+    public function testListTellsIncompleteReleases(): void
+    {
+        [$tester] = $this->mage(
+            'testhost.yml',
+            'releases:list',
+            ['environment' => 'test'],
+            function (RuntimeMockup $runtime) {
+                $runtime->forceOutput(
+                    self::SSH . ' tester@testhost "ls -1 /var/www/test/releases"',
+                    "20170101015116\n20170101015116.incomplete\n20170101015117\n"
+                );
+            }
+        );
+
+        $this->assertMatchesRegularExpression('/20170101015116 .*\[incomplete\]/', $tester->getDisplay());
+        $this->assertMatchesRegularExpression('/20170101015117 .*\[current\]/', $tester->getDisplay());
     }
 }

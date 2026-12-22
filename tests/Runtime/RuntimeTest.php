@@ -206,4 +206,34 @@ class RuntimeTest extends TestCase
         $this->assertArrayHasKey('name', $userData);
         $this->assertEquals($userData['name'], $runtime->getCurrentUser());
     }
+
+    public function testRemoteCommandIsEscapedForTheLocalShell(): void
+    {
+        $command = <<<'CMD'
+            [ ! a ] $HOME `id` 5% "a" C:\"b" end\
+            CMD;
+
+        $this->assertStringEndsWith(
+            <<<'CMD'
+            "[ ! a ] \$HOME \`id\` 5% \"a\" C:\\\"b\" end\\"
+            CMD,
+            $this->remoteCommand(new RuntimeMockup(), $command)
+        );
+        // The format of Symfony Process, which protects the argument from cmd.exe
+        $this->assertStringEndsWith(
+            <<<'CMD'
+            "[ "^!" a ] $HOME `id` 5"^%" ""a"" C:\""b"" end\\"
+            CMD,
+            $this->remoteCommand(new RuntimeWindowsMockup(), $command)
+        );
+    }
+
+    private function remoteCommand(RuntimeMockup $runtime, string $command): string
+    {
+        $runtime->setConfiguration(['environments' => ['test' => ['user' => 'tester', 'hosts' => ['web1']]]]);
+        $runtime->setEnvironment('test')->setWorkingHost('web1');
+        $runtime->runRemoteCommand($command, false);
+
+        return $runtime->getRanCommands()[0];
+    }
 }

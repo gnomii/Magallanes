@@ -34,11 +34,14 @@ final class Shell
     /**
      * Prefixes a command with sudo. Chained commands are run in a single root shell,
      * simple commands are prefixed as is so sudoers rules on specific commands keep working.
+     * "~" is the home of the SSH user in both cases: the root shell would take its own.
      */
     public static function sudo(string $cmd): string
     {
         if (preg_match('/&&|\|\||;|\|/', $cmd) === 1) {
-            return sprintf('sudo sh -c %s', escapeshellarg($cmd));
+            $home = preg_match('#(?<!\S)~(?=/|\s|$)#', $cmd) === 1 ? 'env HOME="$HOME" ' : '';
+
+            return sprintf('sudo %ssh -c %s', $home, escapeshellarg($cmd));
         }
 
         return sprintf('sudo %s', $cmd);

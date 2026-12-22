@@ -15,9 +15,11 @@ namespace Mage\Tests\Command\BuiltIn;
 
 use Mage\ExitCode;
 use Mage\MageApplication;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Process\PhpProcess;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -81,8 +83,22 @@ class RealShellDeployTest extends TestCase
      */
     private function mage(string $command, array $options = [], array $input = []): CommandTester
     {
+        $application = new MageApplication($this->configure($options));
+        $application->configure();
+        $tester = new CommandTester($application->find($command));
+        $tester->execute(array_merge(['command' => $command, 'environment' => 'test'], $input));
+
+        return $tester;
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    private function configure(array $options): string
+    {
         $file = $this->root . '/mage.yml';
-        file_put_contents($file, Yaml::dump(['magephp' => ['environments' => ['test' => array_merge([
+        $this->filesystem->mkdir($this->root . '/logs');
+        file_put_contents($file, Yaml::dump(['magephp' => ['log_dir' => $this->root . '/logs', 'environments' => ['test' => array_merge([
             'user' => 'tester',
             'host_path' => $this->host,
             'hosts' => ['web1'],
@@ -93,12 +109,7 @@ class RealShellDeployTest extends TestCase
             'symlink_atomic' => false,
         ], $options)]]], 8));
 
-        $application = new MageApplication($file);
-        $application->configure();
-        $tester = new CommandTester($application->find($command));
-        $tester->execute(array_merge(['command' => $command, 'environment' => 'test'], $input));
-
-        return $tester;
+        return $file;
     }
 
     private function release(string $id, bool $incomplete = false): void
@@ -346,5 +357,115 @@ class RealShellDeployTest extends TestCase
         $this->assertSame('releases/20260101000000', readlink($this->host . '/current'));
         $this->assertDirectoryDoesNotExist($this->host . '/.mage.lock');
         $this->assertSame(['20260101000000'], $this->releases());
+    }
+
+    public function testHostsSharingTheSamePathAreDeployed(): void
+    {
+        $options = ['hosts' => ['web1', 'web2'], 'shared' => ['dirs' => ['var/log'], 'files' => ['.env.local']]];
+
+        $first = $this->mage('deploy', $options);
+
+        $this->assertSame(0, $first->getStatusCode(), $first->getDisplay());
+        $this->assertSame('new', file_get_contents($this->host . '/current/index.php'));
+        $this->assertDirectoryExists($this->host . '/current/var/log');
+        $this->assertDirectoryDoesNotExist($this->host . '/.mage.lock');
+    }
+
+    public function testLockHeldByAnotherRunStopsTheDeployment(): void
+    {
+        $this->filesystem->dumpFile($this->host . '/.mage.lock/info', "alice 2026-12-22T10:00:00Z run-abc\n");
+
+        $tester = $this->mage('deploy');
+
+        $this->assertSame(ExitCode::DEPLOY_FAILED, $tester->getStatusCode());
+        $this->assertStringContainsString('is locked by alice 2026-12-22T10:00:00Z.', $tester->getDisplay());
+        $this->assertFileExists($this->host . '/.mage.lock/info');
+    }
+
+    public function testCauseOfALockFailureIsShown(): void
+    {
+        $this->script('mkdir', "#!/bin/sh\necho 'mkdir: permission denied' >&2\nexit 1");
+
+        $tester = $this->mage('deploy');
+
+        $this->assertStringContainsString('mkdir: permission denied', $tester->getDisplay());
+    }
+
+    public function testSharedEntriesWorkWhenReleasesIsOnAnotherDisk(): void
+    {
+        $this->filesystem->remove($this->host . '/releases');
+        $this->filesystem->mkdir($this->root . '/disk/deep/releases');
+        symlink($this->root . '/disk/deep/releases', $this->host . '/releases');
+        $this->filesystem->dumpFile($this->root . '/project/var/data/a', 'data');
+
+        $tester = $this->mage('deploy', ['shared' => ['dirs' => ['var/data'], 'files' => ['.env.local']]]);
+
+        $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        $this->assertSame('data', file_get_contents($this->host . '/current/var/data/a'));
+        $this->assertFileExists($this->host . '/current/.env.local');
+    }
+
+    public function testLockInTheHomeIsRemovedWithSudo(): void
+    {
+        // Runs the command with the home of root, like sudo
+        $this->filesystem->mkdir([$this->root . '/root', $this->root . '/user/app/releases']);
+        $this->script('sudo', "#!/bin/sh\nHOME='" . $this->root . "/root' exec \"$@\"");
+        $this->script('ssh', "#!/bin/sh\nfor cmd; do :; done\nHOME='" . $this->root . "/user' exec sh -c \"\$cmd\"");
+
+        $options = ['sudo' => true, 'host_path' => '~/app', 'releases' => false, 'lock' => true];
+        $this->script('rsync', "#!/bin/sh\nls -d '" . $this->root . "/user/app/.mage.lock'");
+        $tester = $this->mage('deploy', $options);
+
+        $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        $this->assertDirectoryDoesNotExist($this->root . '/user/app/.mage.lock');
+        $this->assertDirectoryDoesNotExist($this->root . '/root/app');
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>, int}>
+     */
+    public static function deploymentsRemovingMagallanes(): array
+    {
+        return [
+            'success' => [[], 0],
+            'task that times out' => [
+                ['on-release' => [['exec' => ['cmd' => 'sleep 5', 'timeout' => 1]]]],
+                ExitCode::DEPLOY_FAILED,
+            ],
+        ];
+    }
+
+    /**
+     * "composer install --no-dev" removes the files of Magallanes when it is a development dependency:
+     * here, the classes can no longer be loaded
+     *
+     * @param array<string, mixed> $options
+     */
+    #[DataProvider('deploymentsRemovingMagallanes')]
+    public function testMagallanesCanBeRemovedDuringTheDeployment(array $options, int $exitCode): void
+    {
+        $this->configure(array_merge(['releases' => true, 'pre-deploy' => ['App\Forget']], $options));
+        $process = new PhpProcess(sprintf(
+            '<?php namespace App;
+            require %s;
+            class Forget extends \Mage\Task\AbstractTask {
+                public function getName(): string { return "forget"; }
+                public function getDescription(): string { return "Forget"; }
+                public function execute(): bool {
+                    array_map(spl_autoload_unregister(...), spl_autoload_functions());
+                    return true;
+                }
+            }
+            $application = new \Mage\MageApplication(%s);
+            $application->configure();
+            $application->run(new \Symfony\Component\Console\Input\ArrayInput(["deploy", "environment" => "test", "--no-ansi" => true]));',
+            var_export(dirname(__DIR__, 3) . '/vendor/autoload.php', true),
+            var_export($this->root . '/mage.yml', true)
+        ));
+        $process->run();
+
+        $this->assertSame($exitCode, $process->getExitCode(), $process->getOutput());
+        $this->assertStringContainsString('Finished Magallanes', $process->getOutput());
+        $this->assertDirectoryDoesNotExist($this->host . '/.mage.lock');
     }
 }

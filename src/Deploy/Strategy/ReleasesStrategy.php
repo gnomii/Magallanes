@@ -23,6 +23,8 @@ use Mage\Runtime\Runtime;
  */
 class ReleasesStrategy implements StrategyInterface
 {
+    use TaskPositionTrait;
+
     protected Runtime $runtime;
 
     public function getName(): string
@@ -43,12 +45,12 @@ class ReleasesStrategy implements StrategyInterface
         if (
             ($this->runtime->getBranch() || $this->runtime->getTag()) &&
             !$this->runtime->inRollback() &&
-            !in_array('git/change-branch', $tasks)
+            $this->positionOf('git/change-branch', $tasks) === null
         ) {
             array_unshift($tasks, 'git/change-branch');
         }
 
-        if (!$this->runtime->inRollback() && !in_array('deploy/tar/prepare', $tasks)) {
+        if (!$this->runtime->inRollback() && $this->positionOf('deploy/tar/prepare', $tasks) === null) {
             array_push($tasks, 'deploy/tar/prepare');
         }
 
@@ -60,21 +62,21 @@ class ReleasesStrategy implements StrategyInterface
         $this->checkStage(Runtime::ON_DEPLOY);
         $tasks = $this->runtime->getTasks();
 
-        if (!$this->runtime->inRollback() && !in_array('deploy/tar/copy', $tasks)) {
+        if (!$this->runtime->inRollback() && $this->positionOf('deploy/tar/copy', $tasks) === null) {
             array_unshift($tasks, 'deploy/tar/copy');
         }
 
-        if (!$this->runtime->inRollback() && !in_array('deploy/release/prepare', $tasks)) {
+        if (!$this->runtime->inRollback() && $this->positionOf('deploy/release/prepare', $tasks) === null) {
             array_unshift($tasks, 'deploy/release/prepare');
         }
 
         if (
             !$this->runtime->inRollback() &&
             $this->runtime->getEnvOption('shared', false) &&
-            !in_array('deploy/release/shared', $tasks)
+            $this->positionOf('deploy/release/shared', $tasks) === null
         ) {
             // Right after the copy, before any task that may use the shared paths
-            $position = intval(array_search('deploy/tar/copy', $tasks, true)) + 1;
+            $position = intval($this->positionOf('deploy/tar/copy', $tasks)) + 1;
             array_splice($tasks, $position, 0, ['deploy/release/shared']);
         }
 
@@ -86,7 +88,7 @@ class ReleasesStrategy implements StrategyInterface
         $this->checkStage(Runtime::ON_RELEASE);
         $tasks = $this->runtime->getTasks();
 
-        if (!in_array('deploy/release', $tasks)) {
+        if ($this->positionOf('deploy/release', $tasks) === null) {
             array_unshift($tasks, 'deploy/release');
         }
 
@@ -98,7 +100,7 @@ class ReleasesStrategy implements StrategyInterface
         $this->checkStage(Runtime::POST_RELEASE);
         $tasks = $this->runtime->getTasks();
 
-        if (!in_array('deploy/release/cleanup', $tasks)) {
+        if ($this->positionOf('deploy/release/cleanup', $tasks) === null) {
             array_unshift($tasks, 'deploy/release/cleanup');
         }
 
@@ -113,12 +115,12 @@ class ReleasesStrategy implements StrategyInterface
         if (
             ($this->runtime->getBranch() || $this->runtime->getTag()) &&
             !$this->runtime->inRollback() &&
-            !in_array('git/change-branch', $tasks)
+            $this->positionOf('git/change-branch', $tasks) === null
         ) {
             array_unshift($tasks, 'git/change-branch');
         }
 
-        if (!$this->runtime->inRollback() && !in_array('deploy/tar/cleanup', $tasks)) {
+        if (!$this->runtime->inRollback() && $this->positionOf('deploy/tar/cleanup', $tasks) === null) {
             array_unshift($tasks, 'deploy/tar/cleanup');
         }
 

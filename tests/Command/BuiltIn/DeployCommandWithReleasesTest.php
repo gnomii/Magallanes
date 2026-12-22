@@ -37,7 +37,7 @@ class DeployCommandWithReleasesTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo \'deployer 2026-12-22T10:00:00Z run-test\' > /var/www/test/.mage.lock/info"',
             1 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
             2 => 'git checkout test',
             3 => 'git pull',
@@ -90,7 +90,7 @@ class DeployCommandWithReleasesTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo \'deployer 2026-12-22T10:00:00Z run-test\' > /var/www/test/.mage.lock/info"',
             1 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
             2 => 'git checkout v1.0.0',
             3 => 'composer install --optimize-autoloader',
@@ -142,7 +142,7 @@ class DeployCommandWithReleasesTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo \'deployer 2026-12-22T10:00:00Z run-test\' > /var/www/test/.mage.lock/info"',
             1 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
             2 => 'git checkout test',
             3 => 'git pull',
@@ -195,7 +195,7 @@ class DeployCommandWithReleasesTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            0 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo \'deployer 2026-12-22T10:00:00Z run-test\' > /var/www/test/.mage.lock/info"',
             1 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
             2 => 'git checkout test',
             3 => 'git pull',
@@ -248,7 +248,7 @@ class DeployCommandWithReleasesTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo \'deployer 2026-12-22T10:00:00Z run-test\' > /var/www/test/.mage.lock/info"',
             1 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
             2 => 'git checkout test',
             3 => 'git pull',
@@ -301,7 +301,7 @@ class DeployCommandWithReleasesTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo \'deployer 2026-12-22T10:00:00Z run-test\' > /var/www/test/.mage.lock/info"',
             1 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
             2 => 'git checkout test',
             3 => 'git pull',
@@ -315,7 +315,7 @@ class DeployCommandWithReleasesTest extends TestCase
             11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:warmup --env=dev"',
             12 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console assets:install web --env=dev --symlink --relative"',
             13 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:pool:prune --env=dev"',
-            14 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "[ ! -L /var/www/test/current ] || readlink /var/www/test/current"',
+            14 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "[ "^!" -L /var/www/test/current ] || readlink /var/www/test/current"',
             15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && ln -sfn releases/1234567890 current.tmp && mv -fT current.tmp current && rm -f releases/1234567890.incomplete"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110"',
@@ -354,7 +354,7 @@ class DeployCommandWithReleasesTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo \'deployer 2026-12-22T10:00:00Z run-test\' > /var/www/test/.mage.lock/info"',
             1 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
             2 => 'git checkout test',
             3 => 'git pull',
@@ -407,7 +407,7 @@ class DeployCommandWithReleasesTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo \'deployer 2026-12-22T10:00:00Z run-test\' > /var/www/test/.mage.lock/info"',
             1 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
             2 => 'git checkout test',
             3 => 'git pull',
@@ -460,7 +460,7 @@ class DeployCommandWithReleasesTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo \'deployer 2026-12-22T10:00:00Z run-test\' > /var/www/test/.mage.lock/info"',
             1 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
             2 => 'git checkout test',
             3 => 'git pull',
@@ -590,7 +590,7 @@ class DeployCommandWithReleasesTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo \'deployer 2026-12-22T10:00:00Z run-test\' > /var/www/test/.mage.lock/info"',
             1 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
             2 => 'git checkout test',
             3 => 'git pull',
@@ -637,7 +637,7 @@ class DeployCommandWithReleasesTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo \'deployer 2026-12-22T10:00:00Z run-test\' > /var/www/test/.mage.lock/info"',
             1 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
             2 => 'git checkout test',
             3 => 'git pull',
@@ -683,7 +683,7 @@ class DeployCommandWithReleasesTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo \'deployer 2026-12-22T10:00:00Z run-test\' > /var/www/test/.mage.lock/info"',
             1 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
             2 => 'git checkout test',
             3 => 'git pull',
@@ -741,7 +741,7 @@ class DeployCommandWithReleasesTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo \'deployer 2026-12-22T10:00:00Z run-test\' > /var/www/test/.mage.lock/info"',
             1 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
             2 => 'git checkout test',
             3 => 'git pull',
@@ -795,7 +795,7 @@ class DeployCommandWithReleasesTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo \'deployer 2026-12-22T10:00:00Z run-test\' > /var/www/test/.mage.lock/info"',
             1 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
             2 => 'git checkout test',
             3 => 'git pull',

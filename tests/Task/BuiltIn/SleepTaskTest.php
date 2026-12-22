@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Mage\Tests\Task\BuiltIn;
 
+use Mage\Runtime\Runtime;
 use Mage\Task\BuiltIn\SleepTask;
 use Mage\Tests\Runtime\RuntimeMockup;
 use PHPUnit\Framework\TestCase;
@@ -48,5 +49,18 @@ class SleepTaskTest extends TestCase
         $finishedAt = microtime(true);
 
         $this->assertGreaterThanOrEqual(2, $finishedAt - $startedAt);
+    }
+
+    public function testDryRunDoesNotSleep(): void
+    {
+        $runtime = new Runtime();
+        $runtime->setDryRun(true);
+        $task = new SleepTask();
+        $task->setOptions(['seconds' => 5]);
+        $task->setRuntime($runtime);
+
+        $start = microtime(true);
+        $this->assertTrue($task->execute());
+        $this->assertLessThan(1, microtime(true) - $start);
     }
 }

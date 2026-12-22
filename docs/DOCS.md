@@ -19,7 +19,9 @@ This document covers the `mageng` branch.
 - `ext-posix` is suggested: without it the current user is read from `USERNAME`.
 
 As a PHAR, attached to each release of the fork, with its dependencies bundled
-and prefixed (`MageVendor\`) so they never conflict with the project's own:
+and prefixed (`MageVendor\`) so they never conflict with the project's own.
+Only `Symfony\Component\Process` keeps its name, since custom tasks receive its
+objects: the version of the PHAR is used, even if the project has another one.
 
 ```bash
 curl -LO https://github.com/gnomii/Magallanes/releases/latest/download/mage.phar
@@ -35,7 +37,9 @@ vendor/bin/mage version
 ```
 
 From the PHAR, custom tasks are loaded through the project's
-`vendor/autoload.php` and can use the project's own dependencies. If the project
+`vendor/autoload.php` and can use the project's own dependencies. That file is
+loaded only when a class of the project is needed; if it stops `mage` (a file
+calling `exit`), the command fails with the code `9`. If the project
 also requires `andres-montanez/magallanes`, the `Mage\` classes of the PHAR win.
 
 `mage` reads `.mage.yml` from the current directory.
@@ -46,7 +50,7 @@ also requires `andres-montanez/magallanes`, the `Mage\` classes of the PHAR win.
 
 | Command | Description |
 |---|---|
-| `mage deploy <env> [--branch=B \| --tag=T] [--dry-run]` | Deploy to every host of the environment. `--branch` and `--tag` are mutually exclusive. |
+| `mage deploy <env> [--branch=B \| --tag=T] [--dry-run]` | Deploy to every host of the environment. `--branch` and `--tag` are mutually exclusive, and win over the configuration; an empty value is refused. |
 | `mage releases:list <env>` | List the releases on each host and mark the current one. Requires `releases`. |
 | `mage releases:rollback <env> [<release-id>] [--dry-run]` | Point `current` to an existing release on every host; without an ID, to the release before the current one. Only tasks implementing `ExecuteOnRollbackInterface` run. |
 | `mage deploy:unlock <env>` | Remove the deployment lock from every host, after a deployment that was killed. |
@@ -123,7 +127,7 @@ magephp:
 | `tar_create_path` | `tar` | Local `tar` binary. |
 | `tar_extract` | `xfzop` | Flags to extract the archive on the hosts. |
 | `tar_extract_path` | `tar` | Remote `tar` binary. |
-| `sudo` | `false` | Run remote commands with `sudo`. Chained commands (`&&`, `;`, `\|`) run in a single `sudo sh -c '…'`. |
+| `sudo` | `false` | Run remote commands with `sudo`. Chained commands (`&&`, `;`, `\|`) run in a single `sudo sh -c '…'`, where `~` is still the home of `user`. |
 | `ssh.port` | `22` | SSH port (overridden by `host:port`). |
 | `ssh.flags` | `-q -o StrictHostKeyChecking=accept-new` | SSH flags, also used by `scp` and `rsync`. |
 | `ssh.scp_flags` | `ssh.flags` | Flags for `scp` when they must differ. |
@@ -179,7 +183,8 @@ is a failed command. Then, on the way out:
 
 Before anything runs, `deploy` and `releases:rollback` create
 `host_path/.mage.lock` on every host (`mkdir`, atomic), with the local user and
-the date in `.mage.lock/info`. If a host is already locked, the command stops
+the date in `.mage.lock/info`, followed by a token identifying the run: entries
+of `hosts` with the same `host_path` share one lock. If a host is already locked, the command stops
 and shows who holds the lock:
 
 ```
@@ -191,12 +196,18 @@ The lock is removed at the end, whether the command succeeds or fails. Only a
 killed process leaves it behind: `mage deploy:unlock <env>` removes it. Set
 `lock: false` to disable it.
 
+The hosts must be reachable before `pre-deploy`, and the SSH user (or `sudo`)
+must be able to run `mkdir`, `echo`, `cat` and `rm` in `host_path`. Set
+`lock: false` with an SSH key or a sudoers file limited to some commands, or if
+`pre-deploy` opens the tunnel to the hosts.
+
 ### Dry run and live output
 
 `--dry-run` (on `deploy` and `releases:rollback`) prints every command instead
 of running it, prefixed by `[dry-run]`. Every command is taken as successful
 with an empty output, so steps that depend on an output (current branch,
-release cleanup) may differ from a real run. No lock is taken. A rollback in
+release cleanup) may differ from a real run. No lock is taken. The PHP
+code of custom tasks still runs, see [Custom tasks](#custom-tasks). A rollback in
 dry run needs an explicit release ID, since finding the previous one needs the
 hosts.
 
@@ -231,7 +242,8 @@ answer, the deployment stops there, since there would be no way back.
 
 Until it goes live, a release is marked by an empty file next to it,
 `releases/<id>.incomplete`. A killed deployment leaves both behind: such a
-release is refused by `releases:rollback` and does not count for the cleanup,
+release is refused by `releases:rollback`, shown as `[incomplete]` by
+`releases:list`, and does not count for the cleanup,
 which removes it once it is older than the releases kept.
 
 Other entries of `releases/` that are not numeric are ignored by the cleanup and by `releases:list`.
@@ -256,7 +268,7 @@ archive holds at that path (or created empty), through the temporary name
 Paths must be relative to the release, without `..`, and an entry cannot sit
 inside another one (`var` and `var/log`): it would be deleted through the
 other's link. For the same reason, the deployment fails if an entry is a symbolic
-link in the release, or inside one: remove that link from the deployed files.
+link in the release (other than to its own `shared/<path>`), or inside one: remove that link from the deployed files.
 
 #### Rollback to the previous release
 
@@ -325,6 +337,9 @@ class MagicTask extends AbstractTask
 
 - Register the class in `custom_tasks`, or reference it by its class name in a stage.
 - Throw `SkipException` to mark the task as skipped, `ErrorException` to fail with a message.
+- `execute()` is also called with `--dry-run`, where only `runCommand()`, `runLocalCommand()` and
+  `runRemoteCommand()` are neutralized. A task acting by itself (HTTP call, file written in PHP, its own
+  `Process`) must check `$this->runtime->isDryRun()` first.
 - Implement `ExecuteOnRollbackInterface` to run the task during `releases:rollback`.
 
 ---

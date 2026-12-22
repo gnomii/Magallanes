@@ -90,7 +90,10 @@ class RollbackCommand extends DeployCommand
             $releaseToRollback ??= $this->findPreviousRelease();
             if (!$this->dryRun && $this->checkReleaseAvailability($releaseToRollback) === false) {
                 throw new RuntimeException(
-                    sprintf('Release "%s" is not available on all hosts', $releaseToRollback),
+                    sprintf(
+                        'Release "%s" is not available on all hosts, or never went live on one of them',
+                        $releaseToRollback
+                    ),
                     ExitCode::RELEASE_NOT_AVAILABLE
                 );
             }

@@ -23,6 +23,8 @@ use Mage\Runtime\Runtime;
  */
 class RsyncStrategy implements StrategyInterface
 {
+    use TaskPositionTrait;
+
     protected Runtime $runtime;
 
     public function getName(): string
@@ -43,7 +45,7 @@ class RsyncStrategy implements StrategyInterface
         if (
             ($this->runtime->getBranch() || $this->runtime->getTag()) &&
             !$this->runtime->inRollback() &&
-            !in_array('git/change-branch', $tasks)
+            $this->positionOf('git/change-branch', $tasks) === null
         ) {
             array_unshift($tasks, 'git/change-branch');
         }
@@ -56,7 +58,7 @@ class RsyncStrategy implements StrategyInterface
         $this->checkStage(Runtime::ON_DEPLOY);
         $tasks = $this->runtime->getTasks();
 
-        if (!$this->runtime->inRollback() && !in_array('deploy/rsync', $tasks)) {
+        if (!$this->runtime->inRollback() && $this->positionOf('deploy/rsync', $tasks) === null) {
             array_unshift($tasks, 'deploy/rsync');
         }
 
@@ -82,7 +84,7 @@ class RsyncStrategy implements StrategyInterface
             ($this->runtime->getBranch() ||
             $this->runtime->getTag()) &&
             !$this->runtime->inRollback() &&
-            !in_array('git/change-branch', $tasks)
+            $this->positionOf('git/change-branch', $tasks) === null
         ) {
             array_push($tasks, 'git/change-branch');
         }

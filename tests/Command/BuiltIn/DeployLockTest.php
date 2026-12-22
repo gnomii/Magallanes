@@ -25,7 +25,7 @@ class DeployLockTest extends TestCase
     private static function lock(string $host): string
     {
         return self::SSH . $host . ' "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock'
-            . ' && echo deployer \$(date -u +%FT%TZ) > /var/www/test/.mage.lock/info"';
+            . ' && echo \'deployer 2026-12-22T10:00:00Z run-test\' > /var/www/test/.mage.lock/info"';
     }
 
     private static function info(string $host): string
@@ -146,5 +146,42 @@ class DeployLockTest extends TestCase
 
         $this->assertSame([self::unlock('web1'), self::unlock('web2')], $commands);
         $this->assertSame(0, $tester->getStatusCode());
+    }
+
+    public function testHolderIsShownWithoutItsRunToken(): void
+    {
+        [$tester] = $this->mage('testhost.yml', 'deploy', ['environment' => 'test'], function (RuntimeMockup $runtime) {
+            $runtime->forceFail(self::lock('testhost'));
+            $runtime->forceOutput(self::info('testhost'), "alice 2026-12-22T10:00:00Z run-0123456789abcdef\n");
+        });
+
+        $this->assertStringContainsString('locked by alice 2026-12-22T10:00:00Z. If', $tester->getDisplay());
+    }
+
+    public function testLockThatCannotBeTakenExplainsHowToGoOn(): void
+    {
+        [$tester] = $this->mage('testhost.yml', 'deploy', ['environment' => 'test'], function (RuntimeMockup $runtime) {
+            $runtime->forceFail(self::lock('testhost'));
+        });
+
+        $this->assertStringContainsString('Unable to lock host "testhost"', $tester->getDisplay());
+        $this->assertStringContainsString('"lock: false"', $tester->getDisplay());
+        $this->assertStringContainsString('mage deploy:unlock test', $tester->getDisplay());
+    }
+
+    public function testLockLeftByALostAnswerIsReleased(): void
+    {
+        [$tester, $commands] = $this->mage(
+            'testhost.yml',
+            'deploy',
+            ['environment' => 'test'],
+            function (RuntimeMockup $runtime) {
+                $runtime->forceFail(self::lock('testhost'));
+                $runtime->forceOutput(self::info('testhost'), $runtime->getLockSignature() . "\n");
+            }
+        );
+
+        $this->assertSame(0, $tester->getStatusCode());
+        $this->assertSame(self::unlock('testhost'), end($commands));
     }
 }

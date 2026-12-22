@@ -28,10 +28,14 @@ use Mage\Task\Exception\ErrorException;
 use Mage\Task\Exception\SkipException;
 use Mage\Task\TaskFactory;
 use Mage\Task\BuiltIn\Deploy\ReleaseTask;
+use Symfony\Component\Console\Event\ConsoleTerminateEvent;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Finder\Finder;
+use Symfony\Component\Process\Exception\ProcessSignaledException;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Mage\Command\AbstractCommand;
 
 /**
@@ -117,12 +121,14 @@ class DeployCommand extends AbstractCommand
             }
 
             if ($input->getOption('branch') !== false) {
-                $this->runtime->setEnvOption('branch', $input->getOption('branch'));
+                $this->runtime->setEnvOption('branch', $this->getReference($input, 'branch'));
+                // The option typed wins over the configured tag
+                $this->runtime->setEnvOption('tag', false);
             }
 
             if ($input->getOption('tag') !== false) {
                 $this->runtime->setEnvOption('branch', false);
-                $this->runtime->setEnvOption('tag', $input->getOption('tag'));
+                $this->runtime->setEnvOption('tag', $this->getReference($input, 'tag'));
                 $output->writeln(sprintf('    Tag: <fg=green>%s</>', $this->runtime->getEnvString('tag')));
             }
 
@@ -132,6 +138,7 @@ class DeployCommand extends AbstractCommand
 
 
             $output->writeln('');
+            $this->preloadClasses();
             $this->acquireLock();
             $this->runDeployment($output, $strategy);
             $deployed = true;
@@ -152,6 +159,37 @@ class DeployCommand extends AbstractCommand
         $output->writeln('Finished <fg=blue>Magallanes</>');
 
         return intval($this->statusCode);
+    }
+
+    /**
+     * The branch or tag typed. An empty one, such as an unset variable of a CI, would deploy the current checkout
+     *
+     * @throws RuntimeException
+     */
+    private function getReference(InputInterface $input, string $option): string
+    {
+        $reference = trim(Value::string($input->getOption($option)));
+        if ($reference === '') {
+            throw new RuntimeException(sprintf('The option "--%s" is empty.', $option));
+        }
+
+        return $reference;
+    }
+
+    /**
+     * Loads now the classes used later on: "composer install --no-dev" in the project may remove Magallanes itself
+     */
+    private function preloadClasses(): void
+    {
+        $source = dirname(__DIR__, 2);
+        foreach ((new Finder())->files()->in($source)->name('*.php') as $file) {
+            // Loads interfaces and traits as well
+            class_exists('Mage\\' . str_replace('/', '\\', substr($file->getRelativePathname(), 0, -4)));
+        }
+
+        class_exists(ConsoleTerminateEvent::class);
+        class_exists(ProcessTimedOutException::class);
+        class_exists(ProcessSignaledException::class);
     }
 
     /**
@@ -433,6 +471,7 @@ class DeployCommand extends AbstractCommand
     protected function enableDryRun(InputInterface $input, OutputInterface $output): void
     {
         $this->dryRun = (bool) $input->getOption('dry-run');
+        $this->runtime->setDryRun($this->dryRun);
         if ($this->dryRun) {
             $this->runtime->setCommandRunner(new DryRunCommandRunner($output));
         }

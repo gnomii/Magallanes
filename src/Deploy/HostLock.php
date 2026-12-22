@@ -55,15 +55,25 @@ class HostLock
                 $hostPath = $this->runtime->getHostPath();
                 $lockDir = $hostPath . '/' . self::DIRECTORY;
                 $cmdLock = sprintf(
-                    'mkdir -p %s && mkdir %s && echo %s $(date -u +%%FT%%TZ) > %s',
+                    'mkdir -p %s && mkdir %s && echo %s > %s',
                     Shell::arg($hostPath),
                     Shell::arg($lockDir),
-                    Shell::arg($this->runtime->getLockOwner()),
+                    Shell::arg($this->runtime->getLockSignature()),
                     Shell::arg($lockDir . '/info')
                 );
 
-                if (!$this->runtime->runRemoteCommand($cmdLock, false)->isSuccessful()) {
-                    throw $this->lockedException($host, $lockDir);
+                $process = $this->runtime->runRemoteCommand($cmdLock, false);
+                if (!$process->isSuccessful()) {
+                    $holder = $this->readHolder($lockDir);
+                    if ($holder !== $this->runtime->getLockSignature()) {
+                        throw $this->lockedException($host, $holder, $process->getErrorOutput());
+                    }
+
+                    // Our own lock, taken through another entry of "hosts" with the same path: that entry
+                    // removes it. On the first host, the lock was taken but the answer was lost.
+                    if ($this->lockedHosts !== []) {
+                        continue;
+                    }
                 }
 
                 $this->lockedHosts[] = $host;
@@ -111,19 +121,36 @@ class HostLock
         return $failed;
     }
 
-    private function lockedException(string $host, string $lockDir): RuntimeException
+    /**
+     * Content of the lock found on the working host, empty when there is none or it cannot be read
+     */
+    private function readHolder(string $lockDir): string
     {
         $process = $this->runtime->runRemoteCommand(sprintf('cat %s', Shell::arg($lockDir . '/info')), false);
-        $holder = trim($process->getOutput());
-        if (!$process->isSuccessful() || $holder === '') {
-            return new RuntimeException(sprintf('Unable to lock host "%s".', $host), ExitCode::HOST_LOCKED);
+
+        return $process->isSuccessful() ? trim($process->getOutput()) : '';
+    }
+
+    private function lockedException(string $host, string $holder, string $cause): RuntimeException
+    {
+        $environment = $this->runtime->getEnvironment();
+        if ($holder === '') {
+            $cause = trim($cause);
+            return new RuntimeException(sprintf(
+                'Unable to lock host "%s"%s. The user must be able to run "mkdir" in "host_path" over SSH.'
+                    . ' If a killed deployment left its lock, remove it with "mage deploy:unlock %s".'
+                    . ' To deploy without locking the hosts, set "lock: false" in the environment.',
+                $host,
+                $cause === '' ? '' : sprintf(' (%s)', $cause),
+                $environment
+            ), ExitCode::HOST_LOCKED);
         }
 
         return new RuntimeException(sprintf(
             'Host "%s" is locked by %s. If no deployment is running, remove the lock with "mage deploy:unlock %s".',
             $host,
-            $holder,
-            $this->runtime->getEnvironment()
+            preg_replace('/ run-\w+$/D', '', $holder),
+            $environment
         ), ExitCode::HOST_LOCKED);
     }
 

@@ -87,4 +87,11 @@ class ShellTest extends TestCase
         );
         $this->assertSame(0, $tester->getStatusCode());
     }
+
+    public function testSudoKeepsTheHomeOfTheUser(): void
+    {
+        $this->assertSame("sudo env HOME=\"\$HOME\" sh -c 'cd ~/app && ls'", Shell::sudo('cd ~/app && ls'));
+        $this->assertSame('sudo rm -rf ~/app', Shell::sudo('rm -rf ~/app'));
+        $this->assertSame("sudo sh -c 'cp a~ b && ls'", Shell::sudo('cp a~ b && ls'));
+    }
 }

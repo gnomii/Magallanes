@@ -59,6 +59,11 @@ class Runtime
      */
     protected array $configuration = [];
 
+    protected bool $dryRun = false;
+
+    /** Identifies the locks taken by this run */
+    private ?string $lockSignature = null;
+
     /**
      * @var string|null Environment being deployed
      */
@@ -96,6 +101,21 @@ class Runtime
     public function isWindows(): bool
     {
         return stripos(PHP_OS, 'WIN') === 0;
+    }
+
+    /**
+     * With --dry-run commands are printed instead of being run: a task acting without them (HTTP call,
+     * file written in PHP...) must check it
+     */
+    public function isDryRun(): bool
+    {
+        return $this->dryRun;
+    }
+
+    public function setDryRun(bool $dryRun): self
+    {
+        $this->dryRun = $dryRun;
+        return $this;
     }
 
     public function hasPosix(): bool
@@ -470,19 +490,39 @@ class Runtime
             $cmdDelegate = sprintf('cd %s && %s', Shell::arg($jailPath), $cmdDelegate);
         }
 
-        // The remote command travels inside double quotes through the local shell:
-        // escape every character the local shell would interpret there
-        $cmdRemote = addcslashes($cmdDelegate, '\\"$`');
         $cmdLocal = sprintf(
-            'ssh -p %d %s %s@%s "%s"',
+            'ssh -p %d %s %s@%s %s',
             $sshConfig['port'],
             $sshConfig['flags'],
             $user,
             $host,
-            $cmdRemote
+            $this->quoteForLocalShell($cmdDelegate)
         );
 
         return $this->runLocalCommand($cmdLocal, $timeout);
+    }
+
+    /**
+     * The remote command travels inside double quotes through the local shell:
+     * escapes every character interpreted there
+     */
+    private function quoteForLocalShell(string $cmd): string
+    {
+        if (!$this->isWindows()) {
+            return '"' . addcslashes($cmd, '\\"$`') . '"';
+        }
+
+        // Format Symfony Process expects for a quoted argument on Windows: it hands the argument over through a
+        // variable, so cmd.exe interprets nothing in it. A bare "!" would be lost, inverting the tests sent to the host
+        $escaped = strval(preg_replace('/(\\\\+)$/D', '$1$1', $cmd));
+
+        return '"' . strtr($escaped, [
+            '"' => '""',
+            '^' => '"^^"',
+            '%' => '"^%"',
+            '!' => '"^!"',
+            "\n" => '!LF!',
+        ]) . '"';
     }
 
     /**
@@ -600,11 +640,17 @@ class Runtime
     }
 
     /**
-     * Name recorded in the deployment lock of the hosts
+     * Content of the deployment lock of the hosts: the user, the date, and a token identifying this run.
+     * Built here rather than on the host, whose shell may not know "$(date)"
      */
-    public function getLockOwner(): string
+    public function getLockSignature(): string
     {
-        return $this->getCurrentUser();
+        return $this->lockSignature ??= sprintf(
+            '%s %s run-%s',
+            $this->getCurrentUser(),
+            gmdate('Y-m-d\TH:i:s\Z'),
+            bin2hex(random_bytes(8))
+        );
     }
 
     /**

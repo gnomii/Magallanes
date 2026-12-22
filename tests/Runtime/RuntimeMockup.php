@@ -83,9 +83,9 @@ class RuntimeMockup extends Runtime
         return $this;
     }
 
-    public function getLockOwner(): string
+    public function getLockSignature(): string
     {
-        return 'deployer';
+        return 'deployer 2026-12-22T10:00:00Z run-test';
     }
 
     public function forceFail($cmd): void

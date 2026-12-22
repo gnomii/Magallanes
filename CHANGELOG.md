@@ -7,32 +7,36 @@ CHANGELOG for 5.X
   * **BC break**: default SSH flags now check host keys (`-q -o StrictHostKeyChecking=accept-new`): unknown hosts are trusted on first use and saved in `~/.ssh/known_hosts`, a changed host key aborts the deployment. Set `ssh.flags` to restore the old behaviour.
   * **BC break**: `host_path` is required when an environment has hosts; deploying without it fails before running anything.
   * **BC break**: with `releases: true` (no number) old releases are no longer considered for cleanup, the `deploy/release/cleanup` task is skipped. Use a number to keep N releases.
-  * Fix: remote commands are fully escaped for the local shell (`$`, backticks, `\` were interpreted locally before being sent over SSH).
+  * Fix: remote commands are fully escaped for the local shell (`$`, backticks, `\` were interpreted locally before being sent over SSH). On Windows, they are quoted the way Symfony Process expects, so that `cmd.exe` interprets nothing in them.
   * Fix: `releases:rollback` and `releases:list` no longer exit with code 0 on failure.
   * Fix: a failed deployment now removes the local tarball and checks out the original branch again.
   * Fix: release cleanup and `releases:list` ignore entries of the `releases` folder that are not releases.
-  * Fix: `git/change-branch` restores a detached HEAD, and a configured `tag` wins over a configured `branch`.
+  * Fix: `git/change-branch` restores a detached HEAD, and a configured `tag` wins over a configured `branch`. The `--branch` option wins over a configured `tag`.
+  * Fix: an empty `--branch` or `--tag` (unset variable of a CI) is refused instead of deploying the current checkout.
+  * Fix: a built-in task written with options (`git/change-branch: { path: ... }`) is no longer added a second time by the strategies.
+  * Fix: a deployment no longer crashes after the switch when `composer install --no-dev` removes Magallanes itself.
   * **BC break**: `.mage.yml` is validated on startup: unknown options, wrong types and invalid hosts stop `mage` with the list of problems.
   * **BC break**: `fs/*` paths are quoted only when needed, with single quotes: `$VAR` is no longer expanded in them.
-  * `sudo: true` runs chained commands (`&&`, `;`, `|`) in a single `sudo sh -c`; it previously applied to the first command only (and broke the release symlink).
+  * `sudo: true` runs chained commands (`&&`, `;`, `|`) in a single `sudo sh -c`; it previously applied to the first command only (and broke the release symlink). `~` stays the home of the SSH user in them.
   * Paths, release IDs, excludes and the `scp`/`rsync` targets are quoted for the shell: `host_path` and `from` may contain spaces (`host_path` with spaces does not work with openrsync, the `rsync` of macOS).
   * **BC break**: `host_path` cannot contain `$` nor backticks, the configuration is refused: it is quoted for the shell, so variables are no longer expanded in it.
   * `releases:list` reads the configured `symlink` instead of always `current`.
   * Tasks are fresh instances on each use: options no longer carry over between two uses of the same task.
   * Commands run through a `CommandRunnerInterface`, settable on the `Runtime`.
-  * New: `deploy` and `releases:rollback` lock the hosts (`host_path/.mage.lock`); a locked host stops the command before anything runs. `deploy/rsync` excludes the lock, so `--delete` keeps it. New `deploy:unlock <env>` command, new `lock` option (default `true`).
+  * New: `deploy` and `releases:rollback` lock the hosts (`host_path/.mage.lock`); a locked host stops the command before anything runs. `deploy/rsync` excludes the lock, so `--delete` keeps it. New `deploy:unlock <env>` command, new `lock` option (default `true`). Entries of `hosts` with the same `host_path` share one lock.
+  * **BC break**: because of that lock, the hosts must be reachable before `pre-deploy` and the SSH user must be able to run `mkdir`, `echo`, `cat` and `rm` in `host_path`. For an SSH key or a sudoers file limited to some commands, or a tunnel opened in `pre-deploy`, set `lock: false`.
   * New: the release symlink is switched atomically (`ln -sfn` aside, then `mv -fT`). New `symlink_atomic` option (default `true`, set `false` for hosts without GNU `mv -T`).
   * New: when the symlink switch fails, the hosts already switched are pointed back to their previous release; a deployment failing before its release is live removes the incomplete release from the hosts, unless `current` still points to it. A host whose current release cannot be read stops the deployment before the switch.
   * **BC break**: long running steps have finite default timeouts (`rsync` 3600 s, symlink switch 60 s, archive extraction 600 s), configurable with the new `timeouts` option (`0` for none).
   * Fix: no PHP deprecation when the `Runtime` has no environment set.
   * New: `shared` option (`dirs`, `files`) with the releases strategy, linked from `host_path/shared/` by the new `deploy/release/shared` task; on first use an entry is initialized from the archive, through a temporary name so that an interrupted copy is never taken for the shared data. An entry that is a symbolic link in the release, or inside one, is refused.
   * New: `releases:rollback <env>` without a release ID goes back to the release before the current one, if all hosts agree on it and `current` points to a release.
-  * New: a release that never went live is marked on the hosts with `releases/<id>.incomplete`; `releases:rollback` refuses it and the cleanup does not count it.
+  * New: a release that never went live is marked on the hosts with `releases/<id>.incomplete`; `releases:rollback` refuses it, `releases:list` shows it as `[incomplete]` and the cleanup does not count it.
   * Change: a command stopped by its timeout or by a signal is a failed command, logged as such, instead of an exception that skipped the recovery and left the hosts locked.
   * Fix: `releases:rollback` compares release IDs strictly and ignores spaces around the given ID.
-  * New: `--dry-run` on `deploy` and `releases:rollback` prints the commands without running them.
+  * New: `--dry-run` on `deploy` and `releases:rollback` prints the commands without running them. The PHP code of custom tasks still runs: they can check `$this->runtime->isDryRun()`.
   * New: with `-v`, every command is printed before it runs, followed by its output as it arrives.
-  * New: `mage.phar`, built with Box and attached to each GitHub release; its dependencies are prefixed so they cannot conflict with the project's. Custom tasks are loaded through the project's `vendor/autoload.php`.
+  * New: `mage.phar`, built with Box and attached to each GitHub release; its dependencies are prefixed so they cannot conflict with the project's, except Symfony Process, which custom tasks may name in their types. Custom tasks are loaded through the project's `vendor/autoload.php`, only when a class of the project is needed; a project that stops `mage` while loading is an error (exit code `9`).
   * New: exit codes are constants of `Mage\ExitCode`. "Current release unreadable" is `85` for every command.
   * Change: a missing, unparsable or invalid `.mage.yml` exits with `9` (was `1`).
   * Change: `declare(strict_types=1)` in every file, PHPStan at level `max`.

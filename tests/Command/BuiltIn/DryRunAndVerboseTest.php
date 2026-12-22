@@ -106,4 +106,15 @@ class DryRunAndVerboseTest extends TestCase
         $this->assertStringNotContainsString('$ composer install', $tester->getDisplay());
         $this->assertStringContainsString('Running [Composer] Install ... OK', $tester->getDisplay());
     }
+
+    public function testTasksCanTellADryRun(): void
+    {
+        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost.yml');
+        $this->assertFalse($application->getRuntime()->isDryRun());
+
+        $tester = new CommandTester($application->find('deploy'));
+        $tester->execute(['command' => 'deploy', 'environment' => 'test', '--dry-run' => true]);
+
+        $this->assertTrue($application->getRuntime()->isDryRun());
+    }
 }
