@@ -11,6 +11,7 @@ if (file_exists(__DIR__ . '/../../../autoload.php')) {
     $loader = require __DIR__ . '/../vendor/autoload.php';
 }
 
+use Mage\ConfigurationFile;
 use Mage\ExitCode;
 use Mage\MageApplication;
 use Mage\ProjectAutoloader;
@@ -22,8 +23,13 @@ if (Phar::running() !== '' && is_file(getcwd() . '/vendor/autoload.php')) {
 }
 
 try {
-    $file = sprintf('%s/.mage.yml', getcwd());
-    $mage = new MageApplication($file);
+    $file = ConfigurationFile::locate(strval(getcwd()));
+    if ($file->warning !== null) {
+        // Not on the standard output, which may be read by another program
+        fwrite(STDERR, 'Warning: ' . $file->warning . PHP_EOL);
+    }
+
+    $mage = new MageApplication($file->path);
     $mage->run();
 } catch (Exception $exception) {
     printf('Error: %s' . PHP_EOL, $exception->getMessage());

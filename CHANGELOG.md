@@ -15,7 +15,7 @@ CHANGELOG for 5.X
   * Fix: an empty `--branch` or `--tag` (unset variable of a CI) is refused instead of deploying the current checkout.
   * Fix: a built-in task written with options (`git/change-branch: { path: ... }`) is no longer added a second time by the strategies.
   * Fix: a deployment no longer crashes after the switch when `composer install --no-dev` removes Magallanes itself.
-  * **BC break**: `.mage.yml` is validated on startup: unknown options, wrong types and invalid hosts stop `mage` with the list of problems.
+  * **BC break**: `.mage.yaml` is validated on startup: unknown options, wrong types and invalid hosts stop `mage` with the list of problems.
   * **BC break**: `fs/*` paths are quoted only when needed, with single quotes: `$VAR` is no longer expanded in them.
   * `sudo: true` runs chained commands (`&&`, `;`, `|`) in a single `sudo sh -c`; it previously applied to the first command only (and broke the release symlink). `~` stays the home of the SSH user in them.
   * Paths, release IDs, excludes and the `scp`/`rsync` targets are quoted for the shell: `host_path` and `from` may contain spaces (`host_path` with spaces does not work with openrsync, the `rsync` of macOS).
@@ -38,12 +38,13 @@ CHANGELOG for 5.X
   * New: with `-v`, every command is printed before it runs, followed by its output as it arrives.
   * New: `mage.phar`, built with Box and attached to each GitHub release; its dependencies are prefixed so they cannot conflict with the project's, except Symfony Process, which custom tasks may name in their types. Custom tasks are loaded through the project's `vendor/autoload.php`, only when a class of the project is needed; a project that stops `mage` while loading is an error (exit code `9`).
   * New: exit codes are constants of `Mage\ExitCode`. "Current release unreadable" is `85` for every command.
-  * Change: a missing, unparsable or invalid `.mage.yml` exits with `9` (was `1`).
+  * Change: a missing, unparsable or invalid `.mage.yaml` exits with `9` (was `1`).
   * Change: `declare(strict_types=1)` in every file, PHPStan at level `max`.
   * Change: commands are declared with `#[AsCommand]` and registered from an explicit list instead of being discovered on disk.
   * Change: task options are typed `array<string, mixed>`; options of the built-in tasks are read as strings.
   * Change: CI uses `shivammathur/setup-php`, tests PHP 8.4 / 8.5 and the lowest dependencies, runs `composer audit`, and builds the PHAR.
-  * Fix: an empty `.mage.yml` is reported as an invalid configuration instead of a PHP TypeError.
+  * Fix: an empty `.mage.yaml` is reported as an invalid configuration instead of a PHP TypeError.
+  * **Deprecated**: the configuration file is now `.mage.yaml`. `.mage.yml` is still read, with a warning, when there is no `.mage.yaml`; if both exist, `.mage.yml` is ignored.
 
 * 5.0.0 (2022-04-15)
   * v5 series release.

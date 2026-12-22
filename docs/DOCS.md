@@ -42,7 +42,10 @@ loaded only when a class of the project is needed; if it stops `mage` (a file
 calling `exit`), the command fails with the code `9`. If the project
 also requires `andres-montanez/magallanes`, the `Mage\` classes of the PHAR win.
 
-`mage` reads `.mage.yml` from the current directory.
+`mage` reads `.mage.yaml` from the current directory. The former name, `.mage.yml`, is
+deprecated: it is still read, with a warning on the error output, when there is
+no `.mage.yaml`. After renaming it, check that your `.gitignore` and `exclude`
+lists do not name the old file.
 
 ---
 
@@ -62,7 +65,7 @@ also requires `andres-montanez/magallanes`, the `Mage\` classes of the PHAR win.
 
 ## Configuration
 
-Everything lives under the `magephp` key of `.mage.yml`.
+Everything lives under the `magephp` key of `.mage.yaml`.
 
 ```yaml
 magephp:
@@ -136,7 +139,7 @@ magephp:
 
 ### Validation
 
-`.mage.yml` is checked when `mage` starts, before anything runs. Every problem
+`.mage.yaml` is checked when `mage` starts, before anything runs. Every problem
 is reported at once:
 
 - unknown options (typos such as `relases`), at any level;
@@ -328,7 +331,7 @@ class MagicTask extends AbstractTask
 
     public function execute(): bool
     {
-        // $this->options holds the task options from .mage.yml
+        // $this->options holds the task options from .mage.yaml
         // runCommand() runs locally or on the current host depending on the stage
         return $this->runtime->runCommand('echo magic')->isSuccessful();
     }
@@ -355,7 +358,7 @@ their error.
 |---|---|---|
 | `0` | `SUCCESS` | Success |
 | `7` | `DEPLOY_FAILED` | `deploy` failed, whatever the cause |
-| `9` | `STARTUP_FAILED` | `.mage.yml` missing, unreadable, unparsable or invalid, or `log_dir` missing |
+| `9` | `STARTUP_FAILED` | `.mage.yaml` missing, unreadable, unparsable or invalid, or `log_dir` missing |
 | `70` | `RELEASES_DISABLED` | A `releases:*` command on an environment without `releases` |
 | `72` | `RELEASE_NOT_AVAILABLE` | The release to roll back to is not a release ID, is missing on a host, or never went live there |
 | `73` | `NO_COMMON_PREVIOUS_RELEASE` | No hosts, or the hosts disagree on the previous release |

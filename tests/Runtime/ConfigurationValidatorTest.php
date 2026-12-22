@@ -137,7 +137,7 @@ class ConfigurationValidatorTest extends TestCase
 
     public function testExampleConfigurationIsValid(): void
     {
-        $config = Yaml::parseFile(__DIR__ . '/../../docs/example-config.yml');
+        $config = Yaml::parseFile(__DIR__ . '/../../docs/example-config.yaml');
 
         $this->assertSame([], (new ConfigurationValidator())->validate($config['magephp']));
     }
