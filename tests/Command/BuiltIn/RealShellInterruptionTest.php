@@ -71,8 +71,9 @@ class RealShellInterruptionTest extends RealShellTestCase
 
     private function waitFor(PhpProcess $process, callable $condition): void
     {
-        for ($end = microtime(true) + 10; !$condition(); usleep(20000)) {
-            if (!$process->isRunning() || microtime(true) > $end) {
+        for ($end = microtime(true) + 15; !$condition(); usleep(20000)) {
+            // It may be reached just before the end of the process
+            if ((!$process->isRunning() && !$condition()) || microtime(true) > $end) {
                 $this->fail('Not reached: ' . $process->getOutput() . $process->getErrorOutput());
             }
         }
@@ -99,6 +100,19 @@ class RealShellInterruptionTest extends RealShellTestCase
         return [['exec' => ['cmd' => sprintf("touch '%s/started' && %s", $this->root, $cmd), 'timeout' => 25]]];
     }
 
+    /**
+     * Shell code waiting for resume(): the signals are sent while the command runs, however slow the machine is
+     */
+    private function pause(): string
+    {
+        return sprintf("while [ ! -e '%s/resume' ]; do sleep 0.05; done", $this->root);
+    }
+
+    private function resume(): void
+    {
+        touch($this->root . '/resume');
+    }
+
     private function assertRecovered(PhpProcess $process, int $exitCode = ExitCode::DEPLOY_FAILED): void
     {
         $process->wait();
@@ -113,10 +127,11 @@ class RealShellInterruptionTest extends RealShellTestCase
     public function testCtrlCLetsTheCommandFinishThenCleansUp(): void
     {
         $process = $this->start(['on-deploy' => [
-            ...$this->exec(sprintf("sleep 1 && touch '%s/finished'", $this->root)),
+            ...$this->exec(sprintf("%s; touch '%s/finished'", $this->pause(), $this->root)),
             ['exec' => ['cmd' => sprintf("touch '%s/next'", $this->root)]],
         ]]);
         $this->ctrlC($process, 'waiting for the current command');
+        $this->resume();
 
         $this->assertRecovered($process);
         $this->assertFileExists($this->root . '/finished');
@@ -147,11 +162,12 @@ class RealShellInterruptionTest extends RealShellTestCase
     public function testInterruptionAfterTheSwitchGoesBack(): void
     {
         $process = $this->start(['on-release' => [
-            ...$this->exec('sleep 1'),
+            ...$this->exec($this->pause()),
             ['exec' => ['cmd' => 'true']],
         ]]);
         $this->assertNotSame('releases/' . self::OLD, readlink($this->host . '/current'));
         $this->ctrlC($process, 'waiting for the current command');
+        $this->resume();
 
         $this->assertRecovered($process);
     }
@@ -159,12 +175,13 @@ class RealShellInterruptionTest extends RealShellTestCase
     public function testCleanupIsNotInterrupted(): void
     {
         // A slow removal of the release, during which Ctrl-C is pressed again
-        $this->script('rm', "#!/bin/sh\ncase \"$*\" in *releases*) touch '" . $this->root . "/cleaning'; sleep 1;; esac\n"
+        $this->script('rm', "#!/bin/sh\ncase \"$*\" in *-rf*releases*) touch '" . $this->root . "/cleaning'; " . $this->pause() . ";; esac\n"
             . 'PATH=${PATH#*:} exec rm "$@"');
         $process = $this->start(['on-deploy' => $this->exec('false')]);
         $this->waitFor($process, fn (): bool => file_exists($this->root . '/cleaning'));
         $this->ctrlC($process, 'Already cleaning up');
         $process->signal(SIGTERM);
+        $this->resume();
 
         $this->assertRecovered($process);
     }
@@ -185,13 +202,14 @@ class RealShellInterruptionTest extends RealShellTestCase
         $this->release('20260102000000');
         $this->goLive('20260102000000');
         // The switch itself is slow
-        $this->script('ln', "#!/bin/sh\ncase \"$*\" in *" . self::OLD . "*) touch '" . $this->root . "/started'; sleep 1;; esac\n"
+        $this->script('ln', "#!/bin/sh\ncase \"$*\" in *" . self::OLD . "*) touch '" . $this->root . "/started'; " . $this->pause() . ";; esac\n"
             . 'PATH=${PATH#*:} exec ln "$@"');
         $process = $this->start(
             ['hosts' => ['web1', 'web2']],
             '["releases:rollback", "environment" => "test", "release" => "' . self::OLD . '"]'
         );
         $this->ctrlC($process, 'waiting for the current command');
+        $this->resume();
         $process->wait();
 
         $this->assertSame(ExitCode::INTERRUPTED, $process->getExitCode(), $process->getOutput());

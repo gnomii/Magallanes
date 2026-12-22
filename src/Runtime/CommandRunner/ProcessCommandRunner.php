@@ -63,8 +63,16 @@ class ProcessCommandRunner implements CommandRunnerInterface
      */
     private function startShielded(Process $process, ?callable $onOutput): void
     {
+        $signals = $this->interruption->getShieldedSignals();
+        if ($signals === []) {
+            $process->start($onOutput);
+            return;
+        }
+
+        // Blocked meanwhile: one received at that moment is handled right after, not lost
+        pcntl_sigprocmask(SIG_BLOCK, $signals);
         $handlers = [];
-        foreach ($this->interruption->getShieldedSignals() as $signal) {
+        foreach ($signals as $signal) {
             $handlers[$signal] = pcntl_signal_get_handler($signal);
             pcntl_signal($signal, SIG_IGN);
         }
@@ -75,6 +83,7 @@ class ProcessCommandRunner implements CommandRunnerInterface
             foreach ($handlers as $signal => $handler) {
                 pcntl_signal($signal, $handler);
             }
+            pcntl_sigprocmask(SIG_UNBLOCK, $signals);
         }
     }
 }
