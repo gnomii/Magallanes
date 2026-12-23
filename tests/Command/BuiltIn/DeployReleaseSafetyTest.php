@@ -35,7 +35,7 @@ class DeployReleaseSafetyTest extends TestCase
     private static function switchTo(string $host, string $target, string $symlink = 'current'): string
     {
         return self::ssh($host, sprintf(
-            'cd /var/www/test && ln -sfn %s %2$s.tmp && mv -fT %2$s.tmp %2$s%3$s',
+            'cd /var/www/test && ln -sfn %s %2$s.tmp && ( mv -fT %2$s.tmp %2$s || ( ( [ -L %2$s ] || [ ! -d %2$s ] ) && mv -fh %2$s.tmp %2$s ) )%3$s',
             $target,
             $symlink,
             $target === 'releases/' . self::RELEASE ? ' && rm -f ' . $target . '.incomplete' : ''

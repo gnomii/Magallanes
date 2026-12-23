@@ -61,6 +61,8 @@ class ReleaseTask extends AbstractTask implements ExecuteOnRollbackInterface
     /**
      * Command pointing the release symlink to $target, relative to the host path.
      * By default the link is created aside then renamed over the symlink, so it never disappears.
+     * The option of "mv" that replaces a link to a folder, instead of moving into it, is -T on Linux and -h on BSD;
+     * with the latter, a real folder has to be refused first. Parentheses suit both sh and csh.
      */
     public static function buildSwitchCommand(Runtime $runtime, string $target): string
     {
@@ -76,7 +78,8 @@ class ReleaseTask extends AbstractTask implements ExecuteOnRollbackInterface
         }
 
         return sprintf(
-            'cd %1$s && ln -sfn %2$s %3$s && mv -fT %3$s %4$s',
+            'cd %1$s && ln -sfn %2$s %3$s'
+                . ' && ( mv -fT %3$s %4$s || ( ( [ -L %4$s ] || [ ! -d %4$s ] ) && mv -fh %3$s %4$s ) )',
             Shell::arg($runtime->getHostPath()),
             Shell::arg($target),
             Shell::arg($symlink . '.tmp'),

@@ -50,8 +50,8 @@ final class ReleaseInfo
 
         $reference = trim($lines[1] ?? '');
         if ($reference === 'HEAD') {
-            // Detached, as after the checkout of a tag
-            $reference = strval($runtime->getTag() ?: '');
+            // Detached, as after the checkout of a tag: by "deploy", or by a task of the project
+            $reference = strval($runtime->getTag() ?: self::getTagOfCommit($runtime, $git));
         }
 
         return new self(
@@ -59,6 +59,16 @@ final class ReleaseInfo
             self::clean($reference),
             self::clean($runtime->getCurrentUser())
         );
+    }
+
+    /**
+     * The latest tag of the commit checked out, empty when it has none
+     */
+    private static function getTagOfCommit(Runtime $runtime, string $git): string
+    {
+        $process = $runtime->runLocalCommand($git . ' tag --points-at HEAD --sort=-creatordate');
+
+        return $process->isSuccessful() ? explode("\n", trim($process->getOutput()))[0] : '';
     }
 
     /**

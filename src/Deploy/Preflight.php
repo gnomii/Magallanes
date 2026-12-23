@@ -183,7 +183,7 @@ final class Preflight
      */
     private function checkContent(): array
     {
-        $process = $this->runtime->runRemoteCommand($this->buildScript(), false, self::TIMEOUT);
+        $process = $this->runtime->runRemoteCommand(Shell::script($this->buildScript()), false, self::TIMEOUT);
         $lines = explode("\n", trim($process->getOutput()));
         if (!$process->isSuccessful() || array_pop($lines) !== 'done') {
             $reason = $this->firstLine($process->getErrorOutput());
@@ -199,7 +199,7 @@ final class Preflight
                 'folder' => sprintf('"%s" is not a folder', $detail),
                 'write' => sprintf('"%s" is not writable', $detail),
                 'link' => sprintf('"%s" is not a symbolic link, the release could not go live', $detail),
-                'mv' => '"mv -T" is not supported, set "symlink_atomic: false"',
+                'mv' => '"mv" supports neither -T nor -h, set "symlink_atomic: false"',
                 'lock' => sprintf(
                     'locked by %s, a deployment is running or was killed',
                     preg_replace('/ run-\w+$/D', '', $detail)
@@ -245,7 +245,8 @@ final class Preflight
             if ($this->runtime->getEnvOption('symlink_atomic', true) !== false) {
                 // Tried in a temporary folder, "mv" has no other way to tell
                 $script[] = 'if t=$(mktemp -d); then ln -s old "$t/a"; ln -s new "$t/b";'
-                    . ' mv -fT "$t/a" "$t/b" 2>/dev/null || echo mv; rm -rf "$t"; fi';
+                    . ' mv -fT "$t/a" "$t/b" 2>/dev/null || mv -fh "$t/a" "$t/b" 2>/dev/null || echo mv;'
+                    . ' rm -rf "$t"; fi';
             }
         }
 

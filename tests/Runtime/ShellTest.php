@@ -78,7 +78,7 @@ class ShellTest extends TestCase
             $ranCommands
         );
         $this->assertContains(
-            $ssh . "\"sudo sh -c 'cd '\\\\''/var/www/my app'\\\\'' && ln -sfn releases/1234567890 current.tmp && mv -fT current.tmp current && rm -f releases/1234567890.incomplete'\"",
+            $ssh . "\"sudo sh -c 'cd '\\\\''/var/www/my app'\\\\'' && ln -sfn releases/1234567890 current.tmp && ( mv -fT current.tmp current || ( ( [ -L current ] || [ ! -d current ] ) && mv -fh current.tmp current ) ) && rm -f releases/1234567890.incomplete'\"",
             $ranCommands
         );
         $this->assertContains(

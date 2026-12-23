@@ -41,7 +41,7 @@ final class Shell
         if (preg_match('/&&|\|\||;|\|/', $cmd) === 1) {
             $home = preg_match('#(?<!\S)~(?=/|\s|$)#', $cmd) === 1 ? 'env HOME="$HOME" ' : '';
 
-            return sprintf('sudo %ssh -c %s', $home, escapeshellarg($cmd));
+            return sprintf('sudo %ssh -c %s', $home, self::quote($cmd));
         }
 
         return sprintf('sudo %s', $cmd);
@@ -53,5 +53,22 @@ final class Shell
     public static function program(string $command): string
     {
         return explode(' ', strval(preg_replace('/^(\w+=\S*\s+)+/', '', trim($command))))[0];
+    }
+
+    /**
+     * Runs a script using the syntax of sh ("if", "for", "$(...)"), whatever the login shell of the host is:
+     * it may be csh on FreeBSD
+     */
+    public static function script(string $script): string
+    {
+        return 'sh -c ' . self::quote($script);
+    }
+
+    /**
+     * Quotes for the shell of the host: escapeshellarg() follows the local system, on Windows it drops "!" and "%"
+     */
+    private static function quote(string $text): string
+    {
+        return "'" . str_replace("'", "'\\''", $text) . "'";
     }
 }

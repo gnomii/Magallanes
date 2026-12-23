@@ -56,6 +56,15 @@ class ReleaseInfoTest extends TestCase
         $this->assertSame($expected, ReleaseInfo::parse($info->toLine('123'))['123']->describe());
     }
 
+    public function testTagCheckedOutByATaskOfTheProject(): void
+    {
+        $runtime = $this->runtime();
+        $runtime->forceOutput(self::GIT, "1a2b3c4\nHEAD\n");
+        $runtime->forceOutput('git -C ./ tag --points-at HEAD --sort=-creatordate', "v2.1\nv2.0\n");
+
+        $this->assertSame('v2.1@1a2b3c4 by deployer', ReleaseInfo::collect($runtime)->describe());
+    }
+
     public function testGitIsNotRequired(): void
     {
         $runtime = $this->runtime();

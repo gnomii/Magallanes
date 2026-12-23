@@ -62,7 +62,7 @@ class ConfigurationValidatorTest extends TestCase
             'log_dir' => '.logs/',
             'log_limit' => 10,
             'custom_tasks' => ['App\\Deployment\\MagicTask'],
-            'exclude' => ['.env'],
+            'exclude' => null,
             'composer' => ['path' => '/usr/local/bin/composer'],
             'symfony' => ['console' => 'bin/console'],
         ]);

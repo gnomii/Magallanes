@@ -34,11 +34,35 @@ class RealShellDeployTest extends RealShellTestCase
         $this->assertDirectoryDoesNotExist($this->host . '/.mage.lock');
     }
 
+    public function testSwitchReplacesTheLinkWithoutEnteringThePreviousRelease(): void
+    {
+        foreach ([true, false] as $atomic) {
+            $this->release('20260101000000');
+            $this->goLive('20260101000000');
+
+            $tester = $this->mage('deploy', ['symlink_atomic' => $atomic]);
+
+            $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+            $this->assertSame('new', file_get_contents($this->host . '/current/index.php'));
+            $this->assertSame(['index.php'], array_map(basename(...), glob($this->host . '/releases/2026010*/*') ?: []));
+        }
+    }
+
+    public function testFolderInPlaceOfTheLinkIsRefused(): void
+    {
+        $this->filesystem->mkdir($this->host . '/current');
+
+        $tester = $this->mage('deploy');
+
+        $this->assertSame(ExitCode::DEPLOY_FAILED, $tester->getStatusCode());
+        $this->assertSame([], glob($this->host . '/current/*'));
+    }
+
     public function testReleaseStillLiveIsNotRemovedWhenGoingBackFails(): void
     {
         $this->release('20260101000000');
         $this->goLive('20260101000000');
-        file_put_contents($this->root . '/fail-ssh', 'ln -snf releases/20260101000000');
+        file_put_contents($this->root . '/fail-ssh', 'ln -sfn releases/20260101000000');
 
         $tester = $this->mage('deploy', ['on-release' => [['exec' => ['cmd' => 'false']]]]);
 

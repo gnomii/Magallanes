@@ -115,13 +115,6 @@ class RealShellCheckTest extends RealShellTestCase
         $this->assertProblems(['symlink_atomic' => false], []);
     }
 
-    public function testAtomicSwitchIsTriedOnTheHost(): void
-    {
-        $isGnu = str_contains(strval(shell_exec('mv --version 2>/dev/null')), 'GNU');
-
-        $this->assertProblems(['symlink_atomic' => true], $isGnu ? [] : ['set "symlink_atomic: false"']);
-    }
-
     public function testWithSudoAndSpacesInThePath(): void
     {
         $this->script('sudo', "#!/bin/sh\necho x >> '" . $this->root . "/sudo'\nexec \"\$@\"");

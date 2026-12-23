@@ -102,8 +102,6 @@ abstract class RealShellTestCase extends TestCase
             'from' => $this->root . '/project',
             'copyDirectory' => true,
             'releases' => 4,
-            // "mv -T" is GNU only, these tests also run on macOS
-            'symlink_atomic' => false,
         ], $options)]]], 8));
 
         return $file;

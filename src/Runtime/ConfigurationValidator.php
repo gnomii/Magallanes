@@ -190,7 +190,7 @@ class ConfigurationValidator
                 $this->check($this->isList($value, false), $path, 'must be a list of strings');
                 break;
             case 'exclude':
-                $this->check($this->isList($value, true), $path, 'must be a list of strings');
+                $this->check($value === null || $this->isList($value, true), $path, 'must be a list of strings');
                 break;
             case 'hosts':
                 $this->validateHosts($value, $path);

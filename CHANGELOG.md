@@ -25,7 +25,7 @@ CHANGELOG for 5.X
   * Commands run through a `CommandRunnerInterface`, settable on the `Runtime`.
   * New: `deploy` and `releases:rollback` lock the hosts (`host_path/.mage.lock`); a locked host stops the command before anything runs. `deploy/rsync` excludes the lock, so `--delete` keeps it. New `deploy:unlock <env>` command, new `lock` option (default `true`). Entries of `hosts` with the same `host_path` share one lock.
   * **BC break**: because of that lock, the hosts must be reachable before `pre-deploy` and the SSH user must be able to run `mkdir`, `echo`, `cat` and `rm` in `host_path`. For an SSH key or a sudoers file limited to some commands, or a tunnel opened in `pre-deploy`, set `lock: false`.
-  * New: the release symlink is switched atomically (`ln -sfn` aside, then `mv -fT`). New `symlink_atomic` option (default `true`, set `false` for hosts without GNU `mv -T`).
+  * New: the release symlink is switched atomically (`ln -sfn` aside, then `mv -T` on Linux or `mv -h` on FreeBSD). New `symlink_atomic` option (default `true`, set `false` for hosts whose `mv` has neither).
   * New: when the symlink switch fails, the hosts already switched are pointed back to their previous release; a deployment failing before its release is live removes the incomplete release from the hosts, unless `current` still points to it. A host whose current release cannot be read stops the deployment before the switch.
   * **BC break**: long running steps have finite default timeouts (`rsync` 3600 s, symlink switch 60 s, archive extraction 600 s), configurable with the new `timeouts` option (`0` for none).
   * Fix: no PHP deprecation when the `Runtime` has no environment set.

@@ -54,7 +54,7 @@ class SharedTask extends AbstractTask
         }
 
         foreach ($entries as [$path, $isDirectory]) {
-            $process = $this->runtime->runRemoteCommand($this->buildSymlinkCheck($path), false);
+            $process = $this->runtime->runRemoteCommand(Shell::script($this->buildSymlinkCheck($path)), false);
             if (!$process->isSuccessful()) {
                 return false;
             }
@@ -64,7 +64,7 @@ class SharedTask extends AbstractTask
 
             // The first use may move the data to another disk
             $process = $this->runtime->runRemoteCommand(
-                $this->buildLinkCommand($path, $isDirectory),
+                Shell::script($this->buildLinkCommand($path, $isDirectory)),
                 false,
                 $this->runtime->getTimeout('extract')
             );

@@ -73,7 +73,7 @@ problem found and exits with `123` if there is any. It changes nothing in
   (`ssh`, `scp` or `rsync`, `tar`, `git`...);
 - each host is reachable over SSH, and runs the commands with `sudo` if it is set;
 - `host_path`, `releases` and `shared` are writable, or can be created;
-- `current` is a symbolic link or does not exist, and `mv -T` is supported (tried
+- `current` is a symbolic link or does not exist, and `mv` supports `-T` or `-h` (tried
   in a temporary folder of the host) unless `symlink_atomic` is `false`;
 - no lock was left on the host;
 - the hosts have the programs used by the built-in tasks (`composer`, `php`,
@@ -137,7 +137,7 @@ magephp:
 | `tag` | — | Tag checked out locally before deploying. Wins over `branch`. |
 | `releases` | `false` | Enables the Releases strategy. A number keeps that many releases; `true` keeps them all. |
 | `symlink` | `current` | Name of the symlink pointing to the live release. |
-| `symlink_atomic` | `true` | Switch the symlink atomically with `mv -T` (GNU). Set `false` for hosts without it (BSD). |
+| `symlink_atomic` | `true` | Switch the symlink atomically with `mv -T` (Linux) or `mv -h` (FreeBSD, macOS). Set `false` for hosts with neither. |
 | `shared.dirs`, `shared.files` | none | Paths, relative to the release, kept across releases in `host_path/shared/` (releases only). |
 | `lock` | `true` | Lock the hosts during `deploy` and `releases:rollback`. |
 | `timeouts.rsync` | `3600` | Timeout in seconds of `deploy/rsync`, `0` for none. |
@@ -270,8 +270,9 @@ is switched to it. Tasks added automatically:
 | post-deploy | `deploy/tar/cleanup`, `git/change-branch` (if branch/tag) |
 
 The switch is atomic: the link is created as `current.tmp`, then renamed over
-`current` (`mv -fT`), so `current` never disappears. `mv -T` is GNU only: set
-`symlink_atomic: false` for BSD hosts to use `ln -snf` instead.
+`current` (`mv -T` on Linux, `mv -h` on FreeBSD), so `current` never disappears.
+On hosts whose `mv` has neither option, set `symlink_atomic: false` to use
+`ln -snf` instead.
 
 Before the switch, the current release of every host is read; if a host cannot
 answer, the deployment stops there, since there would be no way back.
