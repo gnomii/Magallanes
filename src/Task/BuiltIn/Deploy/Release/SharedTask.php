@@ -53,27 +53,37 @@ class SharedTask extends AbstractTask
             throw new SkipException();
         }
 
-        foreach ($entries as [$path, $isDirectory]) {
-            $process = $this->runtime->runRemoteCommand(Shell::script($this->buildSymlinkCheck($path)), false);
-            if (!$process->isSuccessful()) {
-                return false;
-            }
-            if (trim($process->getOutput()) !== '') {
-                throw new ErrorException(sprintf('"%s" is a symbolic link, or inside one, in the release', $path));
-            }
-
-            // The first use may move the data to another disk
-            $process = $this->runtime->runRemoteCommand(
-                Shell::script($this->buildLinkCommand($path, $isDirectory)),
-                false,
-                $this->runtime->getTimeout('extract')
-            );
-            if (!$process->isSuccessful()) {
-                return false;
-            }
+        // All checked before the first one is linked, in one command each: a connection per entry would be slow
+        $checks = [];
+        $links = [];
+        foreach ($entries as $index => [$path, $isDirectory]) {
+            $checks[] = $this->buildSymlinkCheck($path, $index);
+            $links[] = $this->buildLinkCommand($path, $isDirectory);
         }
 
-        return true;
+        $process = $this->runtime->runRemoteCommand(Shell::script(implode('; ', $checks)), false);
+        if (!$process->isSuccessful()) {
+            return false;
+        }
+        if (preg_match('/^symlink (\d+)\s*$/m', $process->getOutput(), $match) === 1) {
+            throw new ErrorException(sprintf(
+                '"%s" is a symbolic link, or inside one, in the release',
+                $entries[intval($match[1])][0] ?? ''
+            ));
+        }
+
+        // The first use may move the data to another disk: each entry has the time of an extraction
+        $process = $this->runtime->runRemoteCommand(
+            Shell::script(sprintf(
+                'cd %s && %s',
+                Shell::arg($this->runtime->getHostPath()),
+                implode(' && ', $links)
+            )),
+            false,
+            $this->runtime->getTimeout('extract') * count($entries)
+        );
+
+        return $process->isSuccessful();
     }
 
     /**
@@ -95,10 +105,10 @@ class SharedTask extends AbstractTask
     }
 
     /**
-     * Command printing something when a level of the path is a symbolic link in the release.
+     * Command printing the index of the entry when a level of the path is a symbolic link in the release.
      * The entry itself may already be linked to the shared one, by another host with the same path.
      */
-    private function buildSymlinkCheck(string $path): string
+    private function buildSymlinkCheck(string $path, int $index): string
     {
         $level = $this->runtime->getHostPath() . '/releases/' . $this->runtime->getReleaseId();
         $entry = Shell::arg($level . '/' . $path);
@@ -111,9 +121,12 @@ class SharedTask extends AbstractTask
             $test .= sprintf(' || [ -L %s ]', Shell::arg($level));
         }
 
-        return sprintf('if %s; then echo symlink; fi', $test);
+        return sprintf('if %s; then echo symlink %d; fi', $test, $index);
     }
 
+    /**
+     * Command linking an entry, run from the host path
+     */
     private function buildLinkCommand(string $path, bool $isDirectory): string
     {
         $release = 'releases/' . $this->runtime->getReleaseId();
@@ -126,13 +139,11 @@ class SharedTask extends AbstractTask
 
         // Moved aside then renamed: an interrupted first copy never passes for the shared data
         return sprintf(
-            'cd %1$s'
-                . ' && if [ ! -e %2$s ]; then mkdir -p %3$s'
-                . ' && if [ -e %4$s ]; then rm -rf %8$s && mv %4$s %8$s && mv %8$s %2$s; else %5$s %2$s; fi; fi'
-                . ' && rm -rf %4$s && mkdir -p %6$s && ln -s %7$s %4$s'
+            'if [ ! -e %1$s ]; then mkdir -p %2$s'
+                . ' && if [ -e %3$s ]; then rm -rf %7$s && mv %3$s %7$s && mv %7$s %1$s; else %4$s %1$s; fi; fi'
+                . ' && rm -rf %3$s && mkdir -p %5$s && ln -s %6$s %3$s'
                 // "releases" may itself be a link to another disk, where "../" leads elsewhere
-                . ' && { [ %4$s -ef %2$s ] || ln -sfn "$(pwd -P)"/%2$s %4$s; }',
-            Shell::arg($this->runtime->getHostPath()),
+                . ' && { [ %3$s -ef %1$s ] || ln -sfn "$(pwd -P)"/%1$s %3$s; }',
             Shell::arg($sharedPath),
             Shell::arg('shared' . $parent),
             Shell::arg($releasePath),

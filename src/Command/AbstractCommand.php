@@ -44,6 +44,18 @@ abstract class AbstractCommand extends Command
     }
 
     /**
+     * Whatever the command does, the SSH connections it shared are closed after it
+     */
+    public function run(InputInterface $input, OutputInterface $output): int
+    {
+        try {
+            return parent::run($input, $output);
+        } finally {
+            $this->runtime->closeConnections();
+        }
+    }
+
+    /**
      * Logs a message
      */
     public function log(string $message, string $level = LogLevel::DEBUG): void

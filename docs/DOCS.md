@@ -156,6 +156,7 @@ magephp:
 | `ssh.flags` | `-q -o StrictHostKeyChecking=accept-new` | SSH flags, also used by `scp` and `rsync`. |
 | `ssh.scp_flags` | `ssh.flags` | Flags for `scp` when they must differ. |
 | `ssh.timeout` | `300` | Timeout in seconds of the `scp` copy. |
+| `ssh.multiplex` | `false` | Share one SSH connection per host between the commands, see [Shared connections](#shared-connections). |
 | `pre-deploy`, `on-deploy`, `on-release`, `post-release`, `post-deploy` | `[]` | Tasks of each stage. |
 
 ### Validation
@@ -178,6 +179,28 @@ environment.
 Host keys are checked: a host is trusted the first time and saved in
 `~/.ssh/known_hosts`, a changed key aborts the deployment. To skip the check
 (not recommended), set `ssh.flags: '-q -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no'`.
+
+### Shared connections
+
+By default, each remote command opens its own SSH connection. With
+`multiplex: true`, the first command to a host opens a connection, and the next
+ones (`ssh`, `scp` and `rsync`) go through it:
+
+```yaml
+            ssh:
+                multiplex: true
+```
+
+This saves the time of a connection per command; copying and extracting the
+files takes as long as before. To know that time, run `time ssh user@host true`.
+
+The connections are closed when `mage` ends. If `mage` is killed, they close by
+themselves after 60 seconds without a command. Each run has its own connections:
+two deployments at the same time do not disturb each other.
+
+The option has no effect on Windows, nor when the path of the temporary folder is
+too long for a socket or contains special characters. `ControlMaster`,
+`ControlPath` and `ControlPersist` given in `ssh.flags` are kept.
 
 ---
 

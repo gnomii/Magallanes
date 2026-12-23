@@ -55,13 +55,10 @@ class DeployCommandWithReleasesTest extends TestCase
             15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "[ ! -L /var/www/test/current ] || readlink /var/www/test/current"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && ln -sfn releases/1234567890 current.tmp && ( mv -fT current.tmp current || ( ( [ -L current ] || [ ! -d current ] ) && mv -fh current.tmp current ) ) && rm -f releases/1234567890.incomplete"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
-            18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110"',
-            19 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015111"',
-            20 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015112"',
-            21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015113"',
-            22 => 'rm /tmp/mageXYZ',
-            23 => 'git checkout master',
-            24 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
+            18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113"',
+            19 => 'rm /tmp/mageXYZ',
+            20 => 'git checkout master',
+            21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands
@@ -108,13 +105,10 @@ class DeployCommandWithReleasesTest extends TestCase
             14 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "[ ! -L /var/www/test/current ] || readlink /var/www/test/current"',
             15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && ln -sfn releases/1234567890 current.tmp && ( mv -fT current.tmp current || ( ( [ -L current ] || [ ! -d current ] ) && mv -fh current.tmp current ) ) && rm -f releases/1234567890.incomplete"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
-            17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110"',
-            18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015111"',
-            19 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015112"',
-            20 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015113"',
-            21 => 'rm /tmp/mageXYZ',
-            22 => 'git checkout master',
-            23 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
+            17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113"',
+            18 => 'rm /tmp/mageXYZ',
+            19 => 'git checkout master',
+            20 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands
@@ -162,13 +156,10 @@ class DeployCommandWithReleasesTest extends TestCase
             15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "[ ! -L /var/www/test/prod ] || readlink /var/www/test/prod"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && ln -sfn releases/1234567890 prod.tmp && ( mv -fT prod.tmp prod || ( ( [ -L prod ] || [ ! -d prod ] ) && mv -fh prod.tmp prod ) ) && rm -f releases/1234567890.incomplete"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
-            18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110"',
-            19 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015111"',
-            20 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015112"',
-            21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015113"',
-            22 => 'rm /tmp/mageXYZ',
-            23 => 'git checkout master',
-            24 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
+            18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113"',
+            19 => 'rm /tmp/mageXYZ',
+            20 => 'git checkout master',
+            21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands
@@ -216,13 +207,10 @@ class DeployCommandWithReleasesTest extends TestCase
             15 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "[ ! -L /var/www/test/current ] || readlink /var/www/test/current"',
             16 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && ln -sfn releases/1234567890 current.tmp && ( mv -fT current.tmp current || ( ( [ -L current ] || [ ! -d current ] ) && mv -fh current.tmp current ) ) && rm -f releases/1234567890.incomplete"',
             17 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
-            18 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110"',
-            19 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015111"',
-            20 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015112"',
-            21 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015113"',
-            22 => 'rm /tmp/mageXYZ',
-            23 => 'git checkout master',
-            24 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
+            18 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113"',
+            19 => 'rm /tmp/mageXYZ',
+            20 => 'git checkout master',
+            21 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands
@@ -270,13 +258,10 @@ class DeployCommandWithReleasesTest extends TestCase
             15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "[ ! -L /var/www/test/current ] || readlink /var/www/test/current"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && ln -sfn releases/1234567890 current.tmp && ( mv -fT current.tmp current || ( ( [ -L current ] || [ ! -d current ] ) && mv -fh current.tmp current ) ) && rm -f releases/1234567890.incomplete"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
-            18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110"',
-            19 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015111"',
-            20 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015112"',
-            21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015113"',
-            22 => 'rm /tmp/mageXYZ',
-            23 => 'git checkout master',
-            24 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
+            18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113"',
+            19 => 'rm /tmp/mageXYZ',
+            20 => 'git checkout master',
+            21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands
@@ -324,13 +309,10 @@ class DeployCommandWithReleasesTest extends TestCase
             15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "[ "^!" -L /var/www/test/current ] || readlink /var/www/test/current"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && ln -sfn releases/1234567890 current.tmp && ( mv -fT current.tmp current || ( ( [ -L current ] || [ "^!" -d current ] ) && mv -fh current.tmp current ) ) && rm -f releases/1234567890.incomplete"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
-            18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110"',
-            19 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015111"',
-            20 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015112"',
-            21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015113"',
-            22 => 'rm /tmp/mageXYZ',
-            23 => 'git checkout master',
-            24 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
+            18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113"',
+            19 => 'rm /tmp/mageXYZ',
+            20 => 'git checkout master',
+            21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands
@@ -378,13 +360,10 @@ class DeployCommandWithReleasesTest extends TestCase
             15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "[ ! -L /var/www/test/current ] || readlink /var/www/test/current"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && ln -sfn releases/1234567890 current.tmp && ( mv -fT current.tmp current || ( ( [ -L current ] || [ ! -d current ] ) && mv -fh current.tmp current ) ) && rm -f releases/1234567890.incomplete"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
-            18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110"',
-            19 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015111"',
-            20 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015112"',
-            21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015113"',
-            22 => 'rm /tmp/mageXYZ',
-            23 => 'git checkout master',
-            24 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
+            18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113"',
+            19 => 'rm /tmp/mageXYZ',
+            20 => 'git checkout master',
+            21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands
@@ -432,13 +411,10 @@ class DeployCommandWithReleasesTest extends TestCase
             15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "[ ! -L /var/www/test/current ] || readlink /var/www/test/current"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && ln -sfn releases/1234567890 current.tmp && ( mv -fT current.tmp current || ( ( [ -L current ] || [ ! -d current ] ) && mv -fh current.tmp current ) ) && rm -f releases/1234567890.incomplete"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
-            18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110"',
-            19 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015111"',
-            20 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015112"',
-            21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015113"',
-            22 => 'rm /tmp/mageXYZ',
-            23 => 'git checkout master',
-            24 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
+            18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113"',
+            19 => 'rm /tmp/mageXYZ',
+            20 => 'git checkout master',
+            21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands
@@ -486,13 +462,10 @@ class DeployCommandWithReleasesTest extends TestCase
             15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "[ ! -L /var/www/test/current ] || readlink /var/www/test/current"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && ln -sfn releases/1234567890 current.tmp && ( mv -fT current.tmp current || ( ( [ -L current ] || [ ! -d current ] ) && mv -fh current.tmp current ) ) && rm -f releases/1234567890.incomplete"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
-            18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110"',
-            19 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015111"',
-            20 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015112"',
-            21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015113"',
-            22 => 'rm /tmp/mageXYZ',
-            23 => 'git checkout master',
-            24 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
+            18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113"',
+            19 => 'rm /tmp/mageXYZ',
+            20 => 'git checkout master',
+            21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands
@@ -712,14 +685,11 @@ class DeployCommandWithReleasesTest extends TestCase
             15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "[ ! -L /var/www/test/current ] || readlink /var/www/test/current"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && ln -sfn releases/1234567890 current.tmp && ( mv -fT current.tmp current || ( ( [ -L current ] || [ ! -d current ] ) && mv -fh current.tmp current ) ) && rm -f releases/1234567890.incomplete"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
-            18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110"',
-            19 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015111"',
-            20 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015112"',
-            21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015113"',
-            22 => 'rm /tmp/mageXYZ',
-            23 => 'rm -f /tmp/mageXYZ',
-            24 => 'git checkout master',
-            25 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
+            18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113"',
+            19 => 'rm /tmp/mageXYZ',
+            20 => 'rm -f /tmp/mageXYZ',
+            21 => 'git checkout master',
+            22 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands
@@ -745,7 +715,7 @@ class DeployCommandWithReleasesTest extends TestCase
         $command = $application->find('deploy');
         $this->assertTrue($command instanceof DeployCommand);
 
-        $application->getRuntime()->forceFail('ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110"');
+        $application->getRuntime()->forceFail('ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113"');
 
         $tester = new CommandTester($command);
         $tester->execute(['command' => $command->getName(), 'environment' => 'test']);
@@ -771,7 +741,7 @@ class DeployCommandWithReleasesTest extends TestCase
             15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "[ ! -L /var/www/test/current ] || readlink /var/www/test/current"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && ln -sfn releases/1234567890 current.tmp && ( mv -fT current.tmp current || ( ( [ -L current ] || [ ! -d current ] ) && mv -fh current.tmp current ) ) && rm -f releases/1234567890.incomplete"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
-            18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110"',
+            18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113"',
             19 => 'rm -f /tmp/mageXYZ',
             20 => 'git checkout master',
             21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',

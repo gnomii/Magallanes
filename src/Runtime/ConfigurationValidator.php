@@ -67,6 +67,7 @@ class ConfigurationValidator
         'port' => 'port',
         'flags' => 'string',
         'scp_flags' => 'string',
+        'multiplex' => 'bool',
         'timeout' => 'positive-int',
     ];
 

@@ -26,6 +26,9 @@ use Mage\Task\Exception\SkipException;
  */
 class CleanupTask extends AbstractTask
 {
+    private const RELEASES_PER_COMMAND = 50;
+    private const TIMEOUT_PER_RELEASE = 120;
+
     public function getName(): string
     {
         return 'deploy/release/cleanup';
@@ -69,24 +72,33 @@ class CleanupTask extends AbstractTask
 
         $oldestKept = $complete[count($complete) - $maxReleases];
         $releasesToDelete = array_slice($releases, 0, intval(array_search($oldestKept, $releases, true)));
+        $pathsToDelete = [];
         foreach ($releasesToDelete as $releaseId) {
             if ($releaseId === $currentReleaseId) {
                 continue;
             }
 
-            $cmdDeleteRelease = sprintf('rm -rf %s', Shell::arg($hostPath . '/releases/' . $releaseId));
+            $paths = Shell::arg($hostPath . '/releases/' . $releaseId);
             if ($isIncomplete($releaseId)) {
                 $marker = $this->runtime->getIncompleteMarker($releaseId);
-                $cmdDeleteRelease .= ' ' . Shell::arg($hostPath . '/' . $marker);
+                $paths .= ' ' . Shell::arg($hostPath . '/' . $marker);
             }
 
             if (in_array($releaseId . Runtime::INFO_SUFFIX, $entries, true)) {
                 $infoFile = $this->runtime->getReleaseInfoFile($releaseId);
-                $cmdDeleteRelease .= ' ' . Shell::arg($hostPath . '/' . $infoFile);
+                $paths .= ' ' . Shell::arg($hostPath . '/' . $infoFile);
             }
 
-            /** @var Process $process */
-            $process = $this->runtime->runRemoteCommand($cmdDeleteRelease, false);
+            $pathsToDelete[] = $paths;
+        }
+
+        // One connection for many releases, but not for all: the length of a command is limited
+        foreach (array_chunk($pathsToDelete, self::RELEASES_PER_COMMAND) as $paths) {
+            $process = $this->runtime->runRemoteCommand(
+                'rm -rf ' . implode(' ', $paths),
+                false,
+                self::TIMEOUT_PER_RELEASE * count($paths)
+            );
             if (!$process->isSuccessful()) {
                 return false;
             }

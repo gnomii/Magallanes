@@ -261,6 +261,30 @@ class RealShellDeployTest extends RealShellTestCase
         $this->assertSame('log', file_get_contents($this->host . '/shared/var/log/prod.log'));
     }
 
+    public function testNoSharedEntryIsLinkedWhenAnotherOneIsRefused(): void
+    {
+        $this->filesystem->dumpFile($this->root . '/project/var/data/a', 'first');
+        symlink('../elsewhere', $this->root . '/project/uploads');
+
+        $tester = $this->mage('deploy', ['shared' => ['dirs' => ['var/data', 'uploads']]]);
+
+        $this->assertSame(ExitCode::DEPLOY_FAILED, $tester->getStatusCode());
+        $this->assertStringContainsString('"uploads" is a symbolic link', $tester->getDisplay());
+        $this->assertDirectoryDoesNotExist($this->host . '/shared');
+    }
+
+    public function testFailingSharedEntryStopsTheNextOnes(): void
+    {
+        // Its parent folder cannot be created
+        $this->filesystem->dumpFile($this->host . '/shared/var', 'a file');
+
+        $tester = $this->mage('deploy', ['shared' => ['dirs' => ['var/data', 'zone']]]);
+
+        $this->assertSame(ExitCode::DEPLOY_FAILED, $tester->getStatusCode());
+        $this->assertDirectoryDoesNotExist($this->host . '/shared/zone');
+        $this->assertFileDoesNotExist($this->host . '/current');
+    }
+
     public function testHostThatHangsDoesNotPreventTheCleanup(): void
     {
         $this->release('20260101000000');

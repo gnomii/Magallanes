@@ -65,6 +65,8 @@ class Runtime
 
     private ?Interruption $interruption = null;
 
+    private ?SshConnections $sshConnections = null;
+
     /** Identifies the locks taken by this run */
     private ?string $lockSignature = null;
 
@@ -595,14 +597,43 @@ class Runtime
         $sshConfig = $this->getEnvOption('ssh', []);
         $sshConfig = is_array($sshConfig) ? $sshConfig : [];
 
+        $port = $this->getHostPort() ?? Value::int($sshConfig['port'] ?? null, 22);
         $flags = Value::string($sshConfig['flags'] ?? null, self::DEFAULT_SSH_FLAGS);
+        $scpFlags = Value::string($sshConfig['scp_flags'] ?? null, $flags);
+
+        $shared = '';
+        if (($sshConfig['multiplex'] ?? false) === true && $this->canShareConnections()) {
+            $user = $this->getEnvString('user', $this->getCurrentUser());
+            $shared = $this->getSshConnections()->getFlags(sprintf('%s@%s:%d', $user, $this->getHostName(), $port));
+        }
 
         return [
-            'port' => $this->getHostPort() ?? Value::int($sshConfig['port'] ?? null, 22),
-            'flags' => $flags,
-            'scp_flags' => Value::string($sshConfig['scp_flags'] ?? null, $flags),
+            'port' => $port,
+            'flags' => $flags . $shared,
+            'scp_flags' => $scpFlags . $shared,
             'timeout' => Value::int($sshConfig['timeout'] ?? null, 300),
         ];
+    }
+
+    /**
+     * Closes the SSH connections shared by the commands of this run
+     */
+    public function closeConnections(): void
+    {
+        $this->sshConnections?->close(fn (string $cmd): Process => $this->runLocalCommand($cmd, 10));
+    }
+
+    private function getSshConnections(): SshConnections
+    {
+        return $this->sshConnections ??= new SshConnections();
+    }
+
+    /**
+     * The ssh of Windows cannot share a connection, and --dry-run opens none
+     */
+    private function canShareConnections(): bool
+    {
+        return !$this->isWindows() && !$this->isDryRun() && $this->getWorkingHost() !== null;
     }
 
     /**
