@@ -274,6 +274,12 @@ The switch is atomic: the link is created as `current.tmp`, then renamed over
 On hosts whose `mv` has neither option, set `symlink_atomic: false` to use
 `ln -snf` instead.
 
+The option matters: `current` points to a folder, so a plain `mv` would follow it
+and move the new link into the previous release, without any error, and the site
+would stay on the old version. If `current` is a real folder instead of a symbolic
+link, the switch fails and the folder is left untouched: move it away, then deploy
+again.
+
 Before the switch, the current release of every host is read; if a host cannot
 answer, the deployment stops there, since there would be no way back.
 
