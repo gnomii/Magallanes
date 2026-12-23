@@ -23,6 +23,12 @@ chmod +x mage.phar
 ./mage.phar version
 ```
 
+To try the last build of the `mageng` branch that passed the tests, before it is released:
+
+```bash
+curl -LO https://github.com/gnomii/Magallanes/releases/download/nightly/mage.phar
+```
+
 Custom tasks are loaded through the project's own `vendor/autoload.php`, and can use the project's
 dependencies, Symfony included: the copies bundled in the PHAR are prefixed and never mixed with them.
 If the project also requires `andres-montanez/magallanes`, the `Mage\` classes of the PHAR are used.

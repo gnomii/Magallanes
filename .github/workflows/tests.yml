@@ -56,3 +56,15 @@ jobs:
         env:
           COVERALLS_REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: vendor/bin/php-coveralls -v --coverage_clover build/logs/coverage.xml
+
+  nightly:
+    name: Nightly
+    needs: unit_tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/mageng'
+    permissions:
+      contents: write
+    # Two pushes in a row must not publish at the same time
+    concurrency: nightly
+    uses: ./.github/workflows/phar.yml
+    with:
+      nightly: true

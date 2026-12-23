@@ -29,6 +29,9 @@ curl -LO https://github.com/gnomii/Magallanes/releases/latest/download/mage.phar
 php mage.phar version
 ```
 
+The last build of the `mageng` branch that passed the tests is in the `nightly`
+pre-release: `https://github.com/gnomii/Magallanes/releases/download/nightly/mage.phar`.
+
 Or with Composer (Symfony 7.4 or 8.x components, Monolog 3), from the fork's
 repository declared as a `vcs` repository in the project's `composer.json`:
 

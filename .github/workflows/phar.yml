@@ -9,6 +9,12 @@ on:
   release:
     types:
       - published
+  # Called by the tests once they pass, to publish the "nightly" pre-release
+  workflow_call:
+    inputs:
+      nightly:
+        type: boolean
+        default: false
 
 jobs:
   phar:
@@ -47,3 +53,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${{ github.event.release.tag_name }}" build/mage.phar --clobber
+
+      - name: Publish the nightly pre-release
+        if: inputs.nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(git ls-remote origin "$GITHUB_REF" | cut -f1)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "A newer commit was pushed, its own run will publish it"
+            exit 0
+          fi
+
+          git push --force origin "HEAD:refs/tags/nightly"
+          notes="Last build of \`$GITHUB_REF_NAME\` that passed the tests, for trials: commit $GITHUB_SHA."
+          if gh release view nightly > /dev/null 2>&1; then
+            gh release upload nightly build/mage.phar --clobber
+            gh release edit nightly --prerelease --notes "$notes"
+          else
+            gh release create nightly build/mage.phar --verify-tag --prerelease --title "Nightly build" --notes "$notes"
+          fi
