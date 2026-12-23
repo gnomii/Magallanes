@@ -37,6 +37,11 @@ class PrepareTask extends AbstractTask
         return '[Deploy] Preparing Tar file';
     }
 
+    public function getRequiredLocalTools(): array
+    {
+        return [$this->runtime->getEnvString('tar_create_path', 'tar')];
+    }
+
     public function execute(): bool
     {
         if (!$this->runtime->getEnvOption('releases', false)) {

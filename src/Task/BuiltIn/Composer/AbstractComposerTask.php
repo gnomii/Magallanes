@@ -22,6 +22,11 @@ use Mage\Task\AbstractTask;
  */
 abstract class AbstractComposerTask extends AbstractTask
 {
+    public function getRequiredTools(): array
+    {
+        return [$this->getOptions()['path']];
+    }
+
     /**
      * @return string[]
      */

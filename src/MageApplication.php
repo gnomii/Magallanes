@@ -42,6 +42,7 @@ class MageApplication extends Application
      */
     private const BUILT_IN_COMMANDS = [
         Command\BuiltIn\DeployCommand::class,
+        Command\BuiltIn\CheckCommand::class,
         Command\BuiltIn\UnlockCommand::class,
         Command\BuiltIn\Releases\ListCommand::class,
         Command\BuiltIn\Releases\RollbackCommand::class,

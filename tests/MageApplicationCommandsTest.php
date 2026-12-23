@@ -35,6 +35,7 @@ class MageApplicationCommandsTest extends TestCase
         sort($names);
 
         $this->assertSame([
+            'check',
             'config:dump',
             'config:environments',
             'deploy',

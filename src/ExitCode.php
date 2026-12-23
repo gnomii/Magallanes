@@ -44,5 +44,7 @@ final class ExitCode
     public const UNLOCK_FAILED = 121;
     /** "releases:rollback" was stopped by Ctrl-C or a signal */
     public const INTERRUPTED = 122;
+    /** "check" found something that would make a deployment fail */
+    public const CHECK_FAILED = 123;
     public const TEMPORARY_FILE_FAILED = 130;
 }

@@ -35,6 +35,11 @@ class CheckTask extends AbstractTask
         return sprintf('[Http] Checking %s', $this->getUrl());
     }
 
+    public function getRequiredTools(): array
+    {
+        return ['curl'];
+    }
+
     /**
      * @throws ErrorException
      */

@@ -55,12 +55,32 @@ lists do not name the old file.
 | Command | Description |
 |---|---|
 | `mage deploy <env> [--branch=B \| --tag=T] [--dry-run]` | Deploy to every host of the environment. `--branch` and `--tag` are mutually exclusive, and win over the configuration; an empty value is refused. |
+| `mage check <env>` | Check that the environment is ready for a deployment, see below. |
 | `mage releases:list <env>` | List the releases on each host, with their branch or tag, commit and user, and mark the current one. Requires `releases`. |
 | `mage releases:rollback <env> [<release-id>] [--dry-run]` | Point `current` to an existing release on every host; without an ID, to the release before the current one. Only tasks implementing `ExecuteOnRollbackInterface` run. |
 | `mage deploy:unlock <env>` | Remove the deployment lock from every host, after a deployment that was killed. |
 | `mage config:dump` | Print the loaded configuration. |
 | `mage config:environments` | List the environments with their user, branch and hosts. |
 | `mage version` | Print the version. |
+
+### Checking an environment
+
+`mage check <env>` looks for what would make a deployment fail, lists every
+problem found and exits with `123` if there is any. It changes nothing in
+`host_path`:
+
+- the tasks of the environment exist, and this machine has the programs they use
+  (`ssh`, `scp` or `rsync`, `tar`, `git`...);
+- each host is reachable over SSH, and runs the commands with `sudo` if it is set;
+- `host_path`, `releases` and `shared` are writable, or can be created;
+- `current` is a symbolic link or does not exist, and `mv -T` is supported (tried
+  in a temporary folder of the host) unless `symlink_atomic` is `false`;
+- no lock was left on the host;
+- the hosts have the programs used by the built-in tasks (`composer`, `php`,
+  `curl`, `tar`...). A program installed by the deployment itself is reported.
+
+The commands of `exec` tasks, the branch or tag and the free disk space are not
+checked. A custom task can name its programs, see [Custom tasks](#custom-tasks).
 
 ---
 
@@ -389,6 +409,8 @@ class MagicTask extends AbstractTask
 - `execute()` is also called with `--dry-run`, where only `runCommand()`, `runLocalCommand()` and
   `runRemoteCommand()` are neutralized. A task acting by itself (HTTP call, file written in PHP, its own
   `Process`) must check `$this->runtime->isDryRun()` first.
+- Override `getRequiredTools()` to return the programs run by `runCommand()`, and `getRequiredLocalTools()` for
+  those of `runLocalCommand()`: `mage check` looks for them.
 - Implement `ExecuteOnRollbackInterface` to run the task during `releases:rollback`.
 
 ---
@@ -417,3 +439,4 @@ their error.
 | `120` | `HOST_LOCKED` | A host is locked by another deployment |
 | `121` | `UNLOCK_FAILED` | The lock could not be removed from a host |
 | `122` | `INTERRUPTED` | `releases:rollback` was stopped by Ctrl-C or a signal |
+| `123` | `CHECK_FAILED` | `check` found something that would make a deployment fail |

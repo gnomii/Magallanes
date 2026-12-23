@@ -47,6 +47,11 @@ class ChangeBranchTask extends AbstractTask
         return sprintf('[Git] Change Branch (%s)', $branch);
     }
 
+    public function getRequiredLocalTools(): array
+    {
+        return [$this->getOptions()['path']];
+    }
+
     public function execute(): bool
     {
         $options = $this->getOptions();

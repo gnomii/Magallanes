@@ -36,6 +36,16 @@ class CopyTask extends AbstractTask
         return '[Deploy] Copying files with Tar';
     }
 
+    public function getRequiredTools(): array
+    {
+        return [$this->runtime->getEnvString('tar_extract_path', 'tar')];
+    }
+
+    public function getRequiredLocalTools(): array
+    {
+        return ['scp'];
+    }
+
     public function execute(): bool
     {
         if (!$this->runtime->getEnvOption('releases', false)) {

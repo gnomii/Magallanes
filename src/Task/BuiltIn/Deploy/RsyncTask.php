@@ -37,6 +37,16 @@ class RsyncTask extends AbstractTask
         return '[Deploy] Copying files with Rsync';
     }
 
+    public function getRequiredTools(): array
+    {
+        return ['rsync'];
+    }
+
+    public function getRequiredLocalTools(): array
+    {
+        return ['rsync'];
+    }
+
     public function execute(): bool
     {
         $flags = $this->runtime->getEnvString('rsync', '-avz');

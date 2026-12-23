@@ -47,6 +47,7 @@ CHANGELOG for 5.X
   * New: Ctrl-C during `deploy` and `releases:rollback` lets the current command finish, then recovers and unlocks the hosts as after a failure; a second Ctrl-C, or `SIGTERM`, stops the command first. Requires the `pcntl` extension.
   * New: `http/check` task: in `on-release`, the hosts go back to their previous release when the site does not answer as expected after the switch.
   * New: `releases:list` shows the branch or tag, the commit and the user of each release, kept on the hosts in `releases/<id>.info`.
+  * New: `mage check <env>` lists what would make a deployment fail: SSH connection, write access, lock, missing programs, unknown tasks. Custom tasks can name their programs with `getRequiredTools()` and `getRequiredLocalTools()`.
   * **Deprecated**: the configuration file is now `.mage.yaml`. `.mage.yml` is still read, with a warning, when there is no `.mage.yaml`; if both exist, `.mage.yml` is ignored.
 
 * 5.0.0 (2022-04-15)

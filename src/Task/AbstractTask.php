@@ -74,6 +74,27 @@ abstract class AbstractTask
     }
 
     /**
+     * Programs, or commands starting with them, run by runCommand(): "mage check" looks for them on this machine
+     * or on the hosts, depending on the stage
+     *
+     * @return string[]
+     */
+    public function getRequiredTools(): array
+    {
+        return [];
+    }
+
+    /**
+     * Same as getRequiredTools(), for runLocalCommand(): always on this machine
+     *
+     * @return string[]
+     */
+    public function getRequiredLocalTools(): array
+    {
+        return [];
+    }
+
+    /**
      * Options read as strings: built-in tasks only use scalar options
      *
      * @param array<string, mixed> $options

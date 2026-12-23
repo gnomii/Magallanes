@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Mage\Task\BuiltIn\Symfony;
 
+use Mage\Runtime\Shell;
 use Mage\Task\AbstractTask;
 
 /**
@@ -22,6 +23,14 @@ use Mage\Task\AbstractTask;
  */
 abstract class AbstractSymfonyTask extends AbstractTask
 {
+    public function getRequiredTools(): array
+    {
+        // "bin/console" runs with the "php" of the PATH
+        $console = Shell::program($this->getOptions()['console']);
+
+        return [str_contains($console, '/') ? 'php' : $console];
+    }
+
     /**
      * @return array<string, string>
      */

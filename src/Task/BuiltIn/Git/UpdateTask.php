@@ -34,6 +34,11 @@ class UpdateTask extends AbstractTask
         return '[Git] Update';
     }
 
+    public function getRequiredLocalTools(): array
+    {
+        return [$this->getOptions()['path']];
+    }
+
     public function execute(): bool
     {
         $options = $this->getOptions();

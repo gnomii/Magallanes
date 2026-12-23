@@ -46,4 +46,12 @@ final class Shell
 
         return sprintf('sudo %s', $cmd);
     }
+
+    /**
+     * The program run by a command, without its options nor the variables set before it
+     */
+    public static function program(string $command): string
+    {
+        return explode(' ', strval(preg_replace('/^(\w+=\S*\s+)+/', '', trim($command))))[0];
+    }
 }
