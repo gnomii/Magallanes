@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Mage\Tests\Command\BuiltIn;
 
 use Mage\ExitCode;
+use Symfony\Component\Process\Process;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Process\PhpProcess;
 
@@ -28,7 +29,8 @@ class RealShellDeployTest extends RealShellTestCase
 
         $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
         $this->assertSame('new', file_get_contents($this->host . '/current/index.php'));
-        $this->assertCount(1, $this->releases());
+        $id = basename((string) readlink($this->host . '/current'));
+        $this->assertSame([$id, $id . '.info'], $this->releases());
         $this->assertDirectoryDoesNotExist($this->host . '/.mage.lock');
     }
 
@@ -112,7 +114,8 @@ class RealShellDeployTest extends RealShellTestCase
             ['20260103000000', '20260104000000', '20260104000000.incomplete'],
             array_slice($releases, 0, 3)
         );
-        $this->assertCount(4, $releases);
+        $id = basename((string) readlink($this->host . '/current'));
+        $this->assertSame([$id, $id . '.info'], array_slice($releases, 3));
     }
 
     public function testRollbackIsRefusedWhenCurrentIsNotARelease(): void
@@ -413,5 +416,52 @@ class RealShellDeployTest extends RealShellTestCase
 
         $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
         $this->assertSame('releases/20260101000000', readlink($this->host . '/current'));
+    }
+
+    private function git(string ...$arguments): string
+    {
+        $process = new Process(
+            ['git', '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...$arguments],
+            $this->root . '/project'
+        );
+
+        return trim($process->mustRun()->getOutput());
+    }
+
+    public function testReleasesListShowsWhereTheReleasesComeFrom(): void
+    {
+        $branch = "feat/it's-\$x-<error>-`id`";
+        $this->git('init', '-q');
+        $this->git('checkout', '-q', '-b', $branch);
+        $this->git('add', '.');
+        $this->git('commit', '-q', '-m', 'First');
+        $commit = $this->git('rev-parse', '--short', 'HEAD');
+        file_put_contents($this->root . '/project/index.php', 'modified');
+        $this->release('20260101000000');
+
+        $deployment = $this->mage('deploy');
+        $this->assertSame(0, $deployment->getStatusCode(), $deployment->getDisplay());
+        $tester = $this->mage('releases:list');
+
+        $this->assertSame(0, $tester->getStatusCode());
+        $display = $tester->getDisplay();
+        $this->assertStringContainsString(sprintf(' - %s@%s-dirty by ', $branch, $commit), $display);
+        $this->assertMatchesRegularExpression('/20260101000000 - Date: [^\n]*\]\n/', $display);
+        $this->assertFileDoesNotExist($this->host . '/current/' . basename((string) readlink($this->host . '/current')) . '.info');
+    }
+
+    public function testReleaseInfoIsRemovedWithItsRelease(): void
+    {
+        foreach (['20260101000000', '20260102000000'] as $id) {
+            $this->release($id);
+            file_put_contents($this->host . '/releases/' . $id . '.info', $id . " abc main bob\n");
+        }
+        $this->goLive('20260102000000');
+
+        $tester = $this->mage('deploy', ['releases' => 2]);
+
+        $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        $new = basename((string) readlink($this->host . '/current'));
+        $this->assertSame(['20260102000000', '20260102000000.info', $new, $new . '.info'], $this->releases());
     }
 }

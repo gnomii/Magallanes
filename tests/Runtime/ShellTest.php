@@ -69,7 +69,8 @@ class ShellTest extends TestCase
         $quoted = fn (string $path): string => "'\\\\''/var/www/my app/releases" . $path . "'\\\\''";
         $this->assertContains(
             $ssh . "\"sudo sh -c 'mkdir -p " . $quoted('') . ' && touch ' . $quoted('/1234567890.incomplete')
-                . ' && mkdir -p ' . $quoted('/1234567890') . "'\"",
+                . ' && mkdir -p ' . $quoted('/1234567890')
+                . " && echo '\\\\''1234567890 - - deployer'\\\\'' > " . $quoted('/1234567890.info') . "'\"",
             $ranCommands
         );
         $this->assertContains(

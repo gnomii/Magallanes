@@ -80,6 +80,11 @@ class CleanupTask extends AbstractTask
                 $cmdDeleteRelease .= ' ' . Shell::arg($hostPath . '/' . $marker);
             }
 
+            if (in_array($releaseId . Runtime::INFO_SUFFIX, $entries, true)) {
+                $infoFile = $this->runtime->getReleaseInfoFile($releaseId);
+                $cmdDeleteRelease .= ' ' . Shell::arg($hostPath . '/' . $infoFile);
+            }
+
             /** @var Process $process */
             $process = $this->runtime->runRemoteCommand($cmdDeleteRelease, false);
             if (!$process->isSuccessful()) {

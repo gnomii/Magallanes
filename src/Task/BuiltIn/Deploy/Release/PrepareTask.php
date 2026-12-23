@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Mage\Task\BuiltIn\Deploy\Release;
 
+use Mage\Deploy\ReleaseInfo;
 use Mage\Runtime\Shell;
 use Symfony\Component\Process\Process;
 use Mage\Task\AbstractTask;
@@ -42,14 +43,30 @@ class PrepareTask extends AbstractTask
 
         // The marker comes first: a release folder without it has been live
         $cmdMakeDir = sprintf(
-            'mkdir -p %s && touch %s && mkdir -p %s',
+            'mkdir -p %s && touch %s && mkdir -p %s && echo %s > %s',
             Shell::arg($hostPath . '/releases'),
             Shell::arg($hostPath . '/' . $this->runtime->getIncompleteMarker($releaseId)),
-            Shell::arg($hostPath . '/releases/' . $releaseId)
+            Shell::arg($hostPath . '/releases/' . $releaseId),
+            Shell::arg($this->getInfo($releaseId)),
+            Shell::arg($hostPath . '/' . $this->runtime->getReleaseInfoFile($releaseId))
         );
 
         /** @var Process $process */
         $process = $this->runtime->runRemoteCommand($cmdMakeDir, false);
         return $process->isSuccessful();
+    }
+
+    /**
+     * Read once for all the hosts, now that the branch is checked out
+     */
+    private function getInfo(string $releaseId): string
+    {
+        $info = $this->runtime->getVar('release_info');
+        if ($info === null) {
+            $info = ReleaseInfo::collect($this->runtime)->toLine($releaseId);
+            $this->runtime->setVar('release_info', $info);
+        }
+
+        return $info;
     }
 }

@@ -50,7 +50,7 @@ class DeployReleaseSafetyTest extends TestCase
     private static function removeRelease(string $host, string $release = self::RELEASE): string
     {
         return self::ssh($host, sprintf(
-            '[ ! /var/www/test/current -ef %1$s ] && rm -rf %1$s %1$s.incomplete',
+            '[ ! /var/www/test/current -ef %1$s ] && rm -rf %1$s %1$s.incomplete %1$s.info',
             '/var/www/test/releases/' . $release
         ));
     }

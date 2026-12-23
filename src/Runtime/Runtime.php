@@ -45,6 +45,8 @@ class Runtime
 
     public const INCOMPLETE_SUFFIX = '.incomplete';
 
+    public const INFO_SUFFIX = '.info';
+
     /**
      * Default timeouts in seconds of the long running steps, overridable with the "timeouts" option
      */
@@ -560,6 +562,14 @@ class Runtime
     public function getIncompleteMarker(string $releaseId): string
     {
         return 'releases/' . $releaseId . self::INCOMPLETE_SUFFIX;
+    }
+
+    /**
+     * File telling where a release comes from, relative to the host path, beside the release folder
+     */
+    public function getReleaseInfoFile(string $releaseId): string
+    {
+        return 'releases/' . $releaseId . self::INFO_SUFFIX;
     }
 
     /**

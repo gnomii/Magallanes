@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Mage\Command\BuiltIn\Releases;
 
 use Symfony\Component\Console\Attribute\AsCommand;
+use Mage\Deploy\ReleaseInfo;
 use Mage\ExitCode;
 use Mage\Runtime\Runtime;
 use Mage\Runtime\Value;
@@ -21,6 +22,7 @@ use Mage\Runtime\Shell;
 use Mage\Utils;
 use Mage\Runtime\Exception\RuntimeException;
 use Symfony\Component\Process\Process;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -126,6 +128,8 @@ class ListCommand extends AbstractCommand
                         $currentReleaseId = explode('/', trim($process->getOutput()));
                         $currentReleaseId = $currentReleaseId[count($currentReleaseId) - 1];
 
+                        $details = $this->getDetails($hostPath, $releases, $entries);
+
                         $output->writeln(sprintf('    Releases on host <fg=black;options=bold>%s</>:', $host));
 
                         foreach ($releases as $releaseId) {
@@ -137,6 +141,10 @@ class ListCommand extends AbstractCommand
                                 $releaseDate->format('Y-m-d H:i:s'),
                                 $utils->getTimeDiff($releaseDate)
                             ));
+
+                            if (($details[$releaseId] ?? '') !== '') {
+                                $output->write(' - ' . OutputFormatter::escape($details[$releaseId]));
+                            }
 
                             if ($releaseId == $currentReleaseId) {
                                 $output->writeln(' <fg=red;options=bold>[current]</>');
@@ -160,5 +168,34 @@ class ListCommand extends AbstractCommand
         $output->writeln('Finished <fg=blue>Magallanes</>');
 
         return intval($this->statusCode);
+    }
+
+    /**
+     * Where the releases of the working host come from, by release ID. Those deployed by an older version
+     * have no such file, and a file that cannot be read does not prevent from listing the releases
+     *
+     * @param string[] $releases
+     * @param string[] $entries
+     * @return array<array-key, string>
+     */
+    private function getDetails(string $hostPath, array $releases, array $entries): array
+    {
+        $files = [];
+        foreach ($releases as $releaseId) {
+            if (in_array($releaseId . Runtime::INFO_SUFFIX, $entries, true)) {
+                $files[] = Shell::arg($hostPath . '/' . $this->runtime->getReleaseInfoFile($releaseId));
+            }
+        }
+
+        if ($files === []) {
+            return [];
+        }
+
+        $process = $this->runtime->runRemoteCommand('cat ' . implode(' ', $files), false);
+
+        return array_map(
+            fn (ReleaseInfo $info): string => $info->describe(),
+            ReleaseInfo::parse($process->getOutput())
+        );
     }
 }

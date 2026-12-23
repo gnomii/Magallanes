@@ -132,7 +132,7 @@ class DeployCommandFixesTest extends TestCase
 
         $ranCommands = $runtime->getRanCommands();
         $this->assertEquals([
-            self::SSH . ' tester@testhost "[ ! /var/www/test/current -ef /var/www/test/releases/1234567890 ] && rm -rf /var/www/test/releases/1234567890 /var/www/test/releases/1234567890.incomplete"',
+            self::SSH . ' tester@testhost "[ ! /var/www/test/current -ef /var/www/test/releases/1234567890 ] && rm -rf /var/www/test/releases/1234567890 /var/www/test/releases/1234567890.incomplete /var/www/test/releases/1234567890.info"',
             'rm -f /tmp/mageXYZ',
             'git checkout master',
             self::SSH . ' tester@testhost "rm -rf /var/www/test/.mage.lock"',

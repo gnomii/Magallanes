@@ -213,14 +213,15 @@ class DeployCommandMiscTest extends TestCase
             4 => 'composer install --optimize-autoloader',
             5 => 'composer dump-autoload --optimize',
             6 => 'tar cfzp /tmp/mageXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
-            7 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test/releases && touch /var/www/test/releases/1234567890.incomplete && mkdir -p /var/www/test/releases/1234567890"',
-            8 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ tester@testhost:/var/www/test/releases/1234567890/mageXYZ',
-            9 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"',
-            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/mageXYZ"',
-            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "[ ! /var/www/test/current -ef /var/www/test/releases/1234567890 ] && rm -rf /var/www/test/releases/1234567890 /var/www/test/releases/1234567890.incomplete"',
-            12 => 'rm -f /tmp/mageXYZ',
-            13 => 'git checkout master',
-            14 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
+            7 => 'git -C ./ describe --always --dirty --exclude=* && git -C ./ rev-parse --abbrev-ref HEAD',
+            8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test/releases && touch /var/www/test/releases/1234567890.incomplete && mkdir -p /var/www/test/releases/1234567890 && echo \'1234567890 - - deployer\' > /var/www/test/releases/1234567890.info"',
+            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ tester@testhost:/var/www/test/releases/1234567890/mageXYZ',
+            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"',
+            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/mageXYZ"',
+            12 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "[ ! /var/www/test/current -ef /var/www/test/releases/1234567890 ] && rm -rf /var/www/test/releases/1234567890 /var/www/test/releases/1234567890.incomplete /var/www/test/releases/1234567890.info"',
+            13 => 'rm -f /tmp/mageXYZ',
+            14 => 'git checkout master',
+            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands

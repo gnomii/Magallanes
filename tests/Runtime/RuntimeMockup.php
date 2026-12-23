@@ -83,6 +83,11 @@ class RuntimeMockup extends Runtime
         return $this;
     }
 
+    public function getCurrentUser(): string
+    {
+        return 'deployer';
+    }
+
     public function getLockSignature(): string
     {
         return 'deployer 2026-12-22T10:00:00Z run-test';

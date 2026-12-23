@@ -504,11 +504,12 @@ class DeployCommand extends AbstractCommand implements SignalableCommandInterfac
             $releaseDir = Shell::arg($hostPath . '/releases/' . $releaseId);
             // Checked by the host itself: going back may have failed, a live release must stay
             $removed = $this->runtime->runRemoteCommand(sprintf(
-                '[ ! %s -ef %s ] && rm -rf %s %s',
+                '[ ! %s -ef %s ] && rm -rf %s %s %s',
                 Shell::arg($hostPath . '/' . $this->runtime->getEnvString('symlink', 'current')),
                 $releaseDir,
                 $releaseDir,
-                Shell::arg($hostPath . '/' . $this->runtime->getIncompleteMarker($releaseId))
+                Shell::arg($hostPath . '/' . $this->runtime->getIncompleteMarker($releaseId)),
+                Shell::arg($hostPath . '/' . $this->runtime->getReleaseInfoFile($releaseId))
             ), false)->isSuccessful();
             if (!$removed) {
                 $output->writeln(sprintf(

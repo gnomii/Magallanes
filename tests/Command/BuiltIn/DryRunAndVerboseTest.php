@@ -47,7 +47,7 @@ class DryRunAndVerboseTest extends TestCase
         $this->assertSame([], $commands);
         $this->assertStringContainsString('[dry-run] composer install --optimize-autoloader', $display);
         $this->assertStringContainsString(
-            '[dry-run] ' . self::SSH . '"mkdir -p /var/www/test/releases && touch /var/www/test/releases/1234567890.incomplete && mkdir -p /var/www/test/releases/1234567890"',
+            '[dry-run] ' . self::SSH . '"mkdir -p /var/www/test/releases && touch /var/www/test/releases/1234567890.incomplete && mkdir -p /var/www/test/releases/1234567890 && echo \'1234567890 - - deployer\' > /var/www/test/releases/1234567890.info"',
             $display
         );
         $this->assertStringContainsString('Dry run: no command was executed', $display);

@@ -55,7 +55,7 @@ lists do not name the old file.
 | Command | Description |
 |---|---|
 | `mage deploy <env> [--branch=B \| --tag=T] [--dry-run]` | Deploy to every host of the environment. `--branch` and `--tag` are mutually exclusive, and win over the configuration; an empty value is refused. |
-| `mage releases:list <env>` | List the releases on each host and mark the current one. Requires `releases`. |
+| `mage releases:list <env>` | List the releases on each host, with their branch or tag, commit and user, and mark the current one. Requires `releases`. |
 | `mage releases:rollback <env> [<release-id>] [--dry-run]` | Point `current` to an existing release on every host; without an ID, to the release before the current one. Only tasks implementing `ExecuteOnRollbackInterface` run. |
 | `mage deploy:unlock <env>` | Remove the deployment lock from every host, after a deployment that was killed. |
 | `mage config:dump` | Print the loaded configuration. |
@@ -261,6 +261,19 @@ Until it goes live, a release is marked by an empty file next to it,
 release is refused by `releases:rollback`, shown as `[incomplete]` by
 `releases:list`, and does not count for the cleanup,
 which removes it once it is older than the releases kept.
+
+The file `releases/<id>.info`, next to the release too, holds its ID, commit,
+branch or tag, and the user who ran `mage` (in a CI, the user of the runner).
+`releases:list` shows them:
+
+```
+Release ID: 20261223101500 - Date: 2026-12-23 10:15:00 [2 hours ago] - main@1a2b3c4 by john [current]
+```
+
+The commit is read with `git` in the `from` directory, once the `pre-deploy`
+tasks are done; `-dirty` means that files tracked by git were modified. Without
+git only the user is shown, and nothing for the releases deployed by an older
+version.
 
 Other entries of `releases/` that are not numeric are ignored by the cleanup and by `releases:list`.
 
