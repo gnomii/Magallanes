@@ -14,8 +14,8 @@ declare(strict_types=1);
 namespace Mage\Runtime;
 
 use Mage\ExitCode;
+use Mage\Runtime\CommandRunner\CommandProcess;
 use Mage\Runtime\Exception\RuntimeException;
-use Symfony\Component\Process\Process;
 
 /**
  * State of a run stopped by Ctrl-C or by a signal: the command in progress finishes, or is stopped when the
@@ -28,7 +28,7 @@ final class Interruption
     private bool $cleaningUp = false;
     private bool $inTask = false;
     private bool $stopping = false;
-    private ?Process $command = null;
+    private ?CommandProcess $command = null;
 
     /**
      * Signals are handled from now on
@@ -59,6 +59,11 @@ final class Interruption
         $this->cleaningUp = true;
     }
 
+    public function isCleaningUp(): bool
+    {
+        return $this->cleaningUp;
+    }
+
     public function setInTask(bool $inTask): void
     {
         $this->inTask = $inTask;
@@ -67,7 +72,7 @@ final class Interruption
     /**
      * The command being run, null when it is over
      */
-    public function setCommand(?Process $command): void
+    public function setCommand(?CommandProcess $command): void
     {
         $this->command = $command;
         $this->stopping = false;
@@ -75,17 +80,21 @@ final class Interruption
 
     /**
      * Signals the commands must not receive: a terminal sends Ctrl-C to them as well, and an ssh cut short
-     * leaves its command running on the host
+     * leaves its command running on the host. A copy is not protected: it would hang instead of stopping
      *
      * @return list<int>
      */
-    public function getShieldedSignals(): array
+    public function getShieldedSignals(CommandProcess $command): array
     {
         if (!$this->watched) {
             return [];
         }
 
-        return $this->cleaningUp ? [SIGINT, SIGTERM, SIGHUP] : [SIGINT];
+        if ($this->cleaningUp) {
+            return [SIGINT, SIGTERM, SIGHUP];
+        }
+
+        return $command->stopsOnCtrlC() ? [] : [SIGINT];
     }
 
     /**
@@ -101,7 +110,7 @@ final class Interruption
             return 'Already cleaning up, please wait.';
         }
 
-        $insists = $this->requested || $atOnce;
+        $insists = $this->requested || $atOnce || $this->command?->stopsOnCtrlC() === true;
         $this->requested = true;
         if ($this->command === null && !$this->inTask) {
             return 'Interrupted, cleaning up.';
@@ -115,10 +124,9 @@ final class Interruption
             throw new RuntimeException('Interrupted', ExitCode::INTERRUPTED);
         }
 
-        if ($this->command->isRunning()) {
-            $this->command->signal($this->stopping ? SIGKILL : SIGTERM);
-            $this->stopping = true;
-        }
+        // Its shell may be over while the processes it started are still stopping
+        $this->command->signalAll($this->stopping ? SIGKILL : SIGTERM);
+        $this->stopping = true;
 
         return 'Stopping the current command.';
     }

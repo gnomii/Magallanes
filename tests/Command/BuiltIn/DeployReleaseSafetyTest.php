@@ -35,22 +35,23 @@ class DeployReleaseSafetyTest extends TestCase
     private static function switchTo(string $host, string $target, string $symlink = 'current'): string
     {
         return self::ssh($host, sprintf(
-            'cd /var/www/test && ln -sfn %s %2$s.tmp && ( mv -fT %2$s.tmp %2$s || ( ( [ -L %2$s ] || [ ! -d %2$s ] ) && mv -fh %2$s.tmp %2$s ) )%3$s',
+            'sh -c \'cd /var/www/test && %4$s{ [ -L %2$s ] || [ ! -d %2$s ]; } && ln -sfn %1$s %2$s.tmp && { mv -fT %2$s.tmp %2$s || mv -fh %2$s.tmp %2$s; } && [ ! -L %2$s.tmp ]%3$s\'',
             $target,
             $symlink,
-            $target === 'releases/' . self::RELEASE ? ' && rm -f ' . $target . '.incomplete' : ''
+            $target === 'releases/' . self::RELEASE ? ' && rm -f ' . $target . '.incomplete' : '',
+            $target === self::PREVIOUS ? '[ -e ' . $target . ' ] && ' : ''
         ));
     }
 
     private static function readlink(string $host): string
     {
-        return self::ssh($host, '[ ! -L /var/www/test/current ] || readlink /var/www/test/current');
+        return self::ssh($host, 'sh -c \'if [ -L /var/www/test/current ]; then echo \"mage-current:\$(readlink /var/www/test/current)\"; else echo mage-current:; fi\'');
     }
 
     private static function removeRelease(string $host, string $release = self::RELEASE): string
     {
         return self::ssh($host, sprintf(
-            '[ ! /var/www/test/current -ef %1$s ] && rm -rf %1$s %1$s.incomplete %1$s.info',
+            'sh -c \'[ ! /var/www/test/current -ef %1$s ] && { touch %1$s.incomplete; rm -rf %1$s %1$s.info; }\'',
             '/var/www/test/releases/' . $release
         ));
     }
@@ -107,8 +108,8 @@ class DeployReleaseSafetyTest extends TestCase
         [, $commands] = $this->mage('testhost-symlink-not-atomic.yml');
 
         $this->assertContains(
-            self::ssh('testhost', 'cd /var/www/test && ln -snf releases/' . self::RELEASE
-                . ' current && rm -f releases/' . self::RELEASE . '.incomplete'),
+            self::ssh('testhost', 'sh -c \'cd /var/www/test && { [ -L current ] || [ ! -d current ]; } && ln -snf releases/' . self::RELEASE
+                . ' current && rm -f releases/' . self::RELEASE . '.incomplete\''),
             $commands
         );
     }
@@ -126,8 +127,8 @@ class DeployReleaseSafetyTest extends TestCase
     public function testFailedSwitchPutsEveryHostBackOnItsPreviousRelease(): void
     {
         [$tester, $commands] = $this->mage('testhost-two-hosts.yml', function (RuntimeMockup $runtime) {
-            $runtime->forceOutput(self::readlink('web1'), self::PREVIOUS . "\n");
-            $runtime->forceOutput(self::readlink('web2'), self::PREVIOUS . "\n");
+            $runtime->forceOutput(self::readlink('web1'), 'mage-current:' . self::PREVIOUS . "\n");
+            $runtime->forceOutput(self::readlink('web2'), 'mage-current:' . self::PREVIOUS . "\n");
             $runtime->forceFail(self::switchTo('web2', 'releases/' . self::RELEASE));
         });
 
@@ -177,7 +178,7 @@ class DeployReleaseSafetyTest extends TestCase
         [$tester, $commands] = $this->mage(
             'testhost.yml',
             function (RuntimeMockup $runtime) {
-                $runtime->forceOutput(self::readlink('testhost'), self::PREVIOUS . "\n");
+                $runtime->forceOutput(self::readlink('testhost'), 'mage-current:' . self::PREVIOUS . "\n");
                 $runtime->forceFail(self::switchTo('testhost', 'releases/20170101015115'));
             },
             'releases:rollback',

@@ -71,35 +71,42 @@ class CleanupTask extends AbstractTask
         }
 
         $oldestKept = $complete[count($complete) - $maxReleases];
-        $releasesToDelete = array_slice($releases, 0, intval(array_search($oldestKept, $releases, true)));
-        $pathsToDelete = [];
-        foreach ($releasesToDelete as $releaseId) {
-            if ($releaseId === $currentReleaseId) {
-                continue;
-            }
-
-            $paths = Shell::arg($hostPath . '/releases/' . $releaseId);
-            if ($isIncomplete($releaseId)) {
-                $marker = $this->runtime->getIncompleteMarker($releaseId);
-                $paths .= ' ' . Shell::arg($hostPath . '/' . $marker);
-            }
-
-            if (in_array($releaseId . Runtime::INFO_SUFFIX, $entries, true)) {
-                $infoFile = $this->runtime->getReleaseInfoFile($releaseId);
-                $paths .= ' ' . Shell::arg($hostPath . '/' . $infoFile);
-            }
-
-            $pathsToDelete[] = $paths;
-        }
-
+        $isOld = fn (string $releaseId): bool => $releaseId < $oldestKept && $releaseId !== $currentReleaseId;
         // One connection for many releases, but not for all: the length of a command is limited
-        foreach (array_chunk($pathsToDelete, self::RELEASES_PER_COMMAND) as $paths) {
+        foreach (array_chunk(array_filter($releases, $isOld), self::RELEASES_PER_COMMAND) as $releaseIds) {
+            $markers = [];
+            $paths = [];
+            foreach ($releaseIds as $releaseId) {
+                $markers[] = Shell::arg($hostPath . '/' . $this->runtime->getIncompleteMarker($releaseId));
+                $paths[] = Shell::arg($hostPath . '/releases/' . $releaseId);
+                if (in_array($releaseId . Runtime::INFO_SUFFIX, $entries, true)) {
+                    $paths[] = Shell::arg($hostPath . '/' . $this->runtime->getReleaseInfoFile($releaseId));
+                }
+            }
+
+            // Marked until it is gone: what would remain of a release must not pass for a good one.
+            // On a full disk the marker cannot be written, and the removal is needed all the more
+            $markers = implode(' ', $markers);
             $process = $this->runtime->runRemoteCommand(
-                'rm -rf ' . implode(' ', $paths),
+                sprintf('touch %1$s; rm -rf %2$s && rm -f %1$s', $markers, implode(' ', $paths)),
                 false,
-                self::TIMEOUT_PER_RELEASE * count($paths)
+                self::TIMEOUT_PER_RELEASE * count($releaseIds)
             );
             if (!$process->isSuccessful()) {
+                return false;
+            }
+        }
+
+        // Left by failed deployments, whose folder was removed without the marker
+        $orphans = array_filter($entries, function (string $entry) use ($releases, $isOld): bool {
+            $releaseId = basename($entry, Runtime::INCOMPLETE_SUFFIX);
+
+            return $releaseId !== $entry && ctype_digit($releaseId)
+                && !in_array($releaseId, $releases, true) && $isOld($releaseId);
+        });
+        foreach (array_chunk($orphans, self::RELEASES_PER_COMMAND) as $markers) {
+            $paths = array_map(fn (string $marker): string => Shell::arg($hostPath . '/releases/' . $marker), $markers);
+            if (!$this->runtime->runRemoteCommand('rm -f ' . implode(' ', $paths), false)->isSuccessful()) {
                 return false;
             }
         }

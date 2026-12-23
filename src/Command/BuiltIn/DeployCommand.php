@@ -30,6 +30,7 @@ use Mage\Task\TaskFactory;
 use Mage\Task\BuiltIn\Deploy\ReleaseTask;
 use Symfony\Component\Console\Command\SignalableCommandInterface;
 use Symfony\Component\Console\Event\ConsoleTerminateEvent;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputOption;
@@ -142,6 +143,7 @@ class DeployCommand extends AbstractCommand implements SignalableCommandInterfac
 
 
             $output->writeln('');
+            $this->checkTasks($strategy);
             $this->preloadClasses();
             $this->acquireLock();
             $this->runDeployment($output, $strategy);
@@ -153,12 +155,18 @@ class DeployCommand extends AbstractCommand implements SignalableCommandInterfac
             $this->statusCode = ExitCode::DEPLOY_FAILED;
         } finally {
             $this->runtime->getInterruption()->beginCleanup();
-            if (!$deployed && !$this->dryRun) {
-                $this->recoverHosts($output);
-                $this->restoreLocalState($output);
+            try {
+                if (!$deployed && !$this->dryRun) {
+                    try {
+                        $this->recoverHosts($output);
+                    } finally {
+                        $this->restoreLocalState($output);
+                    }
+                }
+            } finally {
+                $this->releaseLock();
+                $this->finishDryRun($output);
             }
-            $this->releaseLock();
-            $this->finishDryRun($output);
         }
 
         $output->writeln('Finished <fg=blue>Magallanes</>');
@@ -217,6 +225,39 @@ class DeployCommand extends AbstractCommand implements SignalableCommandInterfac
         }
 
         return $reference;
+    }
+
+    /**
+     * A misspelled task must not be found out halfway, maybe with the release already live
+     *
+     * @throws RuntimeException
+     */
+    protected function checkTasks(StrategyInterface $strategy): void
+    {
+        $stages = [
+            Runtime::PRE_DEPLOY => $strategy->getPreDeployTasks(...),
+            Runtime::ON_DEPLOY => $strategy->getOnDeployTasks(...),
+            Runtime::ON_RELEASE => $strategy->getOnReleaseTasks(...),
+            Runtime::POST_RELEASE => $strategy->getPostReleaseTasks(...),
+            Runtime::POST_DEPLOY => $strategy->getPostDeployTasks(...),
+        ];
+        if ($this->runtime->getHosts() === []) {
+            // These stages will not run
+            unset($stages[Runtime::ON_DEPLOY], $stages[Runtime::ON_RELEASE], $stages[Runtime::POST_RELEASE]);
+        }
+
+        $unknown = [];
+        foreach ($stages as $stage => $getTasks) {
+            $this->runtime->setStage($stage);
+            foreach (array_filter($getTasks(), $this->taskFactory->isUnknown(...)) as $task) {
+                $unknown[] = sprintf('"%s"', is_array($task) ? strval(array_key_first($task)) : $task);
+            }
+        }
+        $this->runtime->setStage(Runtime::PRE_DEPLOY);
+
+        if ($unknown !== []) {
+            throw new RuntimeException(sprintf('Invalid task name %s', implode(', ', array_unique($unknown))));
+        }
     }
 
     /**
@@ -430,7 +471,7 @@ class DeployCommand extends AbstractCommand implements SignalableCommandInterfac
     protected function recordPreviousReleases(): void
     {
         $this->previousReleases = [];
-        if (!$this->runtime->getEnvOption('releases', false)) {
+        if ($this->dryRun || !$this->runtime->getEnvOption('releases', false)) {
             return;
         }
 
@@ -438,18 +479,23 @@ class DeployCommand extends AbstractCommand implements SignalableCommandInterfac
             $this->runtime->setWorkingHost($host);
             $symlink = $this->runtime->getEnvString('symlink', 'current');
             $process = $this->runtime->runRemoteCommand(
-                sprintf('[ ! -L %1$s ] || readlink %1$s', Shell::arg($this->runtime->getHostPath() . '/' . $symlink)),
+                Shell::script(sprintf(
+                    'if [ -L %1$s ]; then echo "mage-current:$(readlink %1$s)"; else echo mage-current:; fi',
+                    Shell::arg($this->runtime->getHostPath() . '/' . $symlink)
+                )),
                 false
             );
             $this->runtime->setWorkingHost(null);
-            if (!$process->isSuccessful()) {
+            // The shell of the host may print some text before it, even on the same line
+            $answered = preg_match('/mage-current:(.*)$/m', $process->getOutput(), $match) === 1;
+            if (!$process->isSuccessful() || !$answered) {
                 throw new RuntimeException(
                     sprintf('Unable to read the current release on host "%s"', $host),
                     ExitCode::CURRENT_RELEASE_UNREADABLE
                 );
             }
 
-            $target = trim($process->getOutput());
+            $target = trim($match[1]);
             if ($target !== '') {
                 $this->previousReleases[$host] = $target;
             }
@@ -486,7 +532,10 @@ class DeployCommand extends AbstractCommand implements SignalableCommandInterfac
             }
 
             $this->runtime->setWorkingHost($host);
-            $cmdSwitch = ReleaseTask::buildSwitchCommand($this->runtime, $this->previousReleases[$host]);
+            // Better the new release than a link to nowhere
+            $cmdSwitch = Shell::script(
+                ReleaseTask::buildSwitchCommand($this->runtime, $this->previousReleases[$host], true)
+            );
             $switched = $this->runtime->runRemoteCommand($cmdSwitch, false, $this->runtime->getTimeout('release'))
                 ->isSuccessful();
             $output->writeln(sprintf(
@@ -503,14 +552,15 @@ class DeployCommand extends AbstractCommand implements SignalableCommandInterfac
             $hostPath = $this->runtime->getHostPath();
             $releaseDir = Shell::arg($hostPath . '/releases/' . $releaseId);
             // Checked by the host itself: going back may have failed, a live release must stay
-            $removed = $this->runtime->runRemoteCommand(sprintf(
-                '[ ! %s -ef %s ] && rm -rf %s %s %s',
+            // The marker stays: a command that is still running there may create the folder again
+            $removed = $this->runtime->runRemoteCommand(Shell::script(sprintf(
+                '[ ! %s -ef %s ] && { touch %s; rm -rf %s %s; }',
                 Shell::arg($hostPath . '/' . $this->runtime->getEnvString('symlink', 'current')),
                 $releaseDir,
-                $releaseDir,
                 Shell::arg($hostPath . '/' . $this->runtime->getIncompleteMarker($releaseId)),
+                $releaseDir,
                 Shell::arg($hostPath . '/' . $this->runtime->getReleaseInfoFile($releaseId))
-            ), false)->isSuccessful();
+            )), false)->isSuccessful();
             if (!$removed) {
                 $output->writeln(sprintf(
                     '        %s: the new release was left in place, it is still live or could not be removed',
@@ -568,8 +618,15 @@ class DeployCommand extends AbstractCommand implements SignalableCommandInterfac
 
     protected function releaseLock(): void
     {
-        $this->hostLock?->release();
+        $failed = $this->hostLock?->release() ?? [];
         $this->hostLock = null;
+        if ($failed !== []) {
+            $this->output?->writeln([sprintf(
+                '    <fg=red>Unable to unlock host(s): %s.</> Run "mage deploy:unlock %s" before the next deployment.',
+                implode(', ', $failed),
+                $this->runtime->getEnvironment()
+            ), '']);
+        }
     }
 
     /**
@@ -591,7 +648,16 @@ class DeployCommand extends AbstractCommand implements SignalableCommandInterfac
 
         if ($revertBranch) {
             $gitPath = $this->runtime->getVar('git_path', 'git');
-            $this->runtime->runLocalCommand(sprintf('%s checkout %s', $gitPath, Shell::arg($revertBranch)));
+            $cmdCheckout = sprintf('%s checkout %s', $gitPath, Shell::arg($revertBranch));
+            if (!$this->runtime->runLocalCommand($cmdCheckout)->isSuccessful()) {
+                $output->writeln([
+                    sprintf(
+                        '    <fg=red>Unable to go back to "%s".</> The next deployment may send the wrong code,',
+                        OutputFormatter::escape($revertBranch)
+                    ),
+                    sprintf('    run this command before it: %s', OutputFormatter::escape($cmdCheckout)),
+                ]);
+            }
         }
         $output->writeln('');
     }

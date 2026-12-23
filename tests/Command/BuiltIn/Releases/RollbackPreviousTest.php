@@ -25,8 +25,9 @@ class RollbackPreviousTest extends TestCase
 
     private static function switchTo(string $host, string $release): string
     {
-        return self::SSH . $host . ' "cd /var/www/test && ln -sfn releases/' . $release
-            . ' current.tmp && ( mv -fT current.tmp current || ( ( [ -L current ] || [ ! -d current ] ) && mv -fh current.tmp current ) )"';
+        return self::SSH . $host . ' "sh -c \'cd /var/www/test && { [ -L current ] || [ ! -d current ]; }'
+            . ' && ln -sfn releases/' . $release . ' current.tmp'
+            . ' && { mv -fT current.tmp current || mv -fh current.tmp current; } && [ ! -L current.tmp ]\'"';
     }
 
     /**

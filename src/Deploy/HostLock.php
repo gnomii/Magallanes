@@ -29,6 +29,9 @@ class HostLock
     /** @var string[] Hosts locked by this instance */
     private array $lockedHosts = [];
 
+    /** Host whose lock was being taken when mage was interrupted: nobody knows if it was */
+    private ?string $uncertainHost = null;
+
     public function __construct(private Runtime $runtime)
     {
     }
@@ -53,6 +56,7 @@ class HostLock
             $this->runtime->setWorkingHost($host);
             try {
                 $hostPath = $this->runtime->getHostPath();
+                $this->createHostPath($hostPath);
                 $lockDir = $hostPath . '/' . self::DIRECTORY;
                 $cmdLock = sprintf(
                     'mkdir -p %s && mkdir %s && echo %s > %s',
@@ -64,6 +68,9 @@ class HostLock
 
                 $process = $this->runtime->runRemoteCommand($cmdLock, false);
                 if (!$process->isSuccessful()) {
+                    if ($this->runtime->getInterruption()->isRequested()) {
+                        $this->uncertainHost = $host;
+                    }
                     $holder = $this->readHolder($lockDir);
                     if ($holder !== $this->runtime->getLockSignature()) {
                         throw $this->lockedException($host, $holder, $process->getErrorOutput());
@@ -84,12 +91,39 @@ class HostLock
     }
 
     /**
-     * Unlocks the hosts locked by this instance
+     * Rsync copies without sudo: the folder must belong to the user when that is possible
      */
-    public function release(): void
+    private function createHostPath(string $hostPath): void
     {
-        $this->remove($this->lockedHosts);
+        if ($this->runtime->getEnvOption('sudo', false) !== true || $this->runtime->getEnvOption('releases', false)) {
+            return;
+        }
+
+        $cmdCreate = sprintf('[ -d %1$s ] || mkdir -p %1$s 2>/dev/null || true', Shell::arg($hostPath));
+        $this->runtime->runRemoteCommand(Shell::script($cmdCreate), false, useSudo: false);
+    }
+
+    /**
+     * Unlocks the hosts locked by this instance
+     *
+     * @return string[] The hosts where the lock could not be removed
+     */
+    public function release(): array
+    {
+        if ($this->uncertainHost !== null) {
+            $this->runtime->setWorkingHost($this->uncertainHost);
+            $lockDir = $this->runtime->getHostPath() . '/' . self::DIRECTORY;
+            if ($this->readHolder($lockDir) === $this->runtime->getLockSignature()) {
+                $this->lockedHosts[] = $this->uncertainHost;
+            }
+            $this->runtime->setWorkingHost(null);
+            $this->uncertainHost = null;
+        }
+
+        $failed = $this->remove($this->lockedHosts);
         $this->lockedHosts = [];
+
+        return $failed;
     }
 
     /**

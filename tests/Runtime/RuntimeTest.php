@@ -228,6 +228,26 @@ class RuntimeTest extends TestCase
         );
     }
 
+    public function testLogThatCannotBeWrittenDoesNotStopTheRun(): void
+    {
+        $logger = new class extends \Psr\Log\AbstractLogger {
+            public int $calls = 0;
+
+            public function log($level, string|\Stringable $message, array $context = []): void
+            {
+                $this->calls++;
+                throw new \UnexpectedValueException('No space left on device');
+            }
+        };
+        $runtime = new RuntimeMockup();
+        $runtime->setLogger($logger);
+
+        $runtime->log('first');
+        $runtime->log('second');
+
+        $this->assertSame(1, $logger->calls);
+    }
+
     private function remoteCommand(RuntimeMockup $runtime, string $command): string
     {
         $runtime->setConfiguration(['environments' => ['test' => ['user' => 'tester', 'hosts' => ['web1']]]]);

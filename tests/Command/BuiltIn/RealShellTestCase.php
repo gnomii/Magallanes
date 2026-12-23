@@ -122,10 +122,15 @@ abstract class RealShellTestCase extends TestCase
     }
 
     /**
+     * The content of releases/, without the markers left by failed deployments
+     *
      * @return string[]
      */
     protected function releases(): array
     {
-        return array_map(basename(...), glob($this->host . '/releases/*') ?: []);
+        $entries = array_map(basename(...), glob($this->host . '/releases/*') ?: []);
+
+        return array_values(array_filter($entries, fn (string $entry): bool => !str_ends_with($entry, '.incomplete')
+            || in_array(basename($entry, '.incomplete'), $entries, true)));
     }
 }

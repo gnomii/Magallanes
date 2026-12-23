@@ -49,7 +49,19 @@ CHANGELOG for 5.X
   * New: `releases:list` shows the branch or tag, the commit and the user of each release, kept on the hosts in `releases/<id>.info`.
   * New: `mage check <env>` lists what would make a deployment fail: SSH connection, write access, lock, missing programs, unknown tasks. Custom tasks can name their programs with `getRequiredTools()` and `getRequiredLocalTools()`.
   * New: `ssh.multiplex` option (default `false`): the commands of a run share one SSH connection per host, closed at the end.
-  * Change: the release cleanup removes the old releases with one command, and `deploy/release/shared` uses two commands whatever the number of entries; no entry is linked when one of them is refused.
+  * Change: the release cleanup removes the old releases with one command, and so does `deploy/release/shared` for all its entries. Each entry is checked again right before it is linked.
+  * Fix: a release that could not be entirely removed keeps its `.incomplete` marker, so that `releases:rollback` refuses it.
+  * Fix: a command stopped by its timeout or by a signal is stopped with all the processes it started; Ctrl-C during `scp` or `rsync` stops the copy at once.
+  * Fix: text printed by the shell of a host when it starts no longer breaks the way back to the previous release, nor hides a refused `shared` entry.
+  * Fix: the switch is checked after `mv`, works for users whose shell is `fish`, and refuses a real folder in place of the symlink with `symlink_atomic: false` too.
+  * Fix: `exclude: ./file` had no effect with `rsync`, the file was sent to the hosts. Files already there have to be removed by hand.
+  * Fix: a `host_path` starting with `~/` may contain spaces and accents.
+  * Fix: with `sudo: true` and `rsync`, a new `host_path` is created by the SSH user when possible. For a folder already created by root, run `chown` on the host.
+  * Fix: a log that cannot be written (full disk) no longer prevents from recovering and unlocking the hosts, and a lock that could not be removed is reported.
+  * Fix: a misspelled task stops `deploy` and `releases:rollback` before anything runs, instead of when its stage starts.
+  * Fix: a failed deployment that cannot check out the original branch again says so.
+  * Fix: with `sudo: true` and `rsync`, `mage check` tells when the SSH user cannot write in `host_path`.
+  * Fix: Ctrl-C during `check`, `releases:list` or `deploy:unlock` never exits with `0`, whatever the version of Symfony. `mage` starts without the `phar` extension.
   * **Deprecated**: the configuration file is now `.mage.yaml`. `.mage.yml` is still read, with a warning, when there is no `.mage.yaml`; if both exist, `.mage.yml` is ignored.
 
 * 5.0.0 (2022-04-15)

@@ -62,7 +62,7 @@ final class Preflight
     {
         $this->runtime->setWorkingHost($host);
         try {
-            return $this->checkConnection() ?? $this->checkContent();
+            return $this->checkConnection() ?? [...$this->checkCopy(), ...$this->checkContent()];
         } finally {
             $this->runtime->setWorkingHost(null);
         }
@@ -179,6 +179,34 @@ final class Preflight
     }
 
     /**
+     * Rsync copies as the SSH user, even when the commands use sudo
+     *
+     * @return string[]
+     */
+    private function checkCopy(): array
+    {
+        if ($this->runtime->getEnvOption('sudo', false) !== true || $this->runtime->getEnvOption('releases', false)) {
+            return [];
+        }
+
+        $script = sprintf(
+            'd=%s; while [ ! -e "$d" ] && [ "$d" != / ] && [ "$d" != . ]; do d=$(dirname "$d"); done;'
+                . ' if [ -d "$d" ] && { [ ! -w "$d" ] || [ ! -x "$d" ]; }; then echo "mage-write:$d"; fi',
+            Shell::arg($this->runtime->getHostPath())
+        );
+        $process = $this->runtime->runRemoteCommand(Shell::script($script), false, self::TIMEOUT, false);
+        if (preg_match('/mage-write:(.*)$/m', $process->getOutput(), $match) !== 1) {
+            return [];
+        }
+
+        return [sprintf(
+            '"%s" is not writable by "%s", rsync copies the files without sudo',
+            $this->firstLine($match[1]),
+            $this->runtime->getEnvString('user', $this->runtime->getCurrentUser())
+        )];
+    }
+
+    /**
      * @return string[]
      */
     private function checkContent(): array
@@ -245,7 +273,9 @@ final class Preflight
             if ($this->runtime->getEnvOption('symlink_atomic', true) !== false) {
                 // Tried in a temporary folder, "mv" has no other way to tell
                 $script[] = 'if t=$(mktemp -d); then ln -s old "$t/a"; ln -s new "$t/b";'
-                    . ' mv -fT "$t/a" "$t/b" 2>/dev/null || mv -fh "$t/a" "$t/b" 2>/dev/null || echo mv;'
+                    . ' mv -fT "$t/a" "$t/b" >/dev/null 2>&1 || mv -fh "$t/a" "$t/b" >/dev/null 2>&1;'
+                    // Not its exit code: the "mv" written in Rust takes -h for a request of help
+                    . ' if [ -L "$t/a" ]; then echo mv; fi;'
                     . ' rm -rf "$t"; fi';
             }
         }

@@ -54,32 +54,31 @@ class ReleaseTask extends AbstractTask implements ExecuteOnRollbackInterface
         }
 
         /** @var Process $process */
-        $process = $this->runtime->runRemoteCommand($cmdLinkRelease, false, $this->runtime->getTimeout('release'));
+        $process = $this->runtime->runRemoteCommand(
+            Shell::script($cmdLinkRelease),
+            false,
+            $this->runtime->getTimeout('release')
+        );
         return $process->isSuccessful();
     }
 
     /**
-     * Command pointing the release symlink to $target, relative to the host path.
+     * Script for sh pointing the release symlink to $target, relative to the host path, only if it exists when
+     * $checkTarget is true.
+     * A real folder in place of the symlink is refused: the new link would be created inside it.
      * By default the link is created aside then renamed over the symlink, so it never disappears.
-     * The option of "mv" that replaces a link to a folder, instead of moving into it, is -T on Linux and -h on BSD;
-     * with the latter, a real folder has to be refused first. Parentheses suit both sh and csh.
+     * The option of "mv" that replaces a link to a folder, instead of moving into it, is -T on Linux and -h on BSD.
+     * The link aside must be gone: with the "mv" written in Rust, -h prints the help and succeeds.
      */
-    public static function buildSwitchCommand(Runtime $runtime, string $target): string
+    public static function buildSwitchCommand(Runtime $runtime, string $target, bool $checkTarget = false): string
     {
         $symlink = $runtime->getEnvString('symlink', 'current');
-
-        if ($runtime->getEnvOption('symlink_atomic', true) === false) {
-            return sprintf(
-                'cd %s && ln -snf %s %s',
-                Shell::arg($runtime->getHostPath()),
-                Shell::arg($target),
-                Shell::arg($symlink)
-            );
-        }
+        $switch = $runtime->getEnvOption('symlink_atomic', true) === false
+            ? 'ln -snf %2$s %4$s'
+            : 'ln -sfn %2$s %3$s && { mv -fT %3$s %4$s || mv -fh %3$s %4$s; } && [ ! -L %3$s ]';
 
         return sprintf(
-            'cd %1$s && ln -sfn %2$s %3$s'
-                . ' && ( mv -fT %3$s %4$s || ( ( [ -L %4$s ] || [ ! -d %4$s ] ) && mv -fh %3$s %4$s ) )',
+            'cd %1$s && ' . ($checkTarget ? '[ -e %2$s ] && ' : '') . '{ [ -L %4$s ] || [ ! -d %4$s ]; } && ' . $switch,
             Shell::arg($runtime->getHostPath()),
             Shell::arg($target),
             Shell::arg($symlink . '.tmp'),

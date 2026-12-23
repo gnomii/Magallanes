@@ -14,7 +14,12 @@ namespace Mage\Tests;
 
 use Mage\MageApplication;
 use Mage\Runtime\Exception\RuntimeException;
+use Symfony\Component\Console\ConsoleEvents;
+use Symfony\Component\Console\Event\ConsoleTerminateEvent;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\Console\Tester\ApplicationTester;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Exception;
 use PHPUnit\Framework\TestCase;
 
@@ -76,5 +81,30 @@ class MageApplicationTest extends TestCase
         $tester->run(['command' => 'foo'], ['decorated' => false]);
 
         $this->assertStringContainsString('Oops, exception thrown while running command foo', $tester->getDisplay());
+    }
+
+    public function testCommandStoppedByASignalNeverSucceeds(): void
+    {
+        $application = new class (__DIR__ . '/Resources/basic.yml') extends MageApplication {
+            public ?EventDispatcherInterface $dispatcher = null;
+
+            public function setDispatcher(EventDispatcherInterface $dispatcher): void
+            {
+                $this->dispatcher = $dispatcher;
+                parent::setDispatcher($dispatcher);
+            }
+        };
+
+        foreach ([[0, 2, 130], [7, 2, 7], [0, null, 0]] as [$code, $signal, $expected]) {
+            $event = new ConsoleTerminateEvent(
+                $application->find('check'),
+                new ArrayInput([]),
+                new NullOutput(),
+                $code,
+                $signal
+            );
+            $application->dispatcher?->dispatch($event, ConsoleEvents::TERMINATE);
+            $this->assertSame($expected, $event->getExitCode());
+        }
     }
 }

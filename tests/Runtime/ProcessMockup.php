@@ -78,6 +78,10 @@ class ProcessMockup extends Process
             return $this->forceOutput[$this->commandline];
         }
 
+        if (str_contains($this->commandline, 'mage-current')) {
+            return "mage-current:\n";
+        }
+
         if ($this->commandline == 'git symbolic-ref --short -q HEAD || git rev-parse HEAD') {
             return 'master';
         }

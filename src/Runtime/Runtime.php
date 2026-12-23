@@ -441,8 +441,19 @@ class Runtime
      */
     public function log(string $message, string $level = LogLevel::DEBUG): void
     {
-        if ($this->logger instanceof LoggerInterface) {
+        if (!$this->logger instanceof LoggerInterface) {
+            return;
+        }
+
+        try {
             $this->logger->log($level, $message);
+        } catch (\Throwable $exception) {
+            // Such as a full disk: the hosts still have to be recovered and unlocked
+            $this->logger = null;
+            file_put_contents('php://stderr', sprintf(
+                "Warning: the log stops here, it cannot be written: %s\n",
+                explode("\n", $exception->getMessage())[0]
+            ));
         }
     }
 
@@ -481,7 +492,7 @@ class Runtime
     /**
      * Executes a command remotely, if jail is true, it will run inside the Host Path and the Release (if available)
      */
-    public function runRemoteCommand(string $cmd, bool $jail, int $timeout = 120): Process
+    public function runRemoteCommand(string $cmd, bool $jail, int $timeout = 120, bool $useSudo = true): Process
     {
         $user = $this->getEnvString('user', $this->getCurrentUser());
         $sudo = $this->getEnvOption('sudo', false);
@@ -489,7 +500,7 @@ class Runtime
         $sshConfig = $this->getSSHConfig();
 
         $cmdDelegate = $cmd;
-        if ($sudo === true) {
+        if ($sudo === true && $useSudo) {
             $cmdDelegate = Shell::sudo($cmd);
         }
 
@@ -504,7 +515,7 @@ class Runtime
         $cmdLocal = sprintf(
             'ssh -p %d %s %s@%s %s',
             $sshConfig['port'],
-            $sshConfig['flags'],
+            $sshConfig['flags'] . $this->getSharedConnectionFlags(),
             $user,
             $host,
             $this->quoteForLocalShell($cmdDelegate)
@@ -597,22 +608,31 @@ class Runtime
         $sshConfig = $this->getEnvOption('ssh', []);
         $sshConfig = is_array($sshConfig) ? $sshConfig : [];
 
-        $port = $this->getHostPort() ?? Value::int($sshConfig['port'] ?? null, 22);
         $flags = Value::string($sshConfig['flags'] ?? null, self::DEFAULT_SSH_FLAGS);
-        $scpFlags = Value::string($sshConfig['scp_flags'] ?? null, $flags);
-
-        $shared = '';
-        if (($sshConfig['multiplex'] ?? false) === true && $this->canShareConnections()) {
-            $user = $this->getEnvString('user', $this->getCurrentUser());
-            $shared = $this->getSshConnections()->getFlags(sprintf('%s@%s:%d', $user, $this->getHostName(), $port));
-        }
 
         return [
-            'port' => $port,
-            'flags' => $flags . $shared,
-            'scp_flags' => $scpFlags . $shared,
+            'port' => $this->getHostPort() ?? Value::int($sshConfig['port'] ?? null, 22),
+            'flags' => $flags,
+            'scp_flags' => Value::string($sshConfig['scp_flags'] ?? null, $flags),
             'timeout' => Value::int($sshConfig['timeout'] ?? null, 300),
         ];
+    }
+
+    /**
+     * Options to add to the flags of ssh, scp and rsync to share the connection to the working host, with a leading
+     * space. Only for commands to that host: whatever the destination, ssh sends the command to the shared one.
+     */
+    public function getSharedConnectionFlags(): string
+    {
+        $sshConfig = $this->getEnvOption('ssh', []);
+        if (!is_array($sshConfig) || ($sshConfig['multiplex'] ?? false) !== true || !$this->canShareConnections()) {
+            return '';
+        }
+
+        $user = $this->getEnvString('user', $this->getCurrentUser());
+        $port = $this->getSSHConfig()['port'];
+
+        return $this->getSshConnections()->getFlags(sprintf('%s@%s:%d', $user, $this->getHostName(), $port));
     }
 
     /**
@@ -629,11 +649,15 @@ class Runtime
     }
 
     /**
-     * The ssh of Windows cannot share a connection, and --dry-run opens none
+     * The ssh of Windows cannot share a connection, and --dry-run opens none. An ssh through a shared connection
+     * stops on Ctrl-C, which the cleanup must not do
      */
     private function canShareConnections(): bool
     {
-        return !$this->isWindows() && !$this->isDryRun() && $this->getWorkingHost() !== null;
+        return !$this->isWindows()
+            && !$this->isDryRun()
+            && !$this->getInterruption()->isCleaningUp()
+            && $this->getWorkingHost() !== null;
     }
 
     /**

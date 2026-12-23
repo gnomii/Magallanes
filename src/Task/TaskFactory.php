@@ -93,6 +93,19 @@ class TaskFactory
     }
 
     /**
+     * Whether a name cannot be a task. The class of a custom task is given the benefit of the doubt and not loaded:
+     * "pre-deploy" may still install it, or check out another version of it
+     *
+     * @param string|mixed[] $name
+     */
+    public function isUnknown(mixed $name): bool
+    {
+        $name = is_array($name) ? strval(array_key_first($name)) : Value::string($name);
+
+        return !array_key_exists($name, $this->registeredTasks) && !str_contains($name, '\\') && !class_exists($name);
+    }
+
+    /**
      * Load BuiltIn Tasks
      */
     protected function loadBuiltInTasks(): void

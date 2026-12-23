@@ -23,6 +23,7 @@ use Monolog\Logger;
 use Monolog\Handler\StreamHandler;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Console\Event\ConsoleErrorEvent;
+use Symfony\Component\Console\Event\ConsoleTerminateEvent;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Yaml\Parser;
@@ -73,6 +74,15 @@ class MageApplication extends Application
             );
             $exitCode = $event->getExitCode();
             $event->setError(new \LogicException('Caught exception', $exitCode, $event->getError()));
+        });
+
+        $dispatcher->addListener(ConsoleEvents::TERMINATE, function (ConsoleTerminateEvent $event): void {
+            // Before Symfony 8.2, a command stopped by Ctrl-C ends with 0: "check && deploy" would deploy
+            $signal = $event->getInterruptingSignal();
+            if ($signal !== null && $event->getExitCode() === 0) {
+                $event->setExitCode(128 + $signal);
+            }
+            $this->runtime->closeConnections();
         });
 
         $this->runtime = $this->instantiateRuntime();

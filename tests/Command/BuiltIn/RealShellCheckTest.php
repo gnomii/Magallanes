@@ -128,6 +128,30 @@ class RealShellCheckTest extends RealShellTestCase
         $this->assertFileExists($this->root . '/sudo');
     }
 
+    public function testWithSudoTheUserMustStillBeAbleToCopy(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('root can write everywhere');
+        }
+
+        // Stands for root, who can write everywhere
+        $this->script('sudo', "#!/bin/sh\nchmod 755 '" . $this->host . "'\n\"\$@\"\ncode=\$?\n"
+            . "chmod 555 '" . $this->host . "'\nexit \$code");
+        $this->script('rsync', "#!/bin/sh\nexit 0");
+        $options = ['sudo' => true, 'releases' => false, 'host_path' => $this->host . '/app'];
+        $problem = sprintf('"%s" is not writable by "tester"', $this->host);
+        chmod($this->host, 0555);
+        try {
+            $this->assertProblems($options, [$problem]);
+            chmod($this->host, 0755);
+            $this->filesystem->mkdir($this->host . '/app');
+            chmod($this->host, 0555);
+            $this->assertProblems($options, []);
+        } finally {
+            chmod($this->host, 0755);
+        }
+    }
+
     public function testMissingLocalToolAndUnknownTask(): void
     {
         $this->assertProblems(['tar_create_path' => 'no-such-tar', 'post-deploy' => ['no/such-task']], [

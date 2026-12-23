@@ -53,37 +53,40 @@ class SharedTask extends AbstractTask
             throw new SkipException();
         }
 
-        // All checked before the first one is linked, in one command each: a connection per entry would be slow
         $checks = [];
         $links = [];
         foreach ($entries as $index => [$path, $isDirectory]) {
-            $checks[] = $this->buildSymlinkCheck($path, $index);
-            $links[] = $this->buildLinkCommand($path, $isDirectory);
+            $check = $this->buildSymlinkCheck($path, $index);
+            $checks[] = $check;
+            // Checked again right before it is linked: for a host ignoring the case, "var/log/app" is inside a
+            // "var/Log" that was just linked, and its data would be deleted through that link
+            $links[] = $check . ' && ' . $this->buildLinkCommand($path, $isDirectory);
         }
 
-        $process = $this->runtime->runRemoteCommand(Shell::script(implode('; ', $checks)), false);
-        if (!$process->isSuccessful()) {
-            return false;
+        // One command for all: a connection per entry would be slow.
+        // The first use may move the data to another disk: each entry has the time of an extraction
+        $process = $this->runtime->runRemoteCommand(
+            Shell::script(sprintf(
+                'cd %s && %s',
+                Shell::arg($this->runtime->getHostPath()),
+                implode(' && ', [...$checks, ...$links])
+            )),
+            false,
+            $this->runtime->getTimeout('extract') * count($entries)
+        );
+        if ($process->isSuccessful()) {
+            return true;
         }
-        if (preg_match('/^symlink (\d+)\s*$/m', $process->getOutput(), $match) === 1) {
+
+        // The shell of the host may print some text before it, even on the same line
+        if (preg_match('/symlink (\d+)\s*$/m', $process->getOutput(), $match) === 1) {
             throw new ErrorException(sprintf(
                 '"%s" is a symbolic link, or inside one, in the release',
                 $entries[intval($match[1])][0] ?? ''
             ));
         }
 
-        // The first use may move the data to another disk: each entry has the time of an extraction
-        $process = $this->runtime->runRemoteCommand(
-            Shell::script(sprintf(
-                'cd %s && %s',
-                Shell::arg($this->runtime->getHostPath()),
-                implode(' && ', $links)
-            )),
-            false,
-            $this->runtime->getTimeout('extract') * count($entries)
-        );
-
-        return $process->isSuccessful();
+        return false;
     }
 
     /**
@@ -105,14 +108,15 @@ class SharedTask extends AbstractTask
     }
 
     /**
-     * Command printing the index of the entry when a level of the path is a symbolic link in the release.
+     * Command ending the script, after printing the index of the entry, when a level of the path is a symbolic
+     * link in the release. Run from the host path.
      * The entry itself may already be linked to the shared one, by another host with the same path.
      */
     private function buildSymlinkCheck(string $path, int $index): string
     {
-        $level = $this->runtime->getHostPath() . '/releases/' . $this->runtime->getReleaseId();
+        $level = 'releases/' . $this->runtime->getReleaseId();
         $entry = Shell::arg($level . '/' . $path);
-        $shared = Shell::arg($this->runtime->getHostPath() . '/shared/' . $path);
+        $shared = Shell::arg('shared/' . $path);
 
         // "&&" and "||" have the same precedence in a shell: the entry has to come first
         $test = sprintf('[ -L %1$s ] && [ ! %1$s -ef %2$s ]', $entry, $shared);
@@ -121,7 +125,7 @@ class SharedTask extends AbstractTask
             $test .= sprintf(' || [ -L %s ]', Shell::arg($level));
         }
 
-        return sprintf('if %s; then echo symlink %d; fi', $test, $index);
+        return sprintf('if %s; then echo symlink %d; exit 1; fi', $test, $index);
     }
 
     /**

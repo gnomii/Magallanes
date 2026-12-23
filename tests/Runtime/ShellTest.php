@@ -31,6 +31,9 @@ class ShellTest extends TestCase
             'home path' => ['~/app', '~/app'],
             'release id' => ['20170101015110', '20170101015110'],
             'space' => ['/var/www/my app', "'/var/www/my app'"],
+            'home path to quote' => ['~/café', "~/'café'"],
+            'home of a user' => ['~bob/my app', "~bob/'my app'"],
+            'not a home' => ['~my app/x', "'~my app/x'"],
             'glob' => ['./var/cache/*', "'./var/cache/*'"],
             'variable' => ['$HOME', "'\$HOME'"],
             'single quote' => ["it's", "'it'\\''s'"],
@@ -78,7 +81,12 @@ class ShellTest extends TestCase
             $ranCommands
         );
         $this->assertContains(
-            $ssh . "\"sudo sh -c 'cd '\\\\''/var/www/my app'\\\\'' && ln -sfn releases/1234567890 current.tmp && ( mv -fT current.tmp current || ( ( [ -L current ] || [ ! -d current ] ) && mv -fh current.tmp current ) ) && rm -f releases/1234567890.incomplete'\"",
+            $ssh . '"' . addcslashes(Shell::sudo(Shell::script(
+                "cd '/var/www/my app' && { [ -L current ] || [ ! -d current ]; }"
+                    . ' && ln -sfn releases/1234567890 current.tmp'
+                    . ' && { mv -fT current.tmp current || mv -fh current.tmp current; } && [ ! -L current.tmp ]'
+                    . ' && rm -f releases/1234567890.incomplete'
+            )), '\\"$`') . '"',
             $ranCommands
         );
         $this->assertContains(

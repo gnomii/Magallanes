@@ -132,7 +132,7 @@ class DeployCommandFixesTest extends TestCase
 
         $ranCommands = $runtime->getRanCommands();
         $this->assertEquals([
-            self::SSH . ' tester@testhost "[ ! /var/www/test/current -ef /var/www/test/releases/1234567890 ] && rm -rf /var/www/test/releases/1234567890 /var/www/test/releases/1234567890.incomplete /var/www/test/releases/1234567890.info"',
+            self::SSH . ' tester@testhost "sh -c \'[ ! /var/www/test/current -ef /var/www/test/releases/1234567890 ] && { touch /var/www/test/releases/1234567890.incomplete; rm -rf /var/www/test/releases/1234567890 /var/www/test/releases/1234567890.info; }\'"',
             'rm -f /tmp/mageXYZ',
             'git checkout master',
             self::SSH . ' tester@testhost "rm -rf /var/www/test/.mage.lock"',
@@ -161,7 +161,7 @@ class DeployCommandFixesTest extends TestCase
         ));
 
         $this->assertEquals(
-            [self::SSH . ' tester@pollutedhost "rm -rf /var/www/test/releases/20170101015110"'],
+            [self::SSH . ' tester@pollutedhost "touch /var/www/test/releases/20170101015110.incomplete; rm -rf /var/www/test/releases/20170101015110 && rm -f /var/www/test/releases/20170101015110.incomplete"'],
             $deletions
         );
         $this->assertEquals(0, $tester->getStatusCode());

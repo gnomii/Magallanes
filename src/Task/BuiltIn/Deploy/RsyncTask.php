@@ -64,7 +64,7 @@ class RsyncTask extends AbstractTask
         $cmdRsync = sprintf(
             'rsync -e "ssh -p %d %s" %s %s %s %s',
             $sshConfig['port'],
-            $sshConfig['flags'],
+            $sshConfig['flags'] . $this->runtime->getSharedConnectionFlags(),
             $flags,
             $excludes,
             Shell::arg($from),
@@ -76,13 +76,31 @@ class RsyncTask extends AbstractTask
         return $process->isSuccessful();
     }
 
+    /**
+     * "./file" is the one at the root of "from". Tar understands it, rsync would never match it and wants "/file"
+     */
+    private function anchor(string $exclude): string
+    {
+        if (!str_starts_with($exclude, './') || $exclude === './') {
+            return $exclude;
+        }
+
+        // Without a trailing slash, the folder itself is copied and the paths start with its name
+        $folder = basename($this->runtime->getEnvString('from', './'));
+        $prefix = preg_match('#(/|^\.{1,2}|/\.{1,2})$#D', $this->runtime->getEnvString('from', './')) === 1
+            ? '/'
+            : '/' . $folder . '/';
+
+        return $prefix . substr($exclude, 2);
+    }
+
     protected function getExcludes(): string
     {
         $excludes = Value::stringList($this->runtime->getMergedOption('exclude'));
         // The lock of this deployment is in the target: "--delete" must not remove it
         $excludes = array_merge(
             ['.git', '/' . HostLock::DIRECTORY],
-            array_filter($excludes, fn (string $exclude): bool => $exclude !== '')
+            array_map($this->anchor(...), array_filter($excludes, fn (string $exclude): bool => $exclude !== ''))
         );
 
         return implode(' ', array_map(fn (string $exclude): string => '--exclude=' . Shell::arg($exclude), $excludes));

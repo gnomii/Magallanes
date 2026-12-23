@@ -80,7 +80,7 @@ class DryRunAndVerboseTest extends TestCase
 
         $this->assertSame([], $commands);
         $this->assertStringContainsString(
-            '[dry-run] ' . self::SSH . '"cd /var/www/test && ln -sfn releases/20170101015115 current.tmp',
+            '[dry-run] ' . self::SSH . '"sh -c \'cd /var/www/test && { [ -L current ] || [ ! -d current ]; } && ln -sfn releases/20170101015115 current.tmp',
             $tester->getDisplay()
         );
         $this->assertSame(0, $tester->getStatusCode());

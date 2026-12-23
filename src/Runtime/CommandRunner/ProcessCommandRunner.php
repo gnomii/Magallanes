@@ -49,6 +49,7 @@ class ProcessCommandRunner implements CommandRunnerInterface
                 $onOutput(Process::ERR, $reason);
             }
         } finally {
+            $process->waitForStopped();
             $this->interruption->setCommand(null);
         }
 
@@ -61,9 +62,9 @@ class ProcessCommandRunner implements CommandRunnerInterface
      *
      * @param (callable(string, string): void)|null $onOutput
      */
-    private function startShielded(Process $process, ?callable $onOutput): void
+    private function startShielded(CommandProcess $process, ?callable $onOutput): void
     {
-        $signals = $this->interruption->getShieldedSignals();
+        $signals = $this->interruption->getShieldedSignals($process);
         if ($signals === []) {
             $process->start($onOutput);
             return;

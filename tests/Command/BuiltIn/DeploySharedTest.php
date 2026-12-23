@@ -24,14 +24,15 @@ class DeploySharedTest extends TestCase
     private const SSH = 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost ';
     private const RELEASE = 'releases/1234567890';
 
-    private const CHECKS = self::SSH . '"sh -c \'if [ -L /var/www/test/' . self::RELEASE . '/var/log ]'
-        . ' && [ ! /var/www/test/' . self::RELEASE . '/var/log -ef /var/www/test/shared/var/log ]'
-        . ' || [ -L /var/www/test/' . self::RELEASE . '/var ]; then echo symlink 0; fi;'
-        . ' if [ -L /var/www/test/' . self::RELEASE . '/.env.local ]'
-        . ' && [ ! /var/www/test/' . self::RELEASE . '/.env.local -ef /var/www/test/shared/.env.local ];'
-        . ' then echo symlink 1; fi\'"';
+    private const CHECK_DIR = 'if [ -L ' . self::RELEASE . '/var/log ]'
+        . ' && [ ! ' . self::RELEASE . '/var/log -ef shared/var/log ]'
+        . ' || [ -L ' . self::RELEASE . '/var ]; then echo symlink 0; exit 1; fi';
+
+    private const CHECK_FILE = 'if [ -L ' . self::RELEASE . '/.env.local ]'
+        . ' && [ ! ' . self::RELEASE . '/.env.local -ef shared/.env.local ]; then echo symlink 1; exit 1; fi';
 
     private const LINKS = self::SSH . '"sh -c \'cd /var/www/test'
+        . ' && ' . self::CHECK_DIR . ' && ' . self::CHECK_FILE . ' && ' . self::CHECK_DIR
         . ' && if [ ! -e shared/var/log ]; then mkdir -p shared/var'
         . ' && if [ -e ' . self::RELEASE . '/var/log ]; then rm -rf shared/var/log.mage.tmp'
         . ' && mv ' . self::RELEASE . '/var/log shared/var/log.mage.tmp && mv shared/var/log.mage.tmp shared/var/log;'
@@ -40,6 +41,7 @@ class DeploySharedTest extends TestCase
         . ' && ln -s ../../../shared/var/log ' . self::RELEASE . '/var/log'
         . ' && { [ ' . self::RELEASE . '/var/log -ef shared/var/log ]'
         . ' || ln -sfn \"\$(pwd -P)\"/shared/var/log ' . self::RELEASE . '/var/log; }'
+        . ' && ' . self::CHECK_FILE
         . ' && if [ ! -e shared/.env.local ]; then mkdir -p shared'
         . ' && if [ -e ' . self::RELEASE . '/.env.local ]; then rm -rf shared/.env.local.mage.tmp'
         . ' && mv ' . self::RELEASE . '/.env.local shared/.env.local.mage.tmp'
@@ -73,10 +75,7 @@ class DeploySharedTest extends TestCase
 
         $untar = array_search(self::SSH . '"rm /var/www/test/' . self::RELEASE . '/mageXYZ"', $commands, true);
         $this->assertIsInt($untar);
-        $this->assertSame(
-            [self::CHECKS, self::LINKS],
-            array_slice($commands, $untar + 1, 2)
-        );
+        $this->assertSame(self::LINKS, $commands[$untar + 1]);
         $this->assertStringContainsString('[Release] Linking shared files and directories ... OK', $tester->getDisplay());
         $this->assertSame(0, $tester->getStatusCode());
     }

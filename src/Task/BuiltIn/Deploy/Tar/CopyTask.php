@@ -77,7 +77,7 @@ class CopyTask extends AbstractTask
         $cmdCopy = sprintf(
             'scp -P %d %s %s %s',
             $sshConfig['port'],
-            $sshConfig['scp_flags'],
+            $sshConfig['scp_flags'] . $this->runtime->getSharedConnectionFlags(),
             Shell::arg($tarLocal),
             Shell::arg(sprintf('%s@%s:%s/%s', $user, $host, $targetDir, $tarRemote))
         );

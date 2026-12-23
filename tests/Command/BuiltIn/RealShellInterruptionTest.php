@@ -105,7 +105,8 @@ class RealShellInterruptionTest extends RealShellTestCase
      */
     private function pause(): string
     {
-        return sprintf("while [ ! -e '%s/resume' ]; do sleep 0.05; done", $this->root);
+        // Through sh: the shell of the host may be csh
+        return sprintf("sh -c \"while [ ! -e '%s/resume' ]; do sleep 0.05; done\"", $this->root);
     }
 
     private function resume(): void
@@ -143,6 +144,18 @@ class RealShellInterruptionTest extends RealShellTestCase
         $start = microtime(true);
         $process = $this->start(['on-deploy' => $this->exec('exec sleep 20')]);
         $this->ctrlC($process, 'waiting for the current command');
+        $this->ctrlC($process, 'Stopping the current command');
+
+        $this->assertRecovered($process);
+        $this->assertLessThan(10, microtime(true) - $start);
+    }
+
+    public function testCtrlCStopsACopyAtOnce(): void
+    {
+        $start = microtime(true);
+        // Like the real one: Ctrl-C is not ignored, and it waits for an ssh that does ignore it
+        $this->script('scp', sprintf("#!/bin/bash\nsleep 20 &\ntrap 'wait' INT\ntouch '%s/started'\nwait", $this->root));
+        $process = $this->start([]);
         $this->ctrlC($process, 'Stopping the current command');
 
         $this->assertRecovered($process);

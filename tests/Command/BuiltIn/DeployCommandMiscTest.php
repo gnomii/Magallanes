@@ -91,19 +91,20 @@ class DeployCommandMiscTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $testCase = array(
-            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sudo sh -c \'mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo \'\\\\\'\'deployer 2026-12-22T10:00:00Z run-test\'\\\\\'\' > /var/www/test/.mage.lock/info\'"',
-            1 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
-            2 => 'git checkout test',
-            3 => 'git pull',
-            4 => 'composer install --optimize-autoloader',
-            5 => 'composer dump-autoload --optimize',
-            6 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=/.mage.lock --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./ tester@testhost:/var/www/test',
-            7 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && sudo bin/console cache:clear --env=dev"',
-            8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && sudo bin/console cache:warmup --env=dev"',
-            9 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && sudo bin/console assets:install web --env=dev --symlink --relative"',
-            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && sudo bin/console cache:pool:prune --env=dev"',
-            11 => 'git checkout master',
-            12 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sudo rm -rf /var/www/test/.mage.lock"',
+            0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'[ -d /var/www/test ] || mkdir -p /var/www/test 2>/dev/null || true\'"',
+            1 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sudo sh -c \'mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo \'\\\\\'\'deployer 2026-12-22T10:00:00Z run-test\'\\\\\'\' > /var/www/test/.mage.lock/info\'"',
+            2 => 'git symbolic-ref --short -q HEAD || git rev-parse HEAD',
+            3 => 'git checkout test',
+            4 => 'git pull',
+            5 => 'composer install --optimize-autoloader',
+            6 => 'composer dump-autoload --optimize',
+            7 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=/.mage.lock --exclude=\'/var/cache/*\' --exclude=\'/var/log/*\' --exclude=/web/app_dev.php ./ tester@testhost:/var/www/test',
+            8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && sudo bin/console cache:clear --env=dev"',
+            9 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && sudo bin/console cache:warmup --env=dev"',
+            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && sudo bin/console assets:install web --env=dev --symlink --relative"',
+            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && sudo bin/console cache:pool:prune --env=dev"',
+            12 => 'git checkout master',
+            13 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sudo rm -rf /var/www/test/.mage.lock"',
         );
 
         // Check total of Executed Commands
@@ -137,7 +138,7 @@ class DeployCommandMiscTest extends TestCase
             3 => 'git pull',
             4 => 'composer install --optimize-autoloader',
             5 => 'composer dump-autoload --optimize',
-            6 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=/.mage.lock --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./ tester@testhost:/var/www/test',
+            6 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=/.mage.lock --exclude=\'/var/cache/*\' --exclude=\'/var/log/*\' --exclude=/web/app_dev.php ./ tester@testhost:/var/www/test',
             7 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:warmup --env=dev"',
             8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console assets:install web --env=dev --symlink --relative"',
             9 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:pool:prune --env=dev"',
@@ -173,7 +174,7 @@ class DeployCommandMiscTest extends TestCase
             0 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test && mkdir /var/www/test/.mage.lock && echo \'deployer 2026-12-22T10:00:00Z run-test\' > /var/www/test/.mage.lock/info"',
             1 => 'composer install --optimize-autoloader',
             2 => 'composer dump-autoload --optimize',
-            3 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=/.mage.lock --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./ tester@testhost:/var/www/test',
+            3 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=/.mage.lock --exclude=\'/var/cache/*\' --exclude=\'/var/log/*\' --exclude=/web/app_dev.php ./ tester@testhost:/var/www/test',
             4 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
 
@@ -218,7 +219,7 @@ class DeployCommandMiscTest extends TestCase
             9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ tester@testhost:/var/www/test/releases/1234567890/mageXYZ',
             10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"',
             11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/mageXYZ"',
-            12 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "[ ! /var/www/test/current -ef /var/www/test/releases/1234567890 ] && rm -rf /var/www/test/releases/1234567890 /var/www/test/releases/1234567890.incomplete /var/www/test/releases/1234567890.info"',
+            12 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'[ ! /var/www/test/current -ef /var/www/test/releases/1234567890 ] && { touch /var/www/test/releases/1234567890.incomplete; rm -rf /var/www/test/releases/1234567890 /var/www/test/releases/1234567890.info; }\'"',
             13 => 'rm -f /tmp/mageXYZ',
             14 => 'git checkout master',
             15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
@@ -257,7 +258,7 @@ class DeployCommandMiscTest extends TestCase
             3 => 'git pull',
             4 => 'composer install --optimize-autoloader',
             5 => 'composer dump-autoload --optimize',
-            6 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=/.mage.lock --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./ tester@testhost:/var/www/test',
+            6 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=/.mage.lock --exclude=\'/var/cache/*\' --exclude=\'/var/log/*\' --exclude=/web/app_dev.php ./ tester@testhost:/var/www/test',
             7 => 'git checkout master',
             8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
@@ -294,7 +295,7 @@ class DeployCommandMiscTest extends TestCase
             2 => 'git pull',
             3 => 'composer install --optimize-autoloader',
             4 => 'composer dump-autoload --optimize',
-            5 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=/.mage.lock --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./ tester@testhost:/var/www/test',
+            5 => 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=/.mage.lock --exclude=\'/var/cache/*\' --exclude=\'/var/log/*\' --exclude=/web/app_dev.php ./ tester@testhost:/var/www/test',
             6 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:warmup --env=dev"',
             7 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console assets:install web --env=dev --symlink --relative"',
             8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test && bin/console cache:pool:prune --env=dev"',

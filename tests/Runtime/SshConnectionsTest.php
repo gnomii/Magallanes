@@ -73,23 +73,30 @@ class SshConnectionsTest extends TestCase
         }
     }
 
-    public function testOptionAppliesToSshAndScpAfterTheFlagsOfTheUser(): void
+    public function testSharedConnectionIsNotGivenToCustomTasks(): void
     {
-        $runtime = $this->getRuntime(['multiplex' => true, 'flags' => '-A', 'scp_flags' => '-O']);
+        $runtime = $this->getRuntime(['multiplex' => true, 'flags' => '-A']);
         $config = $runtime->getSSHConfig();
+        $flags = $runtime->getSharedConnectionFlags();
         $runtime->closeConnections();
 
-        $this->assertStringStartsWith('-A -o ControlMaster=auto ', $config['flags']);
-        $this->assertStringStartsWith('-O -o ControlMaster=auto ', $config['scp_flags']);
-        $this->assertSame($this->getSocket($config['flags']), $this->getSocket($config['scp_flags']));
+        // They may use these flags to reach another machine
+        $this->assertSame('-A', $config['flags']);
+        $this->assertStringStartsWith(' -o ControlMaster=auto ', $flags);
+    }
+
+    public function testNothingIsSharedDuringTheCleanup(): void
+    {
+        $runtime = $this->getRuntime(['multiplex' => true]);
+        $runtime->getInterruption()->beginCleanup();
+
+        $this->assertSame('', $runtime->getSharedConnectionFlags());
     }
 
     public function testNothingIsSharedByDefaultNorInDryRun(): void
     {
-        $this->assertSame('-A', $this->getRuntime(['flags' => '-A'])->getSSHConfig()['flags']);
-
-        $runtime = $this->getRuntime(['flags' => '-A', 'multiplex' => true])->setDryRun(true);
-        $this->assertSame('-A', $runtime->getSSHConfig()['flags']);
+        $this->assertSame('', $this->getRuntime([])->getSharedConnectionFlags());
+        $this->assertSame('', $this->getRuntime(['multiplex' => true])->setDryRun(true)->getSharedConnectionFlags());
     }
 
     /**

@@ -20,7 +20,7 @@ final class Shell
 {
     /**
      * Quotes an argument for the shell, only when it contains characters the shell would interpret.
-     * A leading "~" is kept unquoted so home relative paths keep working.
+     * A leading "~/" or "~user/" is kept unquoted so home relative paths keep working.
      */
     public static function arg(string $argument): string
     {
@@ -28,7 +28,12 @@ final class Shell
             return $argument;
         }
 
-        return escapeshellarg($argument);
+        if (preg_match('#^(~[A-Za-z0-9_\-.]*/)(.+)$#sD', $argument, $match) === 1) {
+            return $match[1] . self::arg($match[2]);
+        }
+
+        // escapeshellarg() drops the accents under the "C" locale, but knows how to quote for Windows
+        return DIRECTORY_SEPARATOR === '\\' ? escapeshellarg($argument) : self::quote($argument);
     }
 
     /**

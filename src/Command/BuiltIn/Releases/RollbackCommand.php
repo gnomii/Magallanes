@@ -72,6 +72,7 @@ class RollbackCommand extends DeployCommand
                 throw new RuntimeException('Releases are not enabled', ExitCode::RELEASES_DISABLED);
             }
 
+            $this->checkTasks($strategy);
             $this->acquireLock();
 
             $releaseToRollback = Value::nullableString($input->getArgument('release'));
@@ -122,11 +123,14 @@ class RollbackCommand extends DeployCommand
                 : $this->getExitCode($exception);
         } finally {
             $this->runtime->getInterruption()->beginCleanup();
-            if (!$rolledBack && !$this->dryRun) {
-                $this->recoverHosts($output);
+            try {
+                if (!$rolledBack && !$this->dryRun) {
+                    $this->recoverHosts($output);
+                }
+            } finally {
+                $this->releaseLock();
+                $this->finishDryRun($output);
             }
-            $this->releaseLock();
-            $this->finishDryRun($output);
         }
 
         $output->writeln('Finished <fg=blue>Magallanes</>');

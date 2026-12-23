@@ -72,7 +72,9 @@ problem found and exits with `123` if there is any. It changes nothing in
 - the tasks of the environment exist, and this machine has the programs they use
   (`ssh`, `scp` or `rsync`, `tar`, `git`...);
 - each host is reachable over SSH, and runs the commands with `sudo` if it is set;
-- `host_path`, `releases` and `shared` are writable, or can be created;
+- `host_path`, `releases` and `shared` are writable, or can be created; with
+  `sudo` and `rsync`, `host_path` must be writable by `user` itself, since the
+  copy does not use `sudo` (not checked with releases);
 - `current` is a symbolic link or does not exist, and `mv` supports `-T` or `-h` (tried
   in a temporary folder of the host) unless `symlink_atomic` is `false`;
 - no lock was left on the host;
@@ -170,7 +172,9 @@ is reported at once:
 - `host_path` missing while `hosts` is not empty, or containing `$` or a backtick;
 - stages that are not a list of tasks, task options that are not a map.
 
-Task names are checked when the deployment starts. Options for custom tasks
+Task names are checked when the deployment starts, before anything runs. The
+class of a custom task is only looked for when its stage starts, since
+`pre-deploy` may install it. Options for custom tasks
 belong in the task options (`- my/task: { option: value }`), not in the
 environment.
 
@@ -193,6 +197,11 @@ ones (`ssh`, `scp` and `rsync`) go through it:
 
 This saves the time of a connection per command; copying and extracting the
 files takes as long as before. To know that time, run `time ssh user@host true`.
+
+The final steps (going back after a failure, unlocking the hosts) use their own
+connections, which Ctrl-C does not cut. Custom tasks that build their own `ssh`
+command to the current host can add `$this->runtime->getSharedConnectionFlags()`
+to its flags; never for another machine, the command would run on the current host.
 
 The connections are closed when `mage` ends. If `mage` is killed, they close by
 themselves after 60 seconds without a command. Each run has its own connections:
@@ -222,8 +231,11 @@ is a failed command. Then, on the way out:
 2. with releases, if the failure happened before the release was live
    (`on-deploy` or `on-release`), the incomplete `releases/<id>` folder is
    removed from the hosts (never during a rollback, nor on a host where the
-   symlink still points to it);
-3. the local tarball is removed and the original branch is checked out again;
+   symlink still points to it). Its empty `releases/<id>.incomplete` marker
+   stays until a later cleanup: a command still running on the host could create
+   the folder again, and it must not pass for a good release;
+3. the local tarball is removed and the original branch is checked out again; if
+   that is not possible, the command to run by hand is shown;
 4. the hosts are unlocked.
 
 ### Interrupting a deployment
@@ -231,7 +243,9 @@ is a failed command. Then, on the way out:
 Ctrl-C stops `deploy` and `releases:rollback` cleanly: the command in progress
 finishes, no other one starts, then the steps above run. Press Ctrl-C again to
 stop that command instead of waiting for it; `SIGTERM` (a cancelled CI job) and
-`SIGHUP` (a closed terminal) do so at once. A command stopped this way may go on
+`SIGHUP` (a closed terminal) do so at once. The first Ctrl-C is enough to stop a
+copy (`scp`, `rsync`), and any remote command with `ssh.multiplex`: these
+programs cannot be protected from it. A command stopped this way may go on
 for a while on the host. The recovery itself is not interruptible. Once every
 host is switched, the new release stays live.
 
@@ -253,7 +267,8 @@ remove the lock with "mage deploy:unlock production".
 
 The lock is removed at the end, whether the command succeeds or fails. Only a
 killed process leaves it behind: `mage deploy:unlock <env>` removes it. Set
-`lock: false` to disable it.
+`lock: false` to disable it. A lock that could not be removed at the end is
+reported, without changing the exit code.
 
 The hosts must be reachable before `pre-deploy`, and the SSH user (or `sudo`)
 must be able to run `mkdir`, `echo`, `cat` and `rm` in `host_path`. Set
