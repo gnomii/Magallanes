@@ -55,6 +55,7 @@ class RollbackCommand extends DeployCommand
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $startedAt = hrtime(true);
         $this->requireConfig();
 
         $output->writeln('Starting <fg=blue>Magallanes</>');
@@ -133,7 +134,7 @@ class RollbackCommand extends DeployCommand
             }
         }
 
-        $output->writeln('Finished <fg=blue>Magallanes</>');
+        $this->writeFinished($output, $startedAt);
 
         return intval($this->statusCode);
     }

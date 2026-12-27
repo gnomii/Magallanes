@@ -74,6 +74,23 @@ class Utils
     }
 
     /**
+     * Given a number of seconds, write it in a human friendly way
+     */
+    public function getDuration(float $seconds): string
+    {
+        if ($seconds < 59.95) {
+            return sprintf('%.1F s', $seconds);
+        }
+
+        $total = intval(round($seconds));
+        if ($total < 3600) {
+            return sprintf('%d min %02d s', intdiv($total, 60), $total % 60);
+        }
+
+        return sprintf('%d h %02d min %02d s', intdiv($total, 3600), intdiv($total % 3600, 60), $total % 60);
+    }
+
+    /**
      * Given a Date, calculate friendly how much time has passed
      */
     public function getTimeDiff(\DateTime $releaseDate): string

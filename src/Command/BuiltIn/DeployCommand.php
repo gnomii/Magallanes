@@ -15,6 +15,7 @@ namespace Mage\Command\BuiltIn;
 
 use Symfony\Component\Console\Attribute\AsCommand;
 use Mage\ExitCode;
+use Mage\Utils;
 use Mage\Runtime\Value;
 use Mage\Runtime\Shell;
 use Mage\Deploy\HostLock;
@@ -92,6 +93,7 @@ class DeployCommand extends AbstractCommand implements SignalableCommandInterfac
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $startedAt = hrtime(true);
         $this->requireConfig();
 
         $output->writeln('Starting <fg=blue>Magallanes</>');
@@ -169,9 +171,24 @@ class DeployCommand extends AbstractCommand implements SignalableCommandInterfac
             }
         }
 
-        $output->writeln('Finished <fg=blue>Magallanes</>');
+        $this->writeFinished($output, $startedAt);
 
         return intval($this->statusCode);
+    }
+
+    /**
+     * The last line, with the time the command took. A dry run did nothing worth measuring
+     */
+    protected function writeFinished(OutputInterface $output, int|float $startedAt): void
+    {
+        if ($this->dryRun) {
+            $output->writeln('Finished <fg=blue>Magallanes</>');
+            return;
+        }
+
+        $duration = (new Utils())->getDuration((hrtime(true) - $startedAt) / 1e9);
+        $output->writeln(sprintf('Finished <fg=blue>Magallanes</> in <fg=green>%s</>', $duration));
+        $this->log(sprintf('Finished in %s', $duration));
     }
 
     /**

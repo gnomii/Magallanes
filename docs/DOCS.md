@@ -241,6 +241,12 @@ is a failed command. Then, on the way out:
    that is not possible, the command to run by hand is shown;
 4. the hosts are unlocked.
 
+### Duration
+
+The last line of `deploy` and `releases:rollback` tells how long the command
+took, also after a failure: `Finished Magallanes in 1 min 23 s`. It is written
+to the log too. A dry run has no duration.
+
 ### Interrupting a deployment
 
 Ctrl-C stops `deploy` and `releases:rollback` cleanly: the command in progress

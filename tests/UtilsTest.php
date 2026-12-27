@@ -15,6 +15,7 @@ namespace Mage\Tests;
 use Mage\Utils;
 use Mage\Runtime\Runtime;
 use DateTime;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class UtilsTest extends TestCase
@@ -39,6 +40,31 @@ class UtilsTest extends TestCase
         $this->assertTrue($dateTime instanceof DateTime);
 
         $this->assertEquals('2017-01-02 03:15:30', $dateTime->format('Y-m-d H:i:s'));
+    }
+
+    #[DataProvider('durations')]
+    public function testDuration(float $seconds, string $expected): void
+    {
+        $this->assertSame($expected, (new Utils())->getDuration($seconds));
+    }
+
+    /**
+     * @return array<array{float, string}>
+     */
+    public static function durations(): array
+    {
+        return [
+            [0.0, '0.0 s'],
+            [0.04, '0.0 s'],
+            [12.34, '12.3 s'],
+            [59.94, '59.9 s'],
+            [59.97, '1 min 00 s'],
+            [60.0, '1 min 00 s'],
+            [83.4, '1 min 23 s'],
+            [3599.6, '1 h 00 min 00 s'],
+            [3725.0, '1 h 02 min 05 s'],
+            [90000.0, '25 h 00 min 00 s'],
+        ];
     }
 
     public function testTimeDiffs()

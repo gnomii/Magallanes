@@ -62,6 +62,7 @@ CHANGELOG for 5.X
   * Fix: a failed deployment that cannot check out the original branch again says so.
   * Fix: with `sudo: true` and `rsync`, `mage check` tells when the SSH user cannot write in `host_path`.
   * Fix: Ctrl-C during `check`, `releases:list` or `deploy:unlock` never exits with `0`, whatever the version of Symfony. `mage` starts without the `phar` extension.
+  * New: the last line of `deploy` and `releases:rollback` tells how long the command took, also after a failure: `Finished Magallanes in 1 min 23 s`.
   * **Deprecated**: the configuration file is now `.mage.yaml`. `.mage.yml` is still read, with a warning, when there is no `.mage.yaml`; if both exist, `.mage.yml` is ignored.
 
 * 5.0.0 (2022-04-15)
