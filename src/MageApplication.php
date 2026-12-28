@@ -138,10 +138,11 @@ class MageApplication extends Application
                     );
                 }
 
-                $logfile = sprintf('%s/%s.log', $logDir, date('Ymd_His'));
+                $timezone = (new Utils())->getLocalTimezone();
+                $logfile = sprintf('%s/%s.log', $logDir, (new \DateTime('now', $timezone))->format('Ymd_His'));
                 $magephp['log_file'] = $logfile;
 
-                $logger = new Logger('magephp');
+                $logger = new Logger('magephp', timezone: $timezone);
                 $logger->pushHandler(new StreamHandler($logfile));
 
                 $this->clearOldLogs($logDir, Value::int($magephp['log_limit'] ?? null, 30));

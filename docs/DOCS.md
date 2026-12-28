@@ -164,6 +164,14 @@ magephp:
 | `ssh.multiplex` | `false` | Share one SSH connection per host between the commands, see [Shared connections](#shared-connections). |
 | `pre-deploy`, `on-deploy`, `on-release`, `post-release`, `post-deploy` | `[]` | Tasks of each stage. |
 
+### Time zone
+
+The log and the dates of `releases:list` use the `date.timezone` of `php.ini`
+(the one of the command line), or UTC when it is not set. Release IDs are always
+in UTC, so that they sort in the order of the deployments, whatever the machine
+and the season: in Luxembourg, an ID is one hour behind the log in winter, two in
+summer.
+
 ### Validation
 
 `.mage.yaml` is checked when `mage` starts, before anything runs. Every problem

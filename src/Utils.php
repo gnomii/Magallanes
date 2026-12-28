@@ -74,6 +74,20 @@ class Utils
     }
 
     /**
+     * The timezone of php.ini, for the dates people read. Mage itself works in UTC (see bin/mage),
+     * so that release IDs always sort in the order of the deployments
+     */
+    public function getLocalTimezone(): \DateTimeZone
+    {
+        try {
+            return new \DateTimeZone(strval(ini_get('date.timezone')));
+        } catch (\Exception) {
+            // Not defined, or unknown
+            return new \DateTimeZone(date_default_timezone_get());
+        }
+    }
+
+    /**
      * Given a number of seconds, write it in a human friendly way
      */
     public function getDuration(float $seconds): string

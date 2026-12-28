@@ -133,7 +133,8 @@ class ListCommand extends AbstractCommand
                         $output->writeln(sprintf('    Releases on host <fg=black;options=bold>%s</>:', $host));
 
                         foreach ($releases as $releaseId) {
-                            $releaseDate = $utils->getReleaseDate($releaseId);
+                            $releaseDate = $utils->getReleaseDate($releaseId)
+                                ->setTimezone($utils->getLocalTimezone());
 
                             $output->write(sprintf(
                                 '        Release ID: <fg=magenta>%s</> - Date: <fg=black;options=bold>%s</> [%s]',
