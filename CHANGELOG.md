@@ -1,7 +1,9 @@
-CHANGELOG for 5.X
-=================
+CHANGELOG
+=========
 
-* mageng (unreleased)
+* 6.0.0 (2026-12-29)
+  * First release of the fork [gnomii/Magallanes](https://github.com/gnomii/Magallanes), codename Endurance. To upgrade from version 5, see [docs/UPGRADE-6.0.md](docs/UPGRADE-6.0.md).
+  * **BC break**: the Composer package is `gnomii/magallanes`; it replaces `andres-montanez/magallanes`. The `Mage\` namespace does not change.
   * **BC break**: PHP 8.4 minimum.
   * Dependencies: Symfony `^7.4 || ^8.0`, Monolog 3; dev tools PHPUnit 13, PHPStan 2, PHP_CodeSniffer 4.
   * **BC break**: default SSH flags now check host keys (`-q -o StrictHostKeyChecking=accept-new`): unknown hosts are trusted on first use and saved in `~/.ssh/known_hosts`, a changed host key aborts the deployment. Set `ssh.flags` to restore the old behaviour.

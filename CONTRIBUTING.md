@@ -7,7 +7,7 @@ Please read the following guidelines to make your and our work easier and cleane
 
 1. Write clean code with no mess left
 2. Contribute the docs when adding configurable new feature
-3. Create your pull request from `galactica` branch
+3. Create your pull request from the `master` branch
 4. Ensure your code is fully covered by tests
 
 ----------
@@ -28,19 +28,22 @@ In order to have the PRs prioritized name them with the following tags.
 [FEATURE] Create new PermissionsTask
 [HOTFIX] Exception not caught on deployment
 ```
-All Pull Requests must be done to the `galactica` branch, only exception are Hotfixes.
+All Pull Requests must be done to the `master` branch.
 Remember of square brackets when adding issue number. If you'd forget adding them, your whole message will be a comment!
 
 # Developing Magallanes
 ## Branches
 The flow is pretty simple.
-In most common cases we work on the `galactica` branch. It's the branch with the main development for the current major version. All Pull Requests must merge with that branch. The `master` branch is used to move the validated code and generate the releases in an orderly fashion, also we could use it for hotfixes.
+The `master` branch holds the current major version. Work on a short-lived branch and open a Pull Request to `master`. Releases are tags of `master`; each push to it that passes the tests updates the `nightly` pre-release.
 
-If you want to use developing branch in your code, simple pass `dev-galactica` to dependency version in your `composer.json` file:
+If you want to use developing branch in your code, declare the repository and require `dev-master` in your `composer.json` file:
 ```json
 {
-	"require": {
-		"andres-montanez/magallanes": "dev-galactica"
+	"repositories": [
+		{ "type": "vcs", "url": "https://github.com/gnomii/Magallanes" }
+	],
+	"require-dev": {
+		"gnomii/magallanes": "dev-master"
 	}
 }
 ```

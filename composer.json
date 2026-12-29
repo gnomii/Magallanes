@@ -1,7 +1,7 @@
 {
-  "name": "andres-montanez/magallanes",
+  "name": "gnomii/magallanes",
   "description": "The Deployment Tool for PHP Applications",
-  "homepage": "https://magephp.com",
+  "homepage": "https://github.com/gnomii/Magallanes",
   "license": "MIT",
   "type": "library",
   "keywords": ["deployment"],
@@ -20,6 +20,9 @@
     "symfony/finder": "^7.4 || ^8.0",
     "symfony/yaml": "^7.4 || ^8.0",
     "symfony/process": "^7.4 || ^8.0"
+  },
+  "replace": {
+    "andres-montanez/magallanes": "self.version"
   },
   "require-dev": {
     "phpunit/phpunit": "^13.5",
@@ -44,8 +47,7 @@
   "bin": ["bin/mage"],
   "extra": {
     "branch-alias": {
-      "dev-master": "5.0.x-dev",
-      "dev-galactica": "5.x-dev"
+      "dev-master": "6.x-dev"
     }
   }
 }

@@ -1,7 +1,7 @@
 # Magallanes — Documentation
 
 Magallanes (`mage`) deploys PHP applications to one or more hosts over SSH.
-This document covers the `mageng` branch.
+This document covers version 6. To upgrade from version 5, see [UPGRADE-6.0.md](UPGRADE-6.0.md).
 
 - [Requirements and installation](#requirements-and-installation)
 - [Commands](#commands)
@@ -29,14 +29,14 @@ curl -LO https://github.com/gnomii/Magallanes/releases/latest/download/mage.phar
 php mage.phar version
 ```
 
-The last build of the `mageng` branch that passed the tests is in the `nightly`
+The last build of the `master` branch that passed the tests is in the `nightly`
 pre-release: `https://github.com/gnomii/Magallanes/releases/download/nightly/mage.phar`.
 
 Or with Composer (Symfony 7.4 or 8.x components, Monolog 3), from the fork's
 repository declared as a `vcs` repository in the project's `composer.json`:
 
 ```bash
-composer require --dev andres-montanez/magallanes:dev-mageng
+composer require --dev gnomii/magallanes:^6.0
 vendor/bin/mage version
 ```
 
@@ -44,7 +44,7 @@ From the PHAR, custom tasks are loaded through the project's
 `vendor/autoload.php` and can use the project's own dependencies. That file is
 loaded only when a class of the project is needed; if it stops `mage` (a file
 calling `exit`), the command fails with the code `9`. If the project
-also requires `andres-montanez/magallanes`, the `Mage\` classes of the PHAR win.
+also requires Magallanes with Composer, the `Mage\` classes of the PHAR win.
 
 `mage` reads `.mage.yaml` from the current directory. The former name, `.mage.yml`, is
 deprecated: it is still read, with a warning on the error output, when there is

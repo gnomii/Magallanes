@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Regression tests for the fixes made on the "mageng" branch
+ * Regression tests for the fixes made in version 6
  */
 class DeployCommandFixesTest extends TestCase
 {

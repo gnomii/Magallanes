@@ -60,7 +60,7 @@ jobs:
   nightly:
     name: Nightly
     needs: unit_tests
-    if: github.event_name == 'push' && github.ref == 'refs/heads/mageng'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     permissions:
       contents: write
     # Two pushes in a row must not publish at the same time

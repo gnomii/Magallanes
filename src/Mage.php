@@ -20,6 +20,6 @@ namespace Mage;
  */
 class Mage
 {
-    public const VERSION = '5.0.0';
-    public const CODENAME = 'Galactica';
+    public const VERSION = '6.0.0';
+    public const CODENAME = 'Endurance';
 }

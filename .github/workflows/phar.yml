@@ -26,6 +26,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Check the version
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if ! grep -qF "VERSION = '${TAG#v}'" src/Mage.php; then
+            echo "::error file=src/Mage.php::Mage::VERSION is not the version of the tag $TAG"
+            exit 1
+          fi
+
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:

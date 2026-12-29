@@ -1,15 +1,17 @@
 # Magallanes
-![Linters](https://github.com/gnomii/Magallanes/actions/workflows/linters.yml/badge.svg?branch=mageng)
-![Tests](https://github.com/gnomii/Magallanes/actions/workflows/tests.yml/badge.svg?branch=mageng)
-![PHAR](https://github.com/gnomii/Magallanes/actions/workflows/phar.yml/badge.svg?branch=mageng)
+![Linters](https://github.com/gnomii/Magallanes/actions/workflows/linters.yml/badge.svg?branch=master)
+![Tests](https://github.com/gnomii/Magallanes/actions/workflows/tests.yml/badge.svg?branch=master)
+![PHAR](https://github.com/gnomii/Magallanes/actions/workflows/phar.yml/badge.svg?branch=master)
 
 ### What's Magallanes?
 **Magallanes** is a deployment tool made with PHP for PHP applications, simple to use and manage.
 This is a maintained fork of [andres-montanez/Magallanes](https://github.com/andres-montanez/Magallanes)
 for PHP 8.4+, with deployment locks, atomic releases, shared files, dry runs and live output.
+The original project is archived.
 
 The complete documentation (configuration, commands, tasks, exit codes) is in [docs/DOCS.md](docs/DOCS.md),
 and the changes from the original project are in [CHANGELOG.md](CHANGELOG.md).
+Coming from version 5? Read [docs/UPGRADE-6.0.md](docs/UPGRADE-6.0.md).
 
 ### Installing
 
@@ -23,7 +25,7 @@ chmod +x mage.phar
 ./mage.phar version
 ```
 
-To try the last build of the `mageng` branch that passed the tests, before it is released:
+To try the last build of the `master` branch that passed the tests, before it is released:
 
 ```bash
 curl -LO https://github.com/gnomii/Magallanes/releases/download/nightly/mage.phar
@@ -31,7 +33,7 @@ curl -LO https://github.com/gnomii/Magallanes/releases/download/nightly/mage.pha
 
 Custom tasks are loaded through the project's own `vendor/autoload.php`, and can use the project's
 dependencies, Symfony included: the copies bundled in the PHAR are prefixed and never mixed with them.
-If the project also requires `andres-montanez/magallanes`, the `Mage\` classes of the PHAR are used.
+If the project also requires Magallanes with Composer, the `Mage\` classes of the PHAR are used.
 
 #### With Composer
 Add the repository and the dependency to your project's `composer.json`:
@@ -41,7 +43,7 @@ Add the repository and the dependency to your project's `composer.json`:
         { "type": "vcs", "url": "https://github.com/gnomii/Magallanes" }
     ],
     "require-dev": {
-        "andres-montanez/magallanes": "dev-mageng"
+        "gnomii/magallanes": "^6.0"
     }
 ```
 
@@ -59,7 +61,7 @@ composer install --no-dev
 box compile        # writes build/mage.phar
 ```
 
-### Codename Galactica
+### Codename Endurance
 Each new major version of **Magallanes** has a codename (like Ubuntu): version 3 was _Nostromo_, version 4
-was _Discovery One_, and the current version is **_Galactica_**, in homage to the space battleship from the
-TV series Battlestar Galactica, both the '70s and the mind blowing revision of 2005.
+was _Discovery One_, version 5 was _Galactica_, and the current version is **_Endurance_**, after the ship that
+looks for a new home for humanity in the movie Interstellar.
