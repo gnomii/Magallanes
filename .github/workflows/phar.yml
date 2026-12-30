@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - master
-      - mageng
   pull_request:
   release:
     types:
