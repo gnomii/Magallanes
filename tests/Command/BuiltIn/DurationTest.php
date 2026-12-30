@@ -3,7 +3,7 @@
 /*
  * This file is part of the Hermod package.
  *
- * (c) Andrés Montañez <andres@andresmontanez.com>
+ * (c) 2026 gnomii <https://github.com/gnomii>
  *
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
