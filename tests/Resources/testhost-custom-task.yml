@@ -1,4 +1,4 @@
-magephp:
+hermod:
     log_dir: .logs/
     environments:
         test:
@@ -14,7 +14,7 @@ magephp:
                 - composer/install
                 - composer/dump-autoload
             on-deploy:
-                - Mage\Tests\Task\CustomTask
+                - Hermod\Tests\Task\CustomTask
             on-release:
             post-release:
             post-deploy:

@@ -1,4 +1,4 @@
-magephp:
+hermod:
   environments:
       hosts:
         - host1

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,10 +11,10 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Runtime;
+namespace Hermod\Tests\Runtime;
 
-use Mage\Runtime\Runtime;
-use Mage\Runtime\SshConnections;
+use Hermod\Runtime\Runtime;
+use Hermod\Runtime\SshConnections;
 use PHPUnit\Framework\TestCase;
 
 class SshConnectionsTest extends TestCase
@@ -56,7 +56,7 @@ class SshConnectionsTest extends TestCase
         $connections->close($run);
         $connections->close($run);
 
-        $this->assertSame(['ssh -q -o ControlPath=' . $socket . ' -O exit mage'], $commands);
+        $this->assertSame(['ssh -q -o ControlPath=' . $socket . ' -O exit hermod'], $commands);
         $this->assertDirectoryDoesNotExist(dirname($socket));
     }
 

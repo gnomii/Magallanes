@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,11 +11,11 @@
 
 declare(strict_types=1);
 
-namespace Mage\Task;
+namespace Hermod\Task;
 
-use Mage\Runtime\Value;
-use Mage\Runtime\Runtime;
-use Mage\Runtime\Exception\RuntimeException;
+use Hermod\Runtime\Value;
+use Hermod\Runtime\Runtime;
+use Hermod\Runtime\Exception\RuntimeException;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Finder\SplFileInfo;
 use ReflectionClass;
@@ -116,7 +116,7 @@ class TaskFactory
         /** @var SplFileInfo $file */
         foreach ($finder as $file) {
             $taskClass = substr(
-                '\\Mage\\Task\\BuiltIn\\' . str_replace(
+                '\\Hermod\\Task\\BuiltIn\\' . str_replace(
                     '/',
                     '\\',
                     $file->getRelativePathname()
@@ -157,7 +157,7 @@ class TaskFactory
             $task = new $taskClass();
             if (!$task instanceof AbstractTask) {
                 throw new RuntimeException(
-                    sprintf('Custom Task "%s" must inherit "Mage\\Task\\AbstractTask".', $taskClass)
+                    sprintf('Custom Task "%s" must inherit "Hermod\\Task\\AbstractTask".', $taskClass)
                 );
             }
 

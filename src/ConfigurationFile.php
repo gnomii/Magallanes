@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,19 +11,25 @@
 
 declare(strict_types=1);
 
-namespace Mage;
+namespace Hermod;
 
 /**
- * Finds the configuration file of the project: ".mage.yaml", or ".mage.yml", its deprecated name
+ * Finds the configuration file of the project: ".hermod.yaml", or one of its names from when Hermod was Magallanes
  */
 final class ConfigurationFile
 {
-    public const NAME = '.mage.yaml';
-    public const DEPRECATED_NAME = '.mage.yml';
+    public const NAME = '.hermod.yaml';
+
+    /** The first one that exists is read */
+    public const DEPRECATED_NAMES = ['.mage.yaml', '.mage.yml'];
+
+    /** The key that holds the configuration in the file */
+    public const SECTION = 'hermod';
+    public const DEPRECATED_SECTION = 'magephp';
 
     /**
      * @param string $path The file to read, which may not exist
-     * @param string|null $warning What to tell the user about the deprecated name
+     * @param string|null $warning What to tell the user about the deprecated names
      */
     private function __construct(public readonly string $path, public readonly ?string $warning)
     {
@@ -31,22 +37,26 @@ final class ConfigurationFile
 
     public static function locate(string $directory): self
     {
-        $file = $directory . '/' . self::NAME;
-        $deprecatedFile = $directory . '/' . self::DEPRECATED_NAME;
-        if (!file_exists($deprecatedFile)) {
-            return new self($file, null);
-        }
+        $names = array_values(array_filter(
+            [self::NAME, ...self::DEPRECATED_NAMES],
+            static fn (string $name): bool => file_exists($directory . '/' . $name)
+        ));
+        $name = array_shift($names) ?? self::NAME;
 
-        if (file_exists($file)) {
-            return new self(
-                $file,
-                sprintf('"%s" is ignored, since "%s" exists: remove it.', self::DEPRECATED_NAME, self::NAME)
+        $warnings = [];
+        if ($name !== self::NAME) {
+            $warnings[] = sprintf(
+                '"%s" is deprecated, rename it to "%s" and its "%s" key to "%s".',
+                $name,
+                self::NAME,
+                self::DEPRECATED_SECTION,
+                self::SECTION
             );
         }
+        foreach ($names as $ignored) {
+            $warnings[] = sprintf('"%s" is ignored, since "%s" exists: remove it.', $ignored, $name);
+        }
 
-        return new self(
-            $deprecatedFile,
-            sprintf('"%s" is deprecated, rename it to "%s".', self::DEPRECATED_NAME, self::NAME)
-        );
+        return new self($directory . '/' . $name, $warnings === [] ? null : implode(' ', $warnings));
     }
 }

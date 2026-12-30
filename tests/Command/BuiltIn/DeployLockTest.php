@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,10 +11,10 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Command\BuiltIn;
+namespace Hermod\Tests\Command\BuiltIn;
 
-use Mage\Tests\MageApplicationMockup;
-use Mage\Tests\Runtime\RuntimeMockup;
+use Hermod\Tests\HermodApplicationMockup;
+use Hermod\Tests\Runtime\RuntimeMockup;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -42,9 +42,9 @@ class DeployLockTest extends TestCase
      * @param array<string, string> $input
      * @return array{0: CommandTester, 1: string[]}
      */
-    private function mage(string $resource, string $command, array $input, ?callable $setup = null): array
+    private function hermod(string $resource, string $command, array $input, ?callable $setup = null): array
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/' . $resource);
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/' . $resource);
         /** @var RuntimeMockup $runtime */
         $runtime = $application->getRuntime();
         if ($setup !== null) {
@@ -59,7 +59,7 @@ class DeployLockTest extends TestCase
 
     public function testDeployLocksEveryHostFirstAndUnlocksThemLast(): void
     {
-        [$tester, $commands] = $this->mage('testhost-two-hosts.yml', 'deploy', ['environment' => 'test']);
+        [$tester, $commands] = $this->hermod('testhost-two-hosts.yml', 'deploy', ['environment' => 'test']);
 
         $this->assertSame([self::lock('web1'), self::lock('web2')], array_slice($commands, 0, 2));
         $this->assertSame([self::unlock('web1'), self::unlock('web2')], array_slice($commands, -2));
@@ -68,7 +68,7 @@ class DeployLockTest extends TestCase
 
     public function testLockedHostStopsTheDeploymentBeforeAnythingRuns(): void
     {
-        [$tester, $commands] = $this->mage(
+        [$tester, $commands] = $this->hermod(
             'testhost.yml',
             'deploy',
             ['environment' => 'test'],
@@ -80,13 +80,13 @@ class DeployLockTest extends TestCase
 
         $this->assertSame([self::lock('testhost'), self::info('testhost')], $commands);
         $this->assertStringContainsString('Host "testhost" is locked by alice 2026-12-22T10:00:00Z', $tester->getDisplay());
-        $this->assertStringContainsString('mage deploy:unlock test', $tester->getDisplay());
+        $this->assertStringContainsString('hermod deploy:unlock test', $tester->getDisplay());
         $this->assertNotSame(0, $tester->getStatusCode());
     }
 
     public function testOnlyTheHostsLockedByThisDeploymentAreUnlocked(): void
     {
-        [$tester, $commands] = $this->mage(
+        [$tester, $commands] = $this->hermod(
             'testhost-two-hosts.yml',
             'deploy',
             ['environment' => 'test'],
@@ -104,7 +104,7 @@ class DeployLockTest extends TestCase
 
     public function testLocksAreReleasedWhenTheDeploymentFails(): void
     {
-        [$tester, $commands] = $this->mage(
+        [$tester, $commands] = $this->hermod(
             'testhost.yml',
             'deploy',
             ['environment' => 'test'],
@@ -119,7 +119,7 @@ class DeployLockTest extends TestCase
 
     public function testLockCanBeDisabled(): void
     {
-        [$tester, $commands] = $this->mage('testhost-no-lock.yml', 'deploy', ['environment' => 'test']);
+        [$tester, $commands] = $this->hermod('testhost-no-lock.yml', 'deploy', ['environment' => 'test']);
 
         foreach ($commands as $command) {
             $this->assertStringNotContainsString('.mage.lock', $command);
@@ -129,7 +129,7 @@ class DeployLockTest extends TestCase
 
     public function testRollbackLocksToo(): void
     {
-        [$tester, $commands] = $this->mage(
+        [$tester, $commands] = $this->hermod(
             'testhost.yml',
             'releases:rollback',
             ['environment' => 'test', 'release' => '20170101015115']
@@ -142,7 +142,7 @@ class DeployLockTest extends TestCase
 
     public function testUnlockCommandRemovesTheLockOnEveryHost(): void
     {
-        [$tester, $commands] = $this->mage('testhost-two-hosts.yml', 'deploy:unlock', ['environment' => 'test']);
+        [$tester, $commands] = $this->hermod('testhost-two-hosts.yml', 'deploy:unlock', ['environment' => 'test']);
 
         $this->assertSame([self::unlock('web1'), self::unlock('web2')], $commands);
         $this->assertSame(0, $tester->getStatusCode());
@@ -150,7 +150,7 @@ class DeployLockTest extends TestCase
 
     public function testHolderIsShownWithoutItsRunToken(): void
     {
-        [$tester] = $this->mage('testhost.yml', 'deploy', ['environment' => 'test'], function (RuntimeMockup $runtime) {
+        [$tester] = $this->hermod('testhost.yml', 'deploy', ['environment' => 'test'], function (RuntimeMockup $runtime) {
             $runtime->forceFail(self::lock('testhost'));
             $runtime->forceOutput(self::info('testhost'), "alice 2026-12-22T10:00:00Z run-0123456789abcdef\n");
         });
@@ -160,18 +160,18 @@ class DeployLockTest extends TestCase
 
     public function testLockThatCannotBeTakenExplainsHowToGoOn(): void
     {
-        [$tester] = $this->mage('testhost.yml', 'deploy', ['environment' => 'test'], function (RuntimeMockup $runtime) {
+        [$tester] = $this->hermod('testhost.yml', 'deploy', ['environment' => 'test'], function (RuntimeMockup $runtime) {
             $runtime->forceFail(self::lock('testhost'));
         });
 
         $this->assertStringContainsString('Unable to lock host "testhost"', $tester->getDisplay());
         $this->assertStringContainsString('"lock: false"', $tester->getDisplay());
-        $this->assertStringContainsString('mage deploy:unlock test', $tester->getDisplay());
+        $this->assertStringContainsString('hermod deploy:unlock test', $tester->getDisplay());
     }
 
     public function testLockLeftByALostAnswerIsReleased(): void
     {
-        [$tester, $commands] = $this->mage(
+        [$tester, $commands] = $this->hermod(
             'testhost.yml',
             'deploy',
             ['environment' => 'test'],

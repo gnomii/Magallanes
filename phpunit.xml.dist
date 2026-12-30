@@ -7,7 +7,7 @@
     <ini name="memory_limit" value="-1"/>
   </php>
   <testsuites>
-    <testsuite name="Magallanes Test Suite">
+    <testsuite name="Hermod Test Suite">
       <directory>./tests/</directory>
     </testsuite>
   </testsuites>

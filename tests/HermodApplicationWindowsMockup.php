@@ -1,6 +1,6 @@
 <?php
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -10,13 +10,13 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests;
+namespace Hermod\Tests;
 
-use Mage\Tests\Runtime\RuntimeWindowsMockup;
-use Mage\MageApplication;
-use Mage\Runtime\Runtime;
+use Hermod\Tests\Runtime\RuntimeWindowsMockup;
+use Hermod\HermodApplication;
+use Hermod\Runtime\Runtime;
 
-class MageApplicationWindowsMockup extends MageApplication
+class HermodApplicationWindowsMockup extends HermodApplication
 {
     /**
      * Gets the Runtime instance to use

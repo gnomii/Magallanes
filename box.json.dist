@@ -1,6 +1,6 @@
 {
     "$schema": "https://raw.githubusercontent.com/box-project/box/main/res/schema.json",
-    "output": "build/mage.phar",
+    "output": "build/hermod.phar",
     "compression": "GZ",
     "compactors": [
         "KevinGH\\Box\\Compactor\\Php",

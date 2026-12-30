@@ -1,7 +1,9 @@
-# Magallanes — Documentation
+# Hermod — Documentation
 
-Magallanes (`mage`) deploys PHP applications to one or more hosts over SSH.
-This document covers version 6. To upgrade from version 5, see [UPGRADE-6.0.md](UPGRADE-6.0.md).
+Hermod (`hermod`) deploys PHP applications to one or more hosts over SSH.
+It was called Magallanes (`mage`) up to version 6.
+This document covers version 7. To upgrade from version 6, see [UPGRADE-7.0.md](UPGRADE-7.0.md);
+from version 5, see [UPGRADE-6.0.md](UPGRADE-6.0.md) first.
 
 - [Requirements and installation](#requirements-and-installation)
 - [Commands](#commands)
@@ -20,35 +22,36 @@ This document covers version 6. To upgrade from version 5, see [UPGRADE-6.0.md](
 - `ext-posix` is suggested: without it the current user is read from `USERNAME`.
 
 As a PHAR, attached to each release of the fork, with its dependencies bundled
-and prefixed (`MageVendor\`) so they never conflict with the project's own.
+and prefixed (`HermodVendor\`) so they never conflict with the project's own.
 Only `Symfony\Component\Process` keeps its name, since custom tasks receive its
 objects: the version of the PHAR is used, even if the project has another one.
 
 ```bash
-curl -LO https://github.com/gnomii/Magallanes/releases/latest/download/mage.phar
-php mage.phar version
+curl -LO https://github.com/gnomii/hermod/releases/latest/download/hermod.phar
+php hermod.phar version
 ```
 
 The last build of the `master` branch that passed the tests is in the `nightly`
-pre-release: `https://github.com/gnomii/Magallanes/releases/download/nightly/mage.phar`.
+pre-release: `https://github.com/gnomii/hermod/releases/download/nightly/hermod.phar`.
 
 Or with Composer (Symfony 7.4 or 8.x components, Monolog 3), from the fork's
 repository declared as a `vcs` repository in the project's `composer.json`:
 
 ```bash
-composer require --dev gnomii/magallanes:^6.0
-vendor/bin/mage version
+composer require --dev gnomii/hermod:^7.0
+vendor/bin/hermod version
 ```
 
 From the PHAR, custom tasks are loaded through the project's
 `vendor/autoload.php` and can use the project's own dependencies. That file is
-loaded only when a class of the project is needed; if it stops `mage` (a file
+loaded only when a class of the project is needed; if it stops `hermod` (a file
 calling `exit`), the command fails with the code `9`. If the project
-also requires Magallanes with Composer, the `Mage\` classes of the PHAR win.
+also requires Hermod with Composer, the `Hermod\` classes of the PHAR win.
 
-`mage` reads `.mage.yaml` from the current directory. The former name, `.mage.yml`, is
-deprecated: it is still read, with a warning on the error output, when there is
-no `.mage.yaml`. After renaming it, check that your `.gitignore` and `exclude`
+`hermod` reads `.hermod.yaml` from the current directory. The former names,
+`.mage.yaml` then `.mage.yml`, are deprecated: they are still read, with a
+warning on the error output, when there is no `.hermod.yaml`. So is the former
+`magephp` key instead of `hermod`. After renaming the file, check that your `.gitignore` and `exclude`
 lists do not name the old file.
 
 ---
@@ -57,18 +60,18 @@ lists do not name the old file.
 
 | Command | Description |
 |---|---|
-| `mage deploy <env> [--branch=B \| --tag=T] [--dry-run]` | Deploy to every host of the environment. `--branch` and `--tag` are mutually exclusive, and win over the configuration; an empty value is refused. |
-| `mage check <env>` | Check that the environment is ready for a deployment, see below. |
-| `mage releases:list <env>` | List the releases on each host, with their branch or tag, commit and user, and mark the current one. Requires `releases`. |
-| `mage releases:rollback <env> [<release-id>] [--dry-run]` | Point `current` to an existing release on every host; without an ID, to the release before the current one. Only tasks implementing `ExecuteOnRollbackInterface` run. |
-| `mage deploy:unlock <env>` | Remove the deployment lock from every host, after a deployment that was killed. |
-| `mage config:dump` | Print the loaded configuration. |
-| `mage config:environments` | List the environments with their user, branch and hosts. |
-| `mage version` | Print the version. |
+| `hermod deploy <env> [--branch=B \| --tag=T] [--dry-run]` | Deploy to every host of the environment. `--branch` and `--tag` are mutually exclusive, and win over the configuration; an empty value is refused. |
+| `hermod check <env>` | Check that the environment is ready for a deployment, see below. |
+| `hermod releases:list <env>` | List the releases on each host, with their branch or tag, commit and user, and mark the current one. Requires `releases`. |
+| `hermod releases:rollback <env> [<release-id>] [--dry-run]` | Point `current` to an existing release on every host; without an ID, to the release before the current one. Only tasks implementing `ExecuteOnRollbackInterface` run. |
+| `hermod deploy:unlock <env>` | Remove the deployment lock from every host, after a deployment that was killed. |
+| `hermod config:dump` | Print the loaded configuration. |
+| `hermod config:environments` | List the environments with their user, branch and hosts. |
+| `hermod version` | Print the version. |
 
 ### Checking an environment
 
-`mage check <env>` looks for what would make a deployment fail, lists every
+`hermod check <env>` looks for what would make a deployment fail, lists every
 problem found and exits with `123` if there is any. It changes nothing in
 `host_path`:
 
@@ -91,10 +94,10 @@ checked. A custom task can name its programs, see [Custom tasks](#custom-tasks).
 
 ## Configuration
 
-Everything lives under the `magephp` key of `.mage.yaml`.
+Everything lives under the `hermod` key of `.hermod.yaml`.
 
 ```yaml
-magephp:
+hermod:
     log_dir: .logs/
     log_limit: 30
     custom_tasks:
@@ -174,7 +177,7 @@ summer.
 
 ### Validation
 
-`.mage.yaml` is checked when `mage` starts, before anything runs. Every problem
+`.hermod.yaml` is checked when `hermod` starts, before anything runs. Every problem
 is reported at once:
 
 - unknown options (typos such as `relases`), at any level;
@@ -214,7 +217,7 @@ connections, which Ctrl-C does not cut. Custom tasks that build their own `ssh`
 command to the current host can add `$this->runtime->getSharedConnectionFlags()`
 to its flags; never for another machine, the command would run on the current host.
 
-The connections are closed when `mage` ends. If `mage` is killed, they close by
+The connections are closed when `hermod` ends. If `hermod` is killed, they close by
 themselves after 60 seconds without a command. Each run has its own connections:
 two deployments at the same time do not disturb each other.
 
@@ -252,7 +255,7 @@ is a failed command. Then, on the way out:
 ### Duration
 
 The last line of `deploy` and `releases:rollback` tells how long the command
-took, also after a failure: `Finished Magallanes in 1 min 23 s`. It is written
+took, also after a failure: `Finished Hermod in 1 min 23 s`. It is written
 to the log too. A dry run has no duration.
 
 ### Interrupting a deployment
@@ -267,7 +270,7 @@ for a while on the host. The recovery itself is not interruptible. Once every
 host is switched, the new release stays live.
 
 This requires the `pcntl` extension, which does not exist on Windows: without
-it, Ctrl-C stops `mage` at once and `mage deploy:unlock <env>` is needed.
+it, Ctrl-C stops `hermod` at once and `hermod deploy:unlock <env>` is needed.
 
 ### Deployment lock
 
@@ -279,11 +282,11 @@ and shows who holds the lock:
 
 ```
 Host "web1" is locked by alice 2026-12-22T10:00:00Z. If no deployment is running,
-remove the lock with "mage deploy:unlock production".
+remove the lock with "hermod deploy:unlock production".
 ```
 
 The lock is removed at the end, whether the command succeeds or fails. Only a
-killed process leaves it behind: `mage deploy:unlock <env>` removes it. Set
+killed process leaves it behind: `hermod deploy:unlock <env>` removes it. Set
 `lock: false` to disable it. A lock that could not be removed at the end is
 reported, without changing the exit code.
 
@@ -345,7 +348,7 @@ release is refused by `releases:rollback`, shown as `[incomplete]` by
 which removes it once it is older than the releases kept.
 
 The file `releases/<id>.info`, next to the release too, holds its ID, commit,
-branch or tag, and the user who ran `mage` (in a CI, the user of the runner).
+branch or tag, and the user who ran `hermod` (in a CI, the user of the runner).
 `releases:list` shows them:
 
 ```
@@ -383,7 +386,7 @@ link in the release (other than to its own `shared/<path>`), or inside one: remo
 
 #### Rollback to the previous release
 
-`mage releases:rollback <env>` without an ID reads where `current` points on
+`hermod releases:rollback <env>` without an ID reads where `current` points on
 each host and picks the newest release older than it, incomplete ones excluded.
 If `current` does not point to a release, the command stops. If the hosts do not agree
 on that release, nothing is changed and the command asks for an explicit ID.
@@ -448,9 +451,9 @@ online the release being left.
 ```php
 namespace App\Deployment;
 
-use Mage\Task\AbstractTask;
-use Mage\Task\Exception\ErrorException;
-use Mage\Task\Exception\SkipException;
+use Hermod\Task\AbstractTask;
+use Hermod\Task\Exception\ErrorException;
+use Hermod\Task\Exception\SkipException;
 
 class MagicTask extends AbstractTask
 {
@@ -459,7 +462,7 @@ class MagicTask extends AbstractTask
 
     public function execute(): bool
     {
-        // $this->options holds the task options from .mage.yaml
+        // $this->options holds the task options from .hermod.yaml
         // runCommand() runs locally or on the current host depending on the stage
         return $this->runtime->runCommand('echo magic')->isSuccessful();
     }
@@ -472,14 +475,14 @@ class MagicTask extends AbstractTask
   `runRemoteCommand()` are neutralized. A task acting by itself (HTTP call, file written in PHP, its own
   `Process`) must check `$this->runtime->isDryRun()` first.
 - Override `getRequiredTools()` to return the programs run by `runCommand()`, and `getRequiredLocalTools()` for
-  those of `runLocalCommand()`: `mage check` looks for them.
+  those of `runLocalCommand()`: `hermod check` looks for them.
 - Implement `ExecuteOnRollbackInterface` to run the task during `releases:rollback`.
 
 ---
 
 ## Exit codes
 
-They are defined as constants of `Mage\ExitCode`. `deploy` exits with `7`
+They are defined as constants of `Hermod\ExitCode`. `deploy` exits with `7`
 whatever the cause (failed task, locked host, unknown environment...): the
 cause is in its output and in the log. The other commands exit with the code of
 their error.
@@ -488,7 +491,7 @@ their error.
 |---|---|---|
 | `0` | `SUCCESS` | Success |
 | `7` | `DEPLOY_FAILED` | `deploy` failed, whatever the cause |
-| `9` | `STARTUP_FAILED` | `.mage.yaml` missing, unreadable, unparsable or invalid, or `log_dir` missing |
+| `9` | `STARTUP_FAILED` | `.hermod.yaml` missing, unreadable, unparsable or invalid, or `log_dir` missing |
 | `70` | `RELEASES_DISABLED` | A `releases:*` command on an environment without `releases` |
 | `72` | `RELEASE_NOT_AVAILABLE` | The release to roll back to is not a release ID, is missing on a host, or never went live there |
 | `73` | `NO_COMMON_PREVIOUS_RELEASE` | No hosts, or the hosts disagree on the previous release |

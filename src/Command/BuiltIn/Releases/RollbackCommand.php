@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,22 +11,22 @@
 
 declare(strict_types=1);
 
-namespace Mage\Command\BuiltIn\Releases;
+namespace Hermod\Command\BuiltIn\Releases;
 
 use Symfony\Component\Console\Attribute\AsCommand;
-use Mage\ExitCode;
-use Mage\Mage;
-use Mage\Runtime\Runtime;
-use Mage\Runtime\Value;
-use Mage\Runtime\Shell;
-use Mage\Task\TaskFactory;
-use Mage\Runtime\Exception\RuntimeException;
+use Hermod\ExitCode;
+use Hermod\Hermod;
+use Hermod\Runtime\Runtime;
+use Hermod\Runtime\Value;
+use Hermod\Runtime\Shell;
+use Hermod\Task\TaskFactory;
+use Hermod\Runtime\Exception\RuntimeException;
 use Symfony\Component\Process\Process;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
-use Mage\Command\BuiltIn\DeployCommand;
+use Hermod\Command\BuiltIn\DeployCommand;
 
 /**
  * Command for Rolling Back a Releases
@@ -58,9 +58,9 @@ class RollbackCommand extends DeployCommand
     {
         $startedAt = hrtime(true);
         $this->requireConfig();
-        $this->log(sprintf('Magallanes v%s [%s]', Mage::VERSION, Mage::CODENAME));
+        $this->log(sprintf('Hermod v%s [%s]', Hermod::VERSION, Hermod::CODENAME));
 
-        $output->writeln('Starting <fg=blue>Magallanes</>');
+        $output->writeln('Starting <fg=blue>Hermod</>');
         $output->writeln('');
 
         $rolledBack = false;

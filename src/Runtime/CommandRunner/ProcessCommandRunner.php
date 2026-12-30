@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,9 +11,9 @@
 
 declare(strict_types=1);
 
-namespace Mage\Runtime\CommandRunner;
+namespace Hermod\Runtime\CommandRunner;
 
-use Mage\Runtime\Interruption;
+use Hermod\Runtime\Interruption;
 use Symfony\Component\Process\Exception\ProcessSignaledException;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
@@ -34,7 +34,7 @@ class ProcessCommandRunner implements CommandRunnerInterface
         $process = CommandProcess::fromShellCommandline($cmd);
         $process->setTimeout($timeout);
         if ($this->interruption->refusesCommands()) {
-            $process->markInterrupted("Not run: mage was interrupted\n");
+            $process->markInterrupted("Not run: hermod was interrupted\n");
             return $process;
         }
 
@@ -57,7 +57,7 @@ class ProcessCommandRunner implements CommandRunnerInterface
     }
 
     /**
-     * Starts a command that ignores some signals: it inherits what mage ignores at that moment.
+     * Starts a command that ignores some signals: it inherits what hermod ignores at that moment.
      * Process::setIgnoredSignals() is not enough, some shells (dash) reset the mask it relies on.
      *
      * @param (callable(string, string): void)|null $onOutput

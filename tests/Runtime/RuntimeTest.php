@@ -1,6 +1,6 @@
 <?php
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -10,10 +10,10 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Runtime;
+namespace Hermod\Tests\Runtime;
 
-use Mage\Runtime\Exception\RuntimeException;
-use Mage\Runtime\Runtime;
+use Hermod\Runtime\Exception\RuntimeException;
+use Hermod\Runtime\Runtime;
 use Exception;
 use Monolog\Logger;
 use Monolog\Handler\TestHandler;

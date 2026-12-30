@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,9 +11,9 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests;
+namespace Hermod\Tests;
 
-use Mage\Mage;
+use Hermod\Hermod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -29,7 +29,7 @@ class LocalTimeTest extends TestCase
     protected function setUp(): void
     {
         $this->timezone = date_default_timezone_get();
-        $this->root = sys_get_temp_dir() . '/mage-time-' . bin2hex(random_bytes(6));
+        $this->root = sys_get_temp_dir() . '/hermod-time-' . bin2hex(random_bytes(6));
         mkdir($this->root . '/logs', 0700, true);
     }
 
@@ -41,19 +41,19 @@ class LocalTimeTest extends TestCase
     }
 
     /**
-     * With the real "bin/mage", which works in UTC. Kolkata has the same offset all year long, and few use it by chance
+     * With the real "bin/hermod", which works in UTC. Kolkata has the same offset all year long, and few use it by chance
      */
     #[DataProvider('timezones')]
     public function testTheLogFollowsPhpIniButNotTheReleaseId(string $timezone, string $offset): void
     {
-        file_put_contents($this->root . '/.mage.yaml', <<<YAML
-            magephp:
+        file_put_contents($this->root . '/.hermod.yaml', <<<YAML
+            hermod:
               log_dir: logs
               environments:
                 test: { releases: 5, host_path: /tmp, hosts: [] }
             YAML);
         $process = new Process(
-            [PHP_BINARY, '-d', 'date.timezone=' . $timezone, dirname(__DIR__) . '/bin/mage', 'deploy', 'test'],
+            [PHP_BINARY, '-d', 'date.timezone=' . $timezone, dirname(__DIR__) . '/bin/hermod', 'deploy', 'test'],
             $this->root
         );
         $before = time();
@@ -66,7 +66,7 @@ class LocalTimeTest extends TestCase
         $this->assertSame(1, preg_match('/^\[([^]]+)\]/', $log, $written));
         $this->assertStringEndsWith($offset, $written[1]);
 
-        $first = sprintf('magephp.DEBUG: Magallanes v%s [%s] [] []', Mage::VERSION, Mage::CODENAME);
+        $first = sprintf('hermod.DEBUG: Hermod v%s [%s] [] []', Hermod::VERSION, Hermod::CODENAME);
         $this->assertStringEndsWith($first, explode("\n", $log)[0]);
 
         $local = new \DateTimeZone($offset);
@@ -88,7 +88,7 @@ class LocalTimeTest extends TestCase
     {
         ini_set('date.timezone', 'Europe/Luxembourg');
         date_default_timezone_set('UTC');
-        $application = new MageApplicationMockup(__DIR__ . '/Resources/testhost.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/Resources/testhost.yml');
         $application->getRuntime()->forceOutput(
             'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
             "20260701120000\n20251231233000\n"

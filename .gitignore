@@ -1,6 +1,7 @@
 /vendor/
 /build
 composer.lock
+.hermod.yaml
 .mage.yaml
 .mage.yml
 .phpunit.result.cache

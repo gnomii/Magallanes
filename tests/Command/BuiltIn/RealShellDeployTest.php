@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,9 +11,9 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Command\BuiltIn;
+namespace Hermod\Tests\Command\BuiltIn;
 
-use Mage\ExitCode;
+use Hermod\ExitCode;
 use Symfony\Component\Process\Process;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Process\PhpProcess;
@@ -25,7 +25,7 @@ class RealShellDeployTest extends RealShellTestCase
 {
     public function testFirstDeploymentGoesLiveWithoutLeavingAnyMarker(): void
     {
-        $tester = $this->mage('deploy');
+        $tester = $this->hermod('deploy');
 
         $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
         $this->assertSame('new', file_get_contents($this->host . '/current/index.php'));
@@ -40,7 +40,7 @@ class RealShellDeployTest extends RealShellTestCase
             $this->release('20260101000000');
             $this->goLive('20260101000000');
 
-            $tester = $this->mage('deploy', ['symlink_atomic' => $atomic]);
+            $tester = $this->hermod('deploy', ['symlink_atomic' => $atomic]);
 
             $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
             $this->assertSame('new', file_get_contents($this->host . '/current/index.php'));
@@ -52,7 +52,7 @@ class RealShellDeployTest extends RealShellTestCase
     {
         $this->filesystem->mkdir($this->host . '/current');
 
-        $tester = $this->mage('deploy');
+        $tester = $this->hermod('deploy');
 
         $this->assertSame(ExitCode::DEPLOY_FAILED, $tester->getStatusCode());
         $this->assertSame([], glob($this->host . '/current/*'));
@@ -64,7 +64,7 @@ class RealShellDeployTest extends RealShellTestCase
         $this->goLive('20260101000000');
         file_put_contents($this->root . '/fail-ssh', 'ln -sfn releases/20260101000000');
 
-        $tester = $this->mage('deploy', ['on-release' => [['exec' => ['cmd' => 'false']]]]);
+        $tester = $this->hermod('deploy', ['on-release' => [['exec' => ['cmd' => 'false']]]]);
 
         $this->assertSame(ExitCode::DEPLOY_FAILED, $tester->getStatusCode());
         $this->assertSame('new', file_get_contents($this->host . '/current/index.php'));
@@ -76,7 +76,7 @@ class RealShellDeployTest extends RealShellTestCase
         $this->release('20260101000000');
         $this->goLive('20260101000000');
 
-        $tester = $this->mage('deploy', ['on-release' => [['exec' => ['cmd' => 'false']]]]);
+        $tester = $this->hermod('deploy', ['on-release' => [['exec' => ['cmd' => 'false']]]]);
 
         $this->assertSame(ExitCode::DEPLOY_FAILED, $tester->getStatusCode());
         $this->assertSame('20260101000000', file_get_contents($this->host . '/current/index.php'));
@@ -89,7 +89,7 @@ class RealShellDeployTest extends RealShellTestCase
         $this->goLive('20260101000000');
         file_put_contents($this->root . '/fail-ssh', 'readlink');
 
-        $tester = $this->mage('deploy');
+        $tester = $this->hermod('deploy');
 
         $this->assertSame(ExitCode::DEPLOY_FAILED, $tester->getStatusCode());
         $this->assertStringContainsString('Unable to read the current release on host "web1"', $tester->getDisplay());
@@ -104,7 +104,7 @@ class RealShellDeployTest extends RealShellTestCase
         $this->release('20260103000000');
         $this->goLive('20260103000000');
 
-        $tester = $this->mage('releases:rollback');
+        $tester = $this->hermod('releases:rollback');
 
         $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
         $this->assertSame('releases/20260101000000', readlink($this->host . '/current'));
@@ -116,7 +116,7 @@ class RealShellDeployTest extends RealShellTestCase
         $this->release('20260103000000');
         $this->goLive('20260103000000');
 
-        $tester = $this->mage('releases:rollback', [], ['release' => '20260102000000']);
+        $tester = $this->hermod('releases:rollback', [], ['release' => '20260102000000']);
 
         $this->assertSame(ExitCode::RELEASE_NOT_AVAILABLE, $tester->getStatusCode());
         $this->assertSame('releases/20260103000000', readlink($this->host . '/current'));
@@ -130,7 +130,7 @@ class RealShellDeployTest extends RealShellTestCase
         $this->release('20260104000000', true);
         $this->goLive('20260103000000');
 
-        $tester = $this->mage('deploy', ['releases' => 2]);
+        $tester = $this->hermod('deploy', ['releases' => 2]);
 
         $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
         $releases = $this->releases();
@@ -149,7 +149,7 @@ class RealShellDeployTest extends RealShellTestCase
         $this->filesystem->mkdir($this->host . '/maintenance');
         symlink('maintenance', $this->host . '/current');
 
-        $tester = $this->mage('releases:rollback');
+        $tester = $this->hermod('releases:rollback');
 
         $this->assertSame(ExitCode::CURRENT_RELEASE_UNREADABLE, $tester->getStatusCode());
         $this->assertSame('maintenance', readlink($this->host . '/current'));
@@ -161,7 +161,7 @@ class RealShellDeployTest extends RealShellTestCase
         $this->release('20260102000000');
         $this->goLive('20260102000000');
 
-        $tester = $this->mage('releases:rollback', [], ['release' => '20260101000000 ']);
+        $tester = $this->hermod('releases:rollback', [], ['release' => '20260101000000 ']);
 
         $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
         $this->assertSame('releases/20260101000000', readlink($this->host . '/current'));
@@ -173,7 +173,7 @@ class RealShellDeployTest extends RealShellTestCase
         $this->release('20260102000000');
         $this->goLive('20260102000000');
 
-        $tester = $this->mage('releases:rollback', [], ['release' => ' ']);
+        $tester = $this->hermod('releases:rollback', [], ['release' => ' ']);
 
         $this->assertSame(ExitCode::RELEASE_NOT_AVAILABLE, $tester->getStatusCode());
         $this->assertSame('releases/20260102000000', readlink($this->host . '/current'));
@@ -185,7 +185,7 @@ class RealShellDeployTest extends RealShellTestCase
         $this->release('20260103000000');
         $this->goLive('20260103000000');
 
-        $tester = $this->mage('releases:rollback', [], ['release' => '20260102000000.incomplete']);
+        $tester = $this->hermod('releases:rollback', [], ['release' => '20260102000000.incomplete']);
 
         $this->assertSame(ExitCode::RELEASE_NOT_AVAILABLE, $tester->getStatusCode());
         $this->assertSame('releases/20260103000000', readlink($this->host . '/current'));
@@ -193,7 +193,7 @@ class RealShellDeployTest extends RealShellTestCase
 
     public function testBlankReleaseIdIsRefusedInDryRun(): void
     {
-        $tester = $this->mage('releases:rollback', [], ['release' => ' ', '--dry-run' => true]);
+        $tester = $this->hermod('releases:rollback', [], ['release' => ' ', '--dry-run' => true]);
 
         $this->assertSame(ExitCode::RELEASE_NOT_AVAILABLE, $tester->getStatusCode());
         $this->assertStringNotContainsString('ln -s', $tester->getDisplay());
@@ -205,7 +205,7 @@ class RealShellDeployTest extends RealShellTestCase
         // Left by a first copy that was interrupted
         $this->filesystem->dumpFile($this->host . '/shared/var/data.mage.tmp/broken', 'x');
 
-        $tester = $this->mage('deploy', ['shared' => ['dirs' => ['var/data'], 'files' => ['.env.local']]]);
+        $tester = $this->hermod('deploy', ['shared' => ['dirs' => ['var/data'], 'files' => ['.env.local']]]);
 
         $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
         $this->assertSame('first', file_get_contents($this->host . '/shared/var/data/a'));
@@ -229,9 +229,9 @@ class RealShellDeployTest extends RealShellTestCase
         }
         $options = ['shared' => ['dirs' => ['var/data']]];
 
-        $this->assertSame(ExitCode::DEPLOY_FAILED, $this->mage('deploy', $options)->getStatusCode());
+        $this->assertSame(ExitCode::DEPLOY_FAILED, $this->hermod('deploy', $options)->getStatusCode());
         $this->filesystem->remove([$this->root . '/bin/cp', $this->root . '/bin/mv']);
-        $tester = $this->mage('deploy', $options);
+        $tester = $this->hermod('deploy', $options);
 
         $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
         $this->assertSame('complete', file_get_contents($this->host . '/current/var/data/a'));
@@ -243,7 +243,7 @@ class RealShellDeployTest extends RealShellTestCase
         $this->filesystem->mkdir($this->root . '/project/public');
         symlink('../../../shared/uploads', $this->root . '/project/public/uploads');
 
-        $tester = $this->mage('deploy', ['shared' => ['dirs' => ['public/uploads']]]);
+        $tester = $this->hermod('deploy', ['shared' => ['dirs' => ['public/uploads']]]);
 
         $this->assertSame(ExitCode::DEPLOY_FAILED, $tester->getStatusCode());
         $this->assertStringContainsString('"public/uploads" is a symbolic link', $tester->getDisplay());
@@ -255,7 +255,7 @@ class RealShellDeployTest extends RealShellTestCase
         $this->filesystem->dumpFile($this->host . '/shared/var/log/prod.log', 'log');
         symlink('../../shared/var', $this->root . '/project/var');
 
-        $tester = $this->mage('deploy', ['shared' => ['dirs' => ['var/log']]]);
+        $tester = $this->hermod('deploy', ['shared' => ['dirs' => ['var/log']]]);
 
         $this->assertSame(ExitCode::DEPLOY_FAILED, $tester->getStatusCode());
         $this->assertSame('log', file_get_contents($this->host . '/shared/var/log/prod.log'));
@@ -266,7 +266,7 @@ class RealShellDeployTest extends RealShellTestCase
         $this->filesystem->dumpFile($this->root . '/project/var/data/a', 'first');
         symlink('../elsewhere', $this->root . '/project/uploads');
 
-        $tester = $this->mage('deploy', ['shared' => ['dirs' => ['var/data', 'uploads']]]);
+        $tester = $this->hermod('deploy', ['shared' => ['dirs' => ['var/data', 'uploads']]]);
 
         $this->assertSame(ExitCode::DEPLOY_FAILED, $tester->getStatusCode());
         $this->assertStringContainsString('"uploads" is a symbolic link', $tester->getDisplay());
@@ -278,7 +278,7 @@ class RealShellDeployTest extends RealShellTestCase
         // Its parent folder cannot be created
         $this->filesystem->dumpFile($this->host . '/shared/var', 'a file');
 
-        $tester = $this->mage('deploy', ['shared' => ['dirs' => ['var/data', 'zone']]]);
+        $tester = $this->hermod('deploy', ['shared' => ['dirs' => ['var/data', 'zone']]]);
 
         $this->assertSame(ExitCode::DEPLOY_FAILED, $tester->getStatusCode());
         $this->assertDirectoryDoesNotExist($this->host . '/shared/zone');
@@ -290,7 +290,7 @@ class RealShellDeployTest extends RealShellTestCase
         $this->release('20260101000000');
         $this->goLive('20260101000000');
 
-        $tester = $this->mage('deploy', ['on-release' => [['exec' => ['cmd' => 'sleep 5', 'timeout' => 1]]]]);
+        $tester = $this->hermod('deploy', ['on-release' => [['exec' => ['cmd' => 'sleep 5', 'timeout' => 1]]]]);
 
         $this->assertSame(ExitCode::DEPLOY_FAILED, $tester->getStatusCode());
         $this->assertSame('releases/20260101000000', readlink($this->host . '/current'));
@@ -302,7 +302,7 @@ class RealShellDeployTest extends RealShellTestCase
     {
         $options = ['hosts' => ['web1', 'web2'], 'shared' => ['dirs' => ['var/log'], 'files' => ['.env.local']]];
 
-        $first = $this->mage('deploy', $options);
+        $first = $this->hermod('deploy', $options);
 
         $this->assertSame(0, $first->getStatusCode(), $first->getDisplay());
         $this->assertSame('new', file_get_contents($this->host . '/current/index.php'));
@@ -314,7 +314,7 @@ class RealShellDeployTest extends RealShellTestCase
     {
         $this->filesystem->dumpFile($this->host . '/.mage.lock/info', "alice 2026-12-22T10:00:00Z run-abc\n");
 
-        $tester = $this->mage('deploy');
+        $tester = $this->hermod('deploy');
 
         $this->assertSame(ExitCode::DEPLOY_FAILED, $tester->getStatusCode());
         $this->assertStringContainsString('is locked by alice 2026-12-22T10:00:00Z.', $tester->getDisplay());
@@ -325,7 +325,7 @@ class RealShellDeployTest extends RealShellTestCase
     {
         $this->script('mkdir', "#!/bin/sh\necho 'mkdir: permission denied' >&2\nexit 1");
 
-        $tester = $this->mage('deploy');
+        $tester = $this->hermod('deploy');
 
         $this->assertStringContainsString('mkdir: permission denied', $tester->getDisplay());
     }
@@ -337,7 +337,7 @@ class RealShellDeployTest extends RealShellTestCase
         symlink($this->root . '/disk/deep/releases', $this->host . '/releases');
         $this->filesystem->dumpFile($this->root . '/project/var/data/a', 'data');
 
-        $tester = $this->mage('deploy', ['shared' => ['dirs' => ['var/data'], 'files' => ['.env.local']]]);
+        $tester = $this->hermod('deploy', ['shared' => ['dirs' => ['var/data'], 'files' => ['.env.local']]]);
 
         $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
         $this->assertSame('data', file_get_contents($this->host . '/current/var/data/a'));
@@ -353,7 +353,7 @@ class RealShellDeployTest extends RealShellTestCase
 
         $options = ['sudo' => true, 'host_path' => '~/app', 'releases' => false, 'lock' => true];
         $this->script('rsync', "#!/bin/sh\nls -d '" . $this->root . "/user/app/.mage.lock'");
-        $tester = $this->mage('deploy', $options);
+        $tester = $this->hermod('deploy', $options);
 
         $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
         $this->assertDirectoryDoesNotExist($this->root . '/user/app/.mage.lock');
@@ -363,7 +363,7 @@ class RealShellDeployTest extends RealShellTestCase
     /**
      * @return array<string, array{array<string, mixed>, int}>
      */
-    public static function deploymentsRemovingMagallanes(): array
+    public static function deploymentsRemovingHermod(): array
     {
         return [
             'success' => [[], 0],
@@ -375,19 +375,19 @@ class RealShellDeployTest extends RealShellTestCase
     }
 
     /**
-     * "composer install --no-dev" removes the files of Magallanes when it is a development dependency:
+     * "composer install --no-dev" removes the files of Hermod when it is a development dependency:
      * here, the classes can no longer be loaded
      *
      * @param array<string, mixed> $options
      */
-    #[DataProvider('deploymentsRemovingMagallanes')]
-    public function testMagallanesCanBeRemovedDuringTheDeployment(array $options, int $exitCode): void
+    #[DataProvider('deploymentsRemovingHermod')]
+    public function testHermodCanBeRemovedDuringTheDeployment(array $options, int $exitCode): void
     {
         $this->configure(array_merge(['releases' => true, 'pre-deploy' => ['App\Forget']], $options));
         $process = new PhpProcess(sprintf(
             '<?php namespace App;
             require %s;
-            class Forget extends \Mage\Task\AbstractTask {
+            class Forget extends \Hermod\Task\AbstractTask {
                 public function getName(): string { return "forget"; }
                 public function getDescription(): string { return "Forget"; }
                 public function execute(): bool {
@@ -395,16 +395,16 @@ class RealShellDeployTest extends RealShellTestCase
                     return true;
                 }
             }
-            $application = new \Mage\MageApplication(%s);
+            $application = new \Hermod\HermodApplication(%s);
             $application->configure();
             $application->run(new \Symfony\Component\Console\Input\ArrayInput(["deploy", "environment" => "test", "--no-ansi" => true]));',
             var_export(dirname(__DIR__, 3) . '/vendor/autoload.php', true),
-            var_export($this->root . '/mage.yml', true)
+            var_export($this->root . '/hermod.yml', true)
         ));
         $process->run();
 
         $this->assertSame($exitCode, $process->getExitCode(), $process->getOutput());
-        $this->assertStringContainsString('Finished Magallanes', $process->getOutput());
+        $this->assertStringContainsString('Finished Hermod', $process->getOutput());
         $this->assertDirectoryDoesNotExist($this->host . '/.mage.lock');
     }
 
@@ -428,7 +428,7 @@ class RealShellDeployTest extends RealShellTestCase
     {
         $this->site(503, 503, 200);
 
-        $tester = $this->mage('deploy', [
+        $tester = $this->hermod('deploy', [
             'on-release' => [['http/check' => ['url' => 'http://localhost/', 'delay' => 0]]],
         ]);
 
@@ -443,7 +443,7 @@ class RealShellDeployTest extends RealShellTestCase
         $this->goLive('20260101000000');
         $this->site(500);
 
-        $tester = $this->mage('deploy', [
+        $tester = $this->hermod('deploy', [
             'on-release' => [['http/check' => ['url' => 'http://localhost/', 'delay' => 0, 'attempts' => 2]]],
         ]);
 
@@ -460,7 +460,7 @@ class RealShellDeployTest extends RealShellTestCase
         $this->goLive('20260102000000');
         $this->site(500);
 
-        $tester = $this->mage('releases:rollback', ['on-release' => [['http/check' => ['url' => 'http://localhost/']]]]);
+        $tester = $this->hermod('releases:rollback', ['on-release' => [['http/check' => ['url' => 'http://localhost/']]]]);
 
         $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
         $this->assertSame('releases/20260101000000', readlink($this->host . '/current'));
@@ -487,9 +487,9 @@ class RealShellDeployTest extends RealShellTestCase
         file_put_contents($this->root . '/project/index.php', 'modified');
         $this->release('20260101000000');
 
-        $deployment = $this->mage('deploy');
+        $deployment = $this->hermod('deploy');
         $this->assertSame(0, $deployment->getStatusCode(), $deployment->getDisplay());
-        $tester = $this->mage('releases:list');
+        $tester = $this->hermod('releases:list');
 
         $this->assertSame(0, $tester->getStatusCode());
         $display = $tester->getDisplay();
@@ -506,7 +506,7 @@ class RealShellDeployTest extends RealShellTestCase
         }
         $this->goLive('20260102000000');
 
-        $tester = $this->mage('deploy', ['releases' => 2]);
+        $tester = $this->hermod('deploy', ['releases' => 2]);
 
         $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
         $new = basename((string) readlink($this->host . '/current'));

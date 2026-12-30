@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,19 +11,19 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests;
+namespace Hermod\Tests;
 
-use Mage\Command\AbstractCommand;
-use Mage\ExitCode;
-use Mage\MageApplication;
+use Hermod\Command\AbstractCommand;
+use Hermod\ExitCode;
+use Hermod\HermodApplication;
 use Symfony\Component\Console\Tester\ApplicationTester;
 use PHPUnit\Framework\TestCase;
 
-class MageApplicationCommandsTest extends TestCase
+class HermodApplicationCommandsTest extends TestCase
 {
     public function testEveryBuiltInCommandIsRegistered(): void
     {
-        $application = new MageApplicationMockup(__DIR__ . '/Resources/basic.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/Resources/basic.yml');
 
         $names = [];
         foreach ($application->all() as $name => $command) {
@@ -51,21 +51,21 @@ class MageApplicationCommandsTest extends TestCase
         $files = glob(__DIR__ . '/../src/Command/BuiltIn/{,*/}*Command.php', GLOB_BRACE);
         $this->assertIsArray($files);
 
-        $application = new MageApplicationMockup(__DIR__ . '/Resources/basic.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/Resources/basic.yml');
         $registered = array_map(fn ($command): string => $command::class, $application->all());
         foreach ($files as $file) {
-            $class = 'Mage\\Command\\BuiltIn\\' . str_replace(
+            $class = 'Hermod\\Command\\BuiltIn\\' . str_replace(
                 ['/', '.php'],
                 ['\\', ''],
                 substr((string) realpath($file), strlen((string) realpath(__DIR__ . '/../src/Command/BuiltIn')) + 1)
             );
-            $this->assertContains($class, $registered, $class . ' is missing from MageApplication::BUILT_IN_COMMANDS');
+            $this->assertContains($class, $registered, $class . ' is missing from HermodApplication::BUILT_IN_COMMANDS');
         }
     }
 
     public function testMissingConfigurationExitsWithStartupFailed(): void
     {
-        $application = new MageApplication(__DIR__ . '/Resources/does-not-exist.yml');
+        $application = new HermodApplication(__DIR__ . '/Resources/does-not-exist.yml');
         $application->setAutoExit(false);
         $tester = new ApplicationTester($application);
 
@@ -76,7 +76,7 @@ class MageApplicationCommandsTest extends TestCase
 
     public function testInvalidConfigurationExitsWithStartupFailed(): void
     {
-        $application = new MageApplication(__DIR__ . '/Resources/invalid.yml');
+        $application = new HermodApplication(__DIR__ . '/Resources/invalid.yml');
         $application->setAutoExit(false);
         $tester = new ApplicationTester($application);
 

@@ -11,13 +11,13 @@ if (file_exists(__DIR__ . '/../../../autoload.php')) {
     $loader = require __DIR__ . '/../vendor/autoload.php';
 }
 
-use Mage\ConfigurationFile;
-use Mage\ExitCode;
-use Mage\MageApplication;
-use Mage\ProjectAutoloader;
+use Hermod\ConfigurationFile;
+use Hermod\ExitCode;
+use Hermod\HermodApplication;
+use Hermod\ProjectAutoloader;
 
 if (extension_loaded('phar') && Phar::running() !== '' && is_file(getcwd() . '/vendor/autoload.php')) {
-    // Run from mage.phar: the custom tasks come from the project. The build moves this script into the
+    // Run from hermod.phar: the custom tasks come from the project. The build moves this script into the
     // namespace that prefixes the bundled dependencies.
     ProjectAutoloader::register(getcwd() . '/vendor/autoload.php', __NAMESPACE__, $loader ?? null);
 }
@@ -29,8 +29,8 @@ try {
         fwrite(STDERR, 'Warning: ' . $file->warning . PHP_EOL);
     }
 
-    $mage = new MageApplication($file->path);
-    $mage->run();
+    $hermod = new HermodApplication($file->path);
+    $hermod->run();
 } catch (Exception $exception) {
     printf('Error: %s' . PHP_EOL, $exception->getMessage());
     exit(ExitCode::STARTUP_FAILED);

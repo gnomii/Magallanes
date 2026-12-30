@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,11 +11,11 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Runtime;
+namespace Hermod\Tests\Runtime;
 
-use Mage\Runtime\CommandRunner\CommandRunnerInterface;
-use Mage\Runtime\CommandRunner\ProcessCommandRunner;
-use Mage\Runtime\Runtime;
+use Hermod\Runtime\CommandRunner\CommandRunnerInterface;
+use Hermod\Runtime\CommandRunner\ProcessCommandRunner;
+use Hermod\Runtime\Runtime;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
@@ -46,10 +46,10 @@ class CommandRunnerTest extends TestCase
         $runtime = new Runtime();
         $this->assertInstanceOf(ProcessCommandRunner::class, $runtime->getCommandRunner());
 
-        $process = $runtime->runLocalCommand('echo "mage"', 5);
+        $process = $runtime->runLocalCommand('echo "hermod"', 5);
 
         $this->assertTrue($process->isSuccessful());
-        $this->assertSame("mage\n", $process->getOutput());
+        $this->assertSame("hermod\n", $process->getOutput());
         $this->assertSame(5.0, $process->getTimeout());
     }
 

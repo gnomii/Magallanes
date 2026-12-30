@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,13 +11,13 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Command\BuiltIn;
+namespace Hermod\Tests\Command\BuiltIn;
 
-use Mage\Runtime\Exception\RuntimeException;
-use Mage\Runtime\Runtime;
-use Mage\Tests\MageApplicationMockup;
-use Mage\Tests\Runtime\RuntimeMockup;
-use Mage\MageApplication;
+use Hermod\Runtime\Exception\RuntimeException;
+use Hermod\Runtime\Runtime;
+use Hermod\Tests\HermodApplicationMockup;
+use Hermod\Tests\Runtime\RuntimeMockup;
+use Hermod\HermodApplication;
 use Symfony\Component\Console\Tester\CommandTester;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -39,9 +39,9 @@ class DeployCommandFixesTest extends TestCase
      * @param array<string, string> $input
      * @return array{0: CommandTester, 1: RuntimeMockup}
      */
-    private function mage(string $resource, string $commandName, array $input, ?callable $setup = null): array
+    private function hermod(string $resource, string $commandName, array $input, ?callable $setup = null): array
     {
-        $application = new MageApplicationMockup($this->resource($resource));
+        $application = new HermodApplicationMockup($this->resource($resource));
         /** @var RuntimeMockup $runtime */
         $runtime = $application->getRuntime();
         if ($setup !== null) {
@@ -92,7 +92,7 @@ class DeployCommandFixesTest extends TestCase
 
     public function testDeployWithoutHostPathRunsNothing(): void
     {
-        $application = new MageApplicationMockup($this->resource('testhost-no-host-path.yml'));
+        $application = new HermodApplicationMockup($this->resource('testhost-no-host-path.yml'));
         /** @var RuntimeMockup $runtime */
         $runtime = $application->getRuntime();
         $tester = new CommandTester($application->find('deploy'));
@@ -109,7 +109,7 @@ class DeployCommandFixesTest extends TestCase
 
     public function testRollbackFailureReturnsNonZeroExitCode(): void
     {
-        [$tester] = $this->mage(
+        [$tester] = $this->hermod(
             'testhost-rollback-invalid-task.yml',
             'releases:rollback',
             ['environment' => 'test', 'release' => '20170101015115']
@@ -121,7 +121,7 @@ class DeployCommandFixesTest extends TestCase
 
     public function testFailedDeploymentRestoresBranchAndRemovesTarball(): void
     {
-        [$tester, $runtime] = $this->mage(
+        [$tester, $runtime] = $this->hermod(
             'testhost.yml',
             'deploy',
             ['environment' => 'test'],
@@ -133,7 +133,7 @@ class DeployCommandFixesTest extends TestCase
         $ranCommands = $runtime->getRanCommands();
         $this->assertEquals([
             self::SSH . ' tester@testhost "sh -c \'[ ! /var/www/test/current -ef /var/www/test/releases/1234567890 ] && { touch /var/www/test/releases/1234567890.incomplete; rm -rf /var/www/test/releases/1234567890 /var/www/test/releases/1234567890.info; }\'"',
-            'rm -f /tmp/mageXYZ',
+            'rm -f /tmp/hermodXYZ',
             'git checkout master',
             self::SSH . ' tester@testhost "rm -rf /var/www/test/.mage.lock"',
         ], array_slice($ranCommands, -4));
@@ -142,7 +142,7 @@ class DeployCommandFixesTest extends TestCase
 
     public function testReleasesTrueDoesNotDeleteAnything(): void
     {
-        [$tester, $runtime] = $this->mage('testhost-releases-true.yml', 'deploy', ['environment' => 'test']);
+        [$tester, $runtime] = $this->hermod('testhost-releases-true.yml', 'deploy', ['environment' => 'test']);
 
         foreach ($runtime->getRanCommands() as $command) {
             $this->assertStringNotContainsString('rm -rf /var/www/test/releases', $command);
@@ -153,7 +153,7 @@ class DeployCommandFixesTest extends TestCase
 
     public function testCleanupIgnoresEntriesThatAreNotReleases(): void
     {
-        [$tester, $runtime] = $this->mage('testhost-polluted-releases.yml', 'deploy', ['environment' => 'test']);
+        [$tester, $runtime] = $this->hermod('testhost-polluted-releases.yml', 'deploy', ['environment' => 'test']);
 
         $deletions = array_values(array_filter(
             $runtime->getRanCommands(),
@@ -169,7 +169,7 @@ class DeployCommandFixesTest extends TestCase
 
     public function testConfiguredTagWinsOverConfiguredBranch(): void
     {
-        [$tester, $runtime] = $this->mage('git-branch-and-tag.yml', 'deploy', ['environment' => 'test']);
+        [$tester, $runtime] = $this->hermod('git-branch-and-tag.yml', 'deploy', ['environment' => 'test']);
 
         $this->assertContains('git checkout v1.0.0', $runtime->getRanCommands());
         $this->assertEquals(0, $tester->getStatusCode());
@@ -177,7 +177,7 @@ class DeployCommandFixesTest extends TestCase
 
     public function testDetachedHeadIsRestored(): void
     {
-        [$tester, $runtime] = $this->mage(
+        [$tester, $runtime] = $this->hermod(
             'testhost.yml',
             'deploy',
             ['environment' => 'test'],
@@ -193,7 +193,7 @@ class DeployCommandFixesTest extends TestCase
 
     public function testListSkipsEntriesThatAreNotReleases(): void
     {
-        [$tester] = $this->mage('testhost-polluted-releases.yml', 'releases:list', ['environment' => 'test']);
+        [$tester] = $this->hermod('testhost-polluted-releases.yml', 'releases:list', ['environment' => 'test']);
 
         $this->assertStringContainsString('Release ID: 20170101015114', $tester->getDisplay());
         $this->assertStringNotContainsString('Release ID: shared', $tester->getDisplay());
@@ -202,16 +202,16 @@ class DeployCommandFixesTest extends TestCase
 
     public function testEmptyConfigurationFileIsRejected(): void
     {
-        $application = new MageApplication($this->resource('empty.yml'));
+        $application = new HermodApplication($this->resource('empty.yml'));
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('does not have a valid Magallanes configuration');
+        $this->expectExceptionMessage('does not have a valid Hermod configuration');
         $application->configure();
     }
 
     public function testBranchOptionWinsOverConfiguredTag(): void
     {
-        [$tester, $runtime] = $this->mage(
+        [$tester, $runtime] = $this->hermod(
             'git-branch-and-tag.yml',
             'deploy',
             ['environment' => 'test', '--branch' => 'hotfix']
@@ -233,7 +233,7 @@ class DeployCommandFixesTest extends TestCase
     #[DataProvider('emptyReferences')]
     public function testEmptyReferenceIsRefused(string $option, string $value): void
     {
-        [$tester, $runtime] = $this->mage('testhost.yml', 'deploy', ['environment' => 'test', $option => $value]);
+        [$tester, $runtime] = $this->hermod('testhost.yml', 'deploy', ['environment' => 'test', $option => $value]);
 
         $this->assertSame([], $runtime->getRanCommands());
         $this->assertStringContainsString(sprintf('The option "%s" is empty', $option), $tester->getDisplay());
@@ -270,7 +270,7 @@ class DeployCommandFixesTest extends TestCase
 
     public function testListTellsIncompleteReleases(): void
     {
-        [$tester] = $this->mage(
+        [$tester] = $this->hermod(
             'testhost.yml',
             'releases:list',
             ['environment' => 'test'],

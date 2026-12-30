@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,10 +11,10 @@
 
 declare(strict_types=1);
 
-namespace Mage;
+namespace Hermod;
 
 /**
- * Gives mage.phar access to the classes of the project (custom tasks and their dependencies).
+ * Gives hermod.phar access to the classes of the project (custom tasks and their dependencies).
  * The autoloader of the project runs its own code: it is loaded only when a class of the project is needed.
  */
 final class ProjectAutoloader
@@ -37,7 +37,7 @@ final class ProjectAutoloader
             spl_autoload_unregister($load);
             self::requireProject($autoload);
 
-            // Composer puts the project first: put the PHAR back in front, so its Mage classes win over a copy
+            // Composer puts the project first: put the PHAR back in front, so its Hermod classes win over a copy
             if (
                 is_object($ownLoader)
                 && method_exists($ownLoader, 'unregister')
@@ -61,7 +61,7 @@ final class ProjectAutoloader
         self::$loading = true;
         register_shutdown_function(static function () use ($autoload): void {
             if (self::$loading) {
-                printf('Error: "%s" stopped mage while it was being loaded.' . PHP_EOL, $autoload);
+                printf('Error: "%s" stopped hermod while it was being loaded.' . PHP_EOL, $autoload);
                 exit(ExitCode::STARTUP_FAILED);
             }
         });

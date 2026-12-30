@@ -1,6 +1,6 @@
 <?php
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -10,11 +10,11 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Command\BuiltIn\Releases;
+namespace Hermod\Tests\Command\BuiltIn\Releases;
 
-use Mage\Command\BuiltIn\Releases\ListCommand;
-use Mage\Command\AbstractCommand;
-use Mage\Tests\MageApplicationMockup;
+use Hermod\Command\BuiltIn\Releases\ListCommand;
+use Hermod\Command\AbstractCommand;
+use Hermod\Tests\HermodApplicationMockup;
 use Symfony\Component\Console\Tester\CommandTester;
 use PHPUnit\Framework\TestCase;
 
@@ -22,7 +22,7 @@ class ListCommandTest extends TestCase
 {
     public function testListReleasesCommands()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../../Resources/testhost.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../../Resources/testhost.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('releases:list');
@@ -49,7 +49,7 @@ class ListCommandTest extends TestCase
 
     public function testListReleasesWithInvalidEnvironment()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../../Resources/testhost.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../../Resources/testhost.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('releases:list');
@@ -64,7 +64,7 @@ class ListCommandTest extends TestCase
 
     public function testListReleasesWithoutReleases()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../../Resources/testhost-without-releases.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../../Resources/testhost-without-releases.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('releases:list');
@@ -79,7 +79,7 @@ class ListCommandTest extends TestCase
 
     public function testFailToGetCurrentRelease()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../../Resources/testhost-fail-get-current.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../../Resources/testhost-fail-get-current.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('releases:list');
@@ -94,7 +94,7 @@ class ListCommandTest extends TestCase
 
     public function testNoReleasesAvailable()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../../Resources/testhost-no-releases.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../../Resources/testhost-no-releases.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('releases:list');
@@ -108,7 +108,7 @@ class ListCommandTest extends TestCase
 
     public function testFailGetReleases()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../../Resources/testhost-fail-get-releases.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../../Resources/testhost-fail-get-releases.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('releases:list');
@@ -123,7 +123,7 @@ class ListCommandTest extends TestCase
 
     public function testNoHosts()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../../Resources/testhost-no-hosts.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../../Resources/testhost-no-hosts.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('releases:list');

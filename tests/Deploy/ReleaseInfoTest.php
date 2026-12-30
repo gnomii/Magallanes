@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,10 +11,10 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Deploy;
+namespace Hermod\Tests\Deploy;
 
-use Mage\Deploy\ReleaseInfo;
-use Mage\Tests\Runtime\RuntimeMockup;
+use Hermod\Deploy\ReleaseInfo;
+use Hermod\Tests\Runtime\RuntimeMockup;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,11 +11,11 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Command\BuiltIn\Releases;
+namespace Hermod\Tests\Command\BuiltIn\Releases;
 
-use Mage\ExitCode;
-use Mage\Tests\MageApplicationMockup;
-use Mage\Tests\Runtime\RuntimeMockup;
+use Hermod\ExitCode;
+use Hermod\Tests\HermodApplicationMockup;
+use Hermod\Tests\Runtime\RuntimeMockup;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -35,7 +35,7 @@ class RollbackPreviousTest extends TestCase
      */
     private function rollback(string $resource, ?callable $setup = null): array
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../../Resources/' . $resource);
+        $application = new HermodApplicationMockup(__DIR__ . '/../../../Resources/' . $resource);
         /** @var RuntimeMockup $runtime */
         $runtime = $application->getRuntime();
         if ($setup !== null) {

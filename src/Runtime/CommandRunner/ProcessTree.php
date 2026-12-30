@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Mage\Runtime\CommandRunner;
+namespace Hermod\Runtime\CommandRunner;
 
 /**
  * The processes started by a command: a signal sent to its shell does not reach them

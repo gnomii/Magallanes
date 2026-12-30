@@ -1,6 +1,6 @@
 <?php
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -10,15 +10,15 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Task;
+namespace Hermod\Tests\Task;
 
-use Mage\Command\AbstractCommand;
-use Mage\Command\BuiltIn\DeployCommand;
-use Mage\Task\TaskFactory;
-use Mage\Runtime\Runtime;
-use Mage\Runtime\Exception\RuntimeException;
+use Hermod\Command\AbstractCommand;
+use Hermod\Command\BuiltIn\DeployCommand;
+use Hermod\Task\TaskFactory;
+use Hermod\Runtime\Runtime;
+use Hermod\Runtime\Exception\RuntimeException;
 use Exception;
-use Mage\Tests\MageApplicationMockup;
+use Hermod\Tests\HermodApplicationMockup;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -44,8 +44,8 @@ class TaskFactoryTest extends TestCase
         $runtime = new Runtime();
         $factory = new TaskFactory($runtime);
 
-        $first = $factory->get('Mage\Tests\Task\CustomTask');
-        $second = $factory->get('Mage\Tests\Task\CustomTask');
+        $first = $factory->get('Hermod\Tests\Task\CustomTask');
+        $second = $factory->get('Hermod\Tests\Task\CustomTask');
 
         $this->assertNotSame($first, $second);
     }
@@ -78,7 +78,7 @@ class TaskFactoryTest extends TestCase
 
     public function testPreRegisteredCustomTask()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../Resources/custom-task.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../Resources/custom-task.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -111,7 +111,7 @@ class TaskFactoryTest extends TestCase
 
     public function testPreRegisteredCustomTaskInvalidClass()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../Resources/custom-task-invalid-class.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../Resources/custom-task-invalid-class.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -120,14 +120,14 @@ class TaskFactoryTest extends TestCase
         $tester = new CommandTester($command);
         $tester->execute(['command' => $command->getName(), 'environment' => 'production']);
 
-        $this->assertStringContainsString('Custom Task "Mage\Tests\Task\Custom\InvalidClass" does not exists.', $tester->getDisplay());
+        $this->assertStringContainsString('Custom Task "Hermod\Tests\Task\Custom\InvalidClass" does not exists.', $tester->getDisplay());
 
         $this->assertNotEquals(0, $tester->getStatusCode());
     }
 
     public function testPreRegisteredCustomTaskNonInstantiable()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../Resources/custom-task-not-instantiable.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../Resources/custom-task-not-instantiable.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -136,14 +136,14 @@ class TaskFactoryTest extends TestCase
         $tester = new CommandTester($command);
         $tester->execute(['command' => $command->getName(), 'environment' => 'production']);
 
-        $this->assertStringContainsString('Custom Task "Mage\Tests\Task\Custom\NotInstantiableTask" can not be instantiated.', $tester->getDisplay());
+        $this->assertStringContainsString('Custom Task "Hermod\Tests\Task\Custom\NotInstantiableTask" can not be instantiated.', $tester->getDisplay());
 
         $this->assertNotEquals(0, $tester->getStatusCode());
     }
 
     public function testPreRegisteredCustomTaskInvalidInheritance()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../Resources/custom-task-invalid-inheritance.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../Resources/custom-task-invalid-inheritance.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -152,7 +152,7 @@ class TaskFactoryTest extends TestCase
         $tester = new CommandTester($command);
         $tester->execute(['command' => $command->getName(), 'environment' => 'production']);
 
-        $this->assertStringContainsString('Custom Task "Mage\Tests\Task\Custom\InvalidInheritanceTask" must inherit "Mage\Task\AbstractTask".', $tester->getDisplay());
+        $this->assertStringContainsString('Custom Task "Hermod\Tests\Task\Custom\InvalidInheritanceTask" must inherit "Hermod\Task\AbstractTask".', $tester->getDisplay());
 
         $this->assertNotEquals(0, $tester->getStatusCode());
     }

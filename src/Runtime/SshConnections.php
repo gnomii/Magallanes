@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Mage\Runtime;
+namespace Hermod\Runtime;
 
 /**
  * Connections shared by the ssh, scp and rsync commands of one run: the first command to a host opens it, the next
@@ -21,7 +21,7 @@ namespace Mage\Runtime;
 final class SshConnections
 {
     /**
-     * Seconds an unused connection stays open. Its only end when mage is killed
+     * Seconds an unused connection stays open. Its only end when hermod is killed
      */
     private const PERSIST = 60;
 
@@ -69,7 +69,7 @@ final class SshConnections
 
         foreach (glob($this->folder . '/*') ?: [] as $socket) {
             // The host is required but not used: the socket tells which connection to close
-            $run(sprintf('ssh -q -o ControlPath=%s -O exit mage', $socket));
+            $run(sprintf('ssh -q -o ControlPath=%s -O exit hermod', $socket));
             // Already removed by ssh, unless it did not answer
             @unlink($socket);
         }
@@ -85,7 +85,7 @@ final class SshConnections
         }
 
         $parent = rtrim($this->parentFolder ?? sys_get_temp_dir(), '/');
-        $folder = sprintf('%s/mage-%s', $parent, bin2hex(random_bytes(4)));
+        $folder = sprintf('%s/hermod-%s', $parent, bin2hex(random_bytes(4)));
         // Written as is in the commands, and even inside the quotes of rsync -e
         $usable = preg_match('#^/[A-Za-z0-9_\-./+]+$#D', $folder) === 1
             && strlen($folder) + strlen('/12345678') <= self::MAX_PATH_LENGTH;

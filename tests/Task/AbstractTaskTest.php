@@ -1,6 +1,6 @@
 <?php
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -10,9 +10,9 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Task;
+namespace Hermod\Tests\Task;
 
-use Mage\Task\Exception\ErrorException;
+use Hermod\Task\Exception\ErrorException;
 use Exception;
 use PHPUnit\Framework\TestCase;
 

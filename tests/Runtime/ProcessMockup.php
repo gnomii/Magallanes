@@ -1,6 +1,6 @@
 <?php
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -10,7 +10,7 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Runtime;
+namespace Hermod\Tests\Runtime;
 
 use Symfony\Component\Process\Process;
 
@@ -47,7 +47,7 @@ class ProcessMockup extends Process
             $this->success = false;
         }
 
-        if ($this->commandline == 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ tester@host4:/var/www/test/releases/1234567890/mageXYZ') {
+        if ($this->commandline == 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/hermodXYZ tester@host4:/var/www/test/releases/1234567890/hermodXYZ') {
             $this->success = false;
         }
 
@@ -78,8 +78,8 @@ class ProcessMockup extends Process
             return $this->forceOutput[$this->commandline];
         }
 
-        if (str_contains($this->commandline, 'mage-current')) {
-            return "mage-current:\n";
+        if (str_contains($this->commandline, 'hermod-current')) {
+            return "hermod-current:\n";
         }
 
         if ($this->commandline == 'git symbolic-ref --short -q HEAD || git rev-parse HEAD') {

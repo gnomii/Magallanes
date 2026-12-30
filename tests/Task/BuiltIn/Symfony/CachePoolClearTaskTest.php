@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Mage\tests\Task\BuiltIn\Symfony;
+namespace Hermod\tests\Task\BuiltIn\Symfony;
 
 
-use Mage\Task\BuiltIn\Symfony\CachePoolClearTask;
+use Hermod\Task\BuiltIn\Symfony\CachePoolClearTask;
 use PHPUnit\Framework\TestCase;
-use Mage\Tests\Runtime\RuntimeMockup;
-use Mage\Task\Exception\ErrorException;
+use Hermod\Tests\Runtime\RuntimeMockup;
+use Hermod\Task\Exception\ErrorException;
 
 class CachePoolClearTaskTest extends TestCase
 {

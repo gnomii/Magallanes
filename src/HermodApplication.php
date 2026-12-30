@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,32 +11,35 @@
 
 declare(strict_types=1);
 
-namespace Mage;
+namespace Hermod;
 
-use Mage\Command\AbstractCommand;
-use Mage\ExitCode;
-use Mage\Runtime\ConfigurationValidator;
-use Mage\Runtime\Value;
-use Mage\Runtime\Runtime;
+use Hermod\Command\AbstractCommand;
+use Hermod\ExitCode;
+use Hermod\Runtime\ConfigurationValidator;
+use Hermod\Runtime\Value;
+use Hermod\Runtime\Runtime;
 use Symfony\Component\Finder\Finder;
 use Monolog\Logger;
 use Monolog\Handler\StreamHandler;
 use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\Console\Event\ConsoleCommandEvent;
 use Symfony\Component\Console\Event\ConsoleErrorEvent;
 use Symfony\Component\Console\Event\ConsoleTerminateEvent;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Output\ConsoleOutputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Yaml\Parser;
 use Symfony\Component\Yaml\Exception\ParseException;
-use Mage\Runtime\Exception\RuntimeException;
+use Hermod\Runtime\Exception\RuntimeException;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
- * The Console Application for launching the Mage command in a standalone instance
+ * The Console Application for launching the Hermod command in a standalone instance
  *
  * @author Andrés Montañez <andresmontanez@gmail.com>
  */
-class MageApplication extends Application
+class HermodApplication extends Application
 {
     /**
      * @var list<class-string<AbstractCommand>>
@@ -54,17 +57,22 @@ class MageApplication extends Application
 
     protected Runtime $runtime;
     protected string $file;
+    private ?OutputInterface $output = null;
 
     /**
      * @param string $file The YAML file from which to read the configuration
      */
     public function __construct(string $file)
     {
-        parent::__construct('Magallanes', Mage::VERSION);
+        parent::__construct('Hermod', Hermod::VERSION);
 
         $this->file = $file;
         $dispatcher = new EventDispatcher();
         $this->setDispatcher($dispatcher);
+
+        $dispatcher->addListener(ConsoleEvents::COMMAND, function (ConsoleCommandEvent $event): void {
+            $this->output = $event->getOutput();
+        });
 
         $dispatcher->addListener(ConsoleEvents::ERROR, function (ConsoleErrorEvent $event) {
             $output = $event->getOutput();
@@ -90,7 +98,7 @@ class MageApplication extends Application
     }
 
     /**
-     * Configure the Magallanes Application
+     * Configure the Hermod Application
      *
      * @throws RuntimeException
      */
@@ -117,9 +125,10 @@ class MageApplication extends Application
             throw new RuntimeException(sprintf('Error parsing the file "%s".', $this->file), ExitCode::STARTUP_FAILED);
         }
 
-        if (is_array($config) && array_key_exists('magephp', $config) && is_array($config['magephp'])) {
-            $magephp = Value::map($config['magephp']);
-            $errors = (new ConfigurationValidator())->validate($magephp);
+        $section = $this->findSection($config);
+        if ($section !== null) {
+            $settings = Value::map($section);
+            $errors = (new ConfigurationValidator())->validate($settings);
             if (count($errors) > 0) {
                 throw new RuntimeException(sprintf(
                     "Invalid configuration in \"%s\":\n  - %s",
@@ -129,8 +138,8 @@ class MageApplication extends Application
             }
 
             $logger = null;
-            if (array_key_exists('log_dir', $magephp)) {
-                $logDir = Value::string($magephp['log_dir']);
+            if (array_key_exists('log_dir', $settings)) {
+                $logDir = Value::string($settings['log_dir']);
                 if (!is_dir($logDir)) {
                     throw new RuntimeException(
                         sprintf('The configured log_dir "%s" does not exists or is not a directory.', $logDir),
@@ -140,23 +149,57 @@ class MageApplication extends Application
 
                 $timezone = (new Utils())->getLocalTimezone();
                 $logfile = sprintf('%s/%s.log', $logDir, (new \DateTime('now', $timezone))->format('Ymd_His'));
-                $magephp['log_file'] = $logfile;
+                $settings['log_file'] = $logfile;
 
-                $logger = new Logger('magephp', timezone: $timezone);
+                $logger = new Logger('hermod', timezone: $timezone);
                 $logger->pushHandler(new StreamHandler($logfile));
 
-                $this->clearOldLogs($logDir, Value::int($magephp['log_limit'] ?? null, 30));
+                $this->clearOldLogs($logDir, Value::int($settings['log_limit'] ?? null, 30));
             }
 
-            $this->runtime->setConfiguration($magephp);
+            $this->runtime->setConfiguration($settings);
             $this->runtime->setLogger($logger);
             return;
         }
 
         throw new RuntimeException(
-            sprintf('The file "%s" does not have a valid Magallanes configuration.', $this->file),
+            sprintf('The file "%s" does not have a valid Hermod configuration.', $this->file),
             ExitCode::STARTUP_FAILED
         );
+    }
+
+    /**
+     * The configuration, under its key or the former one
+     *
+     * @return mixed[]|null
+     */
+    private function findSection(mixed $config): ?array
+    {
+        if (!is_array($config)) {
+            return null;
+        }
+
+        if (array_key_exists(ConfigurationFile::SECTION, $config)) {
+            $section = $config[ConfigurationFile::SECTION];
+            return is_array($section) ? $section : null;
+        }
+
+        $section = $config[ConfigurationFile::DEPRECATED_SECTION] ?? null;
+        if (!is_array($section)) {
+            return null;
+        }
+
+        // The warning about a deprecated file already names the key
+        if (basename($this->file) === ConfigurationFile::NAME && $this->output instanceof ConsoleOutputInterface) {
+            $this->output->getErrorOutput()->writeln(sprintf(
+                'Warning: the "%s" key of "%s" is deprecated, rename it to "%s".',
+                ConfigurationFile::DEPRECATED_SECTION,
+                ConfigurationFile::NAME,
+                ConfigurationFile::SECTION
+            ));
+        }
+
+        return $section;
     }
 
     protected function clearOldLogs(string $logDir, int $logLimit): void

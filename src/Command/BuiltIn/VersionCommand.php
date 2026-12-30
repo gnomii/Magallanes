@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,20 +11,20 @@
 
 declare(strict_types=1);
 
-namespace Mage\Command\BuiltIn;
+namespace Hermod\Command\BuiltIn;
 
 use Symfony\Component\Console\Attribute\AsCommand;
-use Mage\Mage;
+use Hermod\Hermod;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
-use Mage\Command\AbstractCommand;
+use Hermod\Command\AbstractCommand;
 
 /**
- * Version Command, return the current version of Magallanes
+ * Version Command, return the current version of Hermod
  *
  * @author Andrés Montañez <andresmontanez@gmail.com>
  */
-#[AsCommand(name: 'version', description: 'Get the version of Magallanes')]
+#[AsCommand(name: 'version', description: 'Get the version of Hermod')]
 class VersionCommand extends AbstractCommand
 {
     /**
@@ -32,7 +32,7 @@ class VersionCommand extends AbstractCommand
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $output->writeln(sprintf('Magallanes v%s [%s]', Mage::VERSION, Mage::CODENAME));
+        $output->writeln(sprintf('Hermod v%s [%s]', Hermod::VERSION, Hermod::CODENAME));
 
         return self::SUCCESS;
     }

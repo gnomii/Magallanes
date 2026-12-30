@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,13 +11,13 @@
 
 declare(strict_types=1);
 
-namespace Mage\Task\BuiltIn\Deploy\Tar;
+namespace Hermod\Task\BuiltIn\Deploy\Tar;
 
-use Mage\ExitCode;
-use Mage\Runtime\Shell;
-use Mage\Task\Exception\ErrorException;
+use Hermod\ExitCode;
+use Hermod\Runtime\Shell;
+use Hermod\Task\Exception\ErrorException;
 use Symfony\Component\Process\Process;
-use Mage\Task\AbstractTask;
+use Hermod\Task\AbstractTask;
 
 /**
  * Tar Task - Copy Tar

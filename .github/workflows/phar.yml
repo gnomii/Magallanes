@@ -17,7 +17,7 @@ on:
 
 jobs:
   phar:
-    name: Build mage.phar
+    name: Build hermod.phar
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -30,8 +30,8 @@ jobs:
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          if ! grep -qF "VERSION = '${TAG#v}'" src/Mage.php; then
-            echo "::error file=src/Mage.php::Mage::VERSION is not the version of the tag $TAG"
+          if ! grep -qF "VERSION = '${TAG#v}'" src/Hermod.php; then
+            echo "::error file=src/Hermod.php::Hermod::VERSION is not the version of the tag $TAG"
             exit 1
           fi
 
@@ -46,22 +46,25 @@ jobs:
         run: composer install --no-interaction --no-progress --no-dev --classmap-authoritative
 
       - name: Build
-        run: box compile --no-interaction
+        # PHP Censor only looks for "mage" or "mage.phar": the same file is published under that name too
+        run: |
+          box compile --no-interaction
+          cp build/hermod.phar build/mage.phar
 
       - name: Smoke test
-        run: php build/mage.phar version
+        run: php build/hermod.phar version && php build/mage.phar version
 
       - name: Keep the build
         uses: actions/upload-artifact@v6
         with:
-          name: mage.phar
-          path: build/mage.phar
+          name: hermod.phar
+          path: build/hermod.phar
 
       - name: Attach to the release
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" build/mage.phar --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" build/hermod.phar build/mage.phar --clobber
 
       - name: Publish the nightly pre-release
         if: inputs.nightly
@@ -77,8 +80,8 @@ jobs:
           git push --force origin "HEAD:refs/tags/nightly"
           notes="Last build of \`$GITHUB_REF_NAME\` that passed the tests, for trials: commit $GITHUB_SHA."
           if gh release view nightly > /dev/null 2>&1; then
-            gh release upload nightly build/mage.phar --clobber
+            gh release upload nightly build/hermod.phar build/mage.phar --clobber
             gh release edit nightly --prerelease --notes "$notes"
           else
-            gh release create nightly build/mage.phar --verify-tag --prerelease --title "Nightly build" --notes "$notes"
+            gh release create nightly build/hermod.phar build/mage.phar --verify-tag --prerelease --title "Nightly build" --notes "$notes"
           fi

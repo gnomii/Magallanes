@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,13 +11,13 @@
 
 declare(strict_types=1);
 
-namespace Mage\Command\BuiltIn;
+namespace Hermod\Command\BuiltIn;
 
-use Mage\Command\AbstractCommand;
-use Mage\Deploy\Preflight;
-use Mage\ExitCode;
-use Mage\Runtime\Exception\RuntimeException;
-use Mage\Runtime\Value;
+use Hermod\Command\AbstractCommand;
+use Hermod\Deploy\Preflight;
+use Hermod\ExitCode;
+use Hermod\Runtime\Exception\RuntimeException;
+use Hermod\Runtime\Value;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputArgument;
@@ -42,7 +42,7 @@ class CheckCommand extends AbstractCommand
     {
         $this->requireConfig();
 
-        $output->writeln('Starting <fg=blue>Magallanes</>');
+        $output->writeln('Starting <fg=blue>Hermod</>');
         $output->writeln('');
 
         try {
@@ -76,7 +76,7 @@ class CheckCommand extends AbstractCommand
             $this->statusCode = $this->getExitCode($exception);
         }
 
-        $output->writeln('Finished <fg=blue>Magallanes</>');
+        $output->writeln('Finished <fg=blue>Hermod</>');
 
         return $this->statusCode;
     }

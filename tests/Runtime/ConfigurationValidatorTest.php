@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,11 +11,11 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Runtime;
+namespace Hermod\Tests\Runtime;
 
-use Mage\MageApplication;
-use Mage\Runtime\ConfigurationValidator;
-use Mage\Runtime\Exception\RuntimeException;
+use Hermod\HermodApplication;
+use Hermod\Runtime\ConfigurationValidator;
+use Hermod\Runtime\Exception\RuntimeException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
@@ -139,13 +139,13 @@ class ConfigurationValidatorTest extends TestCase
     {
         $config = Yaml::parseFile(__DIR__ . '/../../docs/example-config.yaml');
 
-        $this->assertSame([], (new ConfigurationValidator())->validate($config['magephp']));
+        $this->assertSame([], (new ConfigurationValidator())->validate($config['hermod']));
     }
 
     public function testApplicationRejectsInvalidConfiguration(): void
     {
         $file = __DIR__ . '/../Resources/invalid-options.yml';
-        $application = new MageApplication($file);
+        $application = new HermodApplication($file);
 
         try {
             $application->configure();

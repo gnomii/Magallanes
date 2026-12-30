@@ -1,6 +1,6 @@
 <?php
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -10,10 +10,10 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests;
+namespace Hermod\Tests;
 
-use Mage\MageApplication;
-use Mage\Runtime\Exception\RuntimeException;
+use Hermod\HermodApplication;
+use Hermod\Runtime\Exception\RuntimeException;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\Console\Event\ConsoleTerminateEvent;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -23,30 +23,30 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Exception;
 use PHPUnit\Framework\TestCase;
 
-class MageApplicationTest extends TestCase
+class HermodApplicationTest extends TestCase
 {
     public function testValidConfiguration()
     {
-        $application = new MageApplication(__DIR__ . '/Resources/basic.yml');
-        $this->assertTrue($application instanceof MageApplication);
+        $application = new HermodApplication(__DIR__ . '/Resources/basic.yml');
+        $this->assertTrue($application instanceof HermodApplication);
     }
 
     public function testInValidConfiguration()
     {
         try {
-            $application = new MageApplication(__DIR__ . '/Resources/invalid.yml');
+            $application = new HermodApplication(__DIR__ . '/Resources/invalid.yml');
             $application->configure();
             $this->assertTrue(false, 'Application did not throw exception.');
         } catch (Exception $exception) {
             $this->assertTrue($exception instanceof RuntimeException);
-            $this->assertEquals(sprintf('The file "%s" does not have a valid Magallanes configuration.', __DIR__ . '/Resources/invalid.yml'), $exception->getMessage());
+            $this->assertEquals(sprintf('The file "%s" does not have a valid Hermod configuration.', __DIR__ . '/Resources/invalid.yml'), $exception->getMessage());
         }
     }
 
     public function testParserError()
     {
         try {
-            $application = new MageApplication(__DIR__ . '/Resources/invalid-yaml.yml');
+            $application = new HermodApplication(__DIR__ . '/Resources/invalid-yaml.yml');
             $application->configure();
             $this->assertTrue(false, 'Application did not throw exception.');
         } catch (Exception $exception) {
@@ -58,7 +58,7 @@ class MageApplicationTest extends TestCase
     public function testInvalidFile()
     {
         try {
-            $application = new MageApplication(__DIR__ . '/Resources/this-does-not-exists.yml');
+            $application = new HermodApplication(__DIR__ . '/Resources/this-does-not-exists.yml');
             $application->configure();
             $this->assertTrue(false, 'Application did not throw exception.');
         } catch (Exception $exception) {
@@ -69,9 +69,9 @@ class MageApplicationTest extends TestCase
 
     public function testAppDispatcher()
     {
-        $application = new MageApplication(__DIR__ . '/Resources/basic.yml');
+        $application = new HermodApplication(__DIR__ . '/Resources/basic.yml');
         $application->setAutoExit(false);
-        $this->assertTrue($application instanceof MageApplication);
+        $this->assertTrue($application instanceof HermodApplication);
 
         $application->register('foo')->setCode(function () {
             throw new \RuntimeException('foo');
@@ -85,7 +85,7 @@ class MageApplicationTest extends TestCase
 
     public function testCommandStoppedByASignalNeverSucceeds(): void
     {
-        $application = new class (__DIR__ . '/Resources/basic.yml') extends MageApplication {
+        $application = new class (__DIR__ . '/Resources/basic.yml') extends HermodApplication {
             public ?EventDispatcherInterface $dispatcher = null;
 
             public function setDispatcher(EventDispatcherInterface $dispatcher): void

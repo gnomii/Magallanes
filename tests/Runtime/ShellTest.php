@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,10 +11,10 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Runtime;
+namespace Hermod\Tests\Runtime;
 
-use Mage\Runtime\Shell;
-use Mage\Tests\MageApplicationMockup;
+use Hermod\Runtime\Shell;
+use Hermod\Tests\HermodApplicationMockup;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -57,7 +57,7 @@ class ShellTest extends TestCase
 
     public function testDeploymentQuotesPathsAndSudoesWholeCommands(): void
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../Resources/testhost-spaced-path-sudo.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../Resources/testhost-spaced-path-sudo.yml');
         $command = $application->find('deploy');
         $tester = new CommandTester($command);
         $tester->execute(['command' => 'deploy', 'environment' => 'test']);
@@ -66,7 +66,7 @@ class ShellTest extends TestCase
         $ranCommands = $application->getRuntime()->getRanCommands();
 
         $this->assertContains(
-            "tar cfzp /tmp/mageXYZ --exclude=.git --exclude='./var/cache/*' ./",
+            "tar cfzp /tmp/hermodXYZ --exclude=.git --exclude='./var/cache/*' ./",
             $ranCommands
         );
         $quoted = fn (string $path): string => "'\\\\''/var/www/my app/releases" . $path . "'\\\\''";
@@ -91,8 +91,8 @@ class ShellTest extends TestCase
             $ranCommands
         );
         $this->assertContains(
-            "scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ "
-                . "'tester@testhost:/var/www/my app/releases/1234567890/mageXYZ'",
+            "scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/hermodXYZ "
+                . "'tester@testhost:/var/www/my app/releases/1234567890/hermodXYZ'",
             $ranCommands
         );
         $this->assertSame(0, $tester->getStatusCode());

@@ -1,4 +1,4 @@
-magephp:
+hermod:
     log_dir: .logs/
     composer:
         path: /usr/bin/composer.phar

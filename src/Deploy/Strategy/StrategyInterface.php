@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,9 +11,9 @@
 
 declare(strict_types=1);
 
-namespace Mage\Deploy\Strategy;
+namespace Hermod\Deploy\Strategy;
 
-use Mage\Runtime\Runtime;
+use Hermod\Runtime\Runtime;
 
 /**
  * Interface for Deploy Strategies

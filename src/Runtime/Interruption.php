@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,11 +11,11 @@
 
 declare(strict_types=1);
 
-namespace Mage\Runtime;
+namespace Hermod\Runtime;
 
-use Mage\ExitCode;
-use Mage\Runtime\CommandRunner\CommandProcess;
-use Mage\Runtime\Exception\RuntimeException;
+use Hermod\ExitCode;
+use Hermod\Runtime\CommandRunner\CommandProcess;
+use Hermod\Runtime\Exception\RuntimeException;
 
 /**
  * State of a run stopped by Ctrl-C or by a signal: the command in progress finishes, or is stopped when the

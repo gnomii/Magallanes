@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,9 +11,9 @@
 
 declare(strict_types=1);
 
-namespace Mage;
+namespace Hermod;
 
-use Mage\Runtime\Runtime;
+use Hermod\Runtime\Runtime;
 
 /**
  * Utility class for resolving trivial operations
@@ -74,7 +74,7 @@ class Utils
     }
 
     /**
-     * The timezone of php.ini, for the dates people read. Mage itself works in UTC (see bin/mage),
+     * The timezone of php.ini, for the dates people read. Hermod itself works in UTC (see bin/hermod),
      * so that release IDs always sort in the order of the deployments
      */
     public function getLocalTimezone(): \DateTimeZone

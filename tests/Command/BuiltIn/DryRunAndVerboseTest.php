@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,10 +11,10 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Command\BuiltIn;
+namespace Hermod\Tests\Command\BuiltIn;
 
-use Mage\Tests\MageApplicationMockup;
-use Mage\Tests\Runtime\RuntimeMockup;
+use Hermod\Tests\HermodApplicationMockup;
+use Hermod\Tests\Runtime\RuntimeMockup;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -28,9 +28,9 @@ class DryRunAndVerboseTest extends TestCase
      * @param array<string, mixed> $options
      * @return array{0: CommandTester, 1: string[]}
      */
-    private function mage(string $command, array $input, array $options = []): array
+    private function hermod(string $command, array $input, array $options = []): array
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost.yml');
         /** @var RuntimeMockup $runtime */
         $runtime = $application->getRuntime();
         $tester = new CommandTester($application->find($command));
@@ -41,7 +41,7 @@ class DryRunAndVerboseTest extends TestCase
 
     public function testDryRunPrintsCommandsWithoutRunningThem(): void
     {
-        [$tester, $commands] = $this->mage('deploy', ['--dry-run' => true]);
+        [$tester, $commands] = $this->hermod('deploy', ['--dry-run' => true]);
 
         $display = $tester->getDisplay();
         $this->assertSame([], $commands);
@@ -60,14 +60,14 @@ class DryRunAndVerboseTest extends TestCase
 
     public function testDryRunDoesNotLock(): void
     {
-        [$tester] = $this->mage('deploy', ['--dry-run' => true]);
+        [$tester] = $this->hermod('deploy', ['--dry-run' => true]);
 
         $this->assertStringNotContainsString('.mage.lock', $tester->getDisplay());
     }
 
     public function testDryRunRollbackNeedsAReleaseId(): void
     {
-        [$tester, $commands] = $this->mage('releases:rollback', ['--dry-run' => true]);
+        [$tester, $commands] = $this->hermod('releases:rollback', ['--dry-run' => true]);
 
         $this->assertSame([], $commands);
         $this->assertStringContainsString('A release ID is required with --dry-run', $tester->getDisplay());
@@ -76,7 +76,7 @@ class DryRunAndVerboseTest extends TestCase
 
     public function testDryRunRollbackPrintsTheSwitch(): void
     {
-        [$tester, $commands] = $this->mage('releases:rollback', ['release' => '20170101015115', '--dry-run' => true]);
+        [$tester, $commands] = $this->hermod('releases:rollback', ['release' => '20170101015115', '--dry-run' => true]);
 
         $this->assertSame([], $commands);
         $this->assertStringContainsString(
@@ -88,7 +88,7 @@ class DryRunAndVerboseTest extends TestCase
 
     public function testVerboseShowsEachCommandAndItsOutput(): void
     {
-        [$tester, $commands] = $this->mage('deploy', [], ['verbosity' => OutputInterface::VERBOSITY_VERBOSE]);
+        [$tester, $commands] = $this->hermod('deploy', [], ['verbosity' => OutputInterface::VERBOSITY_VERBOSE]);
 
         $display = $tester->getDisplay();
         $this->assertNotSame([], $commands);
@@ -101,7 +101,7 @@ class DryRunAndVerboseTest extends TestCase
 
     public function testDefaultVerbosityHidesCommands(): void
     {
-        [$tester] = $this->mage('deploy', []);
+        [$tester] = $this->hermod('deploy', []);
 
         $this->assertStringNotContainsString('$ composer install', $tester->getDisplay());
         $this->assertStringContainsString('Running [Composer] Install ... OK', $tester->getDisplay());
@@ -109,7 +109,7 @@ class DryRunAndVerboseTest extends TestCase
 
     public function testTasksCanTellADryRun(): void
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost.yml');
         $this->assertFalse($application->getRuntime()->isDryRun());
 
         $tester = new CommandTester($application->find('deploy'));

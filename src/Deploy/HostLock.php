@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,12 +11,12 @@
 
 declare(strict_types=1);
 
-namespace Mage\Deploy;
+namespace Hermod\Deploy;
 
-use Mage\ExitCode;
-use Mage\Runtime\Exception\RuntimeException;
-use Mage\Runtime\Runtime;
-use Mage\Runtime\Shell;
+use Hermod\ExitCode;
+use Hermod\Runtime\Exception\RuntimeException;
+use Hermod\Runtime\Runtime;
+use Hermod\Runtime\Shell;
 
 /**
  * Prevents two deployments from running on the same hosts at the same time.
@@ -24,12 +24,13 @@ use Mage\Runtime\Shell;
  */
 class HostLock
 {
+    /** Former name of Hermod, kept so that an older version sees the lock */
     public const DIRECTORY = '.mage.lock';
 
     /** @var string[] Hosts locked by this instance */
     private array $lockedHosts = [];
 
-    /** Host whose lock was being taken when mage was interrupted: nobody knows if it was */
+    /** Host whose lock was being taken when hermod was interrupted: nobody knows if it was */
     private ?string $uncertainHost = null;
 
     public function __construct(private Runtime $runtime)
@@ -172,7 +173,7 @@ class HostLock
             $cause = trim($cause);
             return new RuntimeException(sprintf(
                 'Unable to lock host "%s"%s. The user must be able to run "mkdir" in "host_path" over SSH.'
-                    . ' If a killed deployment left its lock, remove it with "mage deploy:unlock %s".'
+                    . ' If a killed deployment left its lock, remove it with "hermod deploy:unlock %s".'
                     . ' To deploy without locking the hosts, set "lock: false" in the environment.',
                 $host,
                 $cause === '' ? '' : sprintf(' (%s)', $cause),
@@ -181,7 +182,7 @@ class HostLock
         }
 
         return new RuntimeException(sprintf(
-            'Host "%s" is locked by %s. If no deployment is running, remove the lock with "mage deploy:unlock %s".',
+            'Host "%s" is locked by %s. If no deployment is running, remove the lock with "hermod deploy:unlock %s".',
             $host,
             preg_replace('/ run-\w+$/D', '', $holder),
             $environment

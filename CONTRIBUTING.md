@@ -1,6 +1,6 @@
-Contributor Guidelines for Magallanes
+Contributor Guidelines for Hermod
 =====================================
-Welcome to Magallanes! We are much appreciated you've decided to contribute to this project!
+Welcome to Hermod! We are much appreciated you've decided to contribute to this project!
 Please read the following guidelines to make your and our work easier and cleaner.
 
 **TL;DR**
@@ -15,7 +15,7 @@ Please read the following guidelines to make your and our work easier and cleane
 # Reporting Issues
 If you have a problem or you've noticed a bug, please feel free to open a new issue. However follow the rules below:
 * First, make sure that similar/the same issue doesn't already exists
-* If you've already found the solution of the problem you are about to report, please feel free to open a new Pull Request. Then follow the rules below in **Developing Magallanes** section.
+* If you've already found the solution of the problem you are about to report, please feel free to open a new Pull Request. Then follow the rules below in **Developing Hermod** section.
 * If you are able to, include some test cases or steps to reproduce the bug for us to examine the problem and find a solution.
 
 ## Opening Pull Requests
@@ -31,7 +31,7 @@ In order to have the PRs prioritized name them with the following tags.
 All Pull Requests must be done to the `master` branch.
 Remember of square brackets when adding issue number. If you'd forget adding them, your whole message will be a comment!
 
-# Developing Magallanes
+# Developing Hermod
 ## Branches
 The flow is pretty simple.
 The `master` branch holds the current major version. Work on a short-lived branch and open a Pull Request to `master`. Releases are tags of `master`; each push to it that passes the tests updates the `nightly` pre-release.
@@ -40,10 +40,10 @@ If you want to use developing branch in your code, declare the repository and re
 ```json
 {
 	"repositories": [
-		{ "type": "vcs", "url": "https://github.com/gnomii/Magallanes" }
+		{ "type": "vcs", "url": "https://github.com/gnomii/hermod" }
 	],
 	"require-dev": {
-		"gnomii/magallanes": "dev-master"
+		"gnomii/hermod": "dev-master"
 	}
 }
 ```
@@ -66,5 +66,5 @@ We use PHPUnit to test our code. Most of the project is covered with tests, so i
 Tests structure follow almost the same structure as production code with `Test` suffix in class and file name. Follow the tests already made as guidelines.
 
 # Last Words
-Thank you for using Magallanes, and special thanks for making it better. When adding features always have in mind the main goal *Deploy code from A to B, and run some tasks*, and think if the feature is aiming at that.
+Thank you for using Hermod, and special thanks for making it better. When adding features always have in mind the main goal *Deploy code from A to B, and run some tasks*, and think if the feature is aiming at that.
 

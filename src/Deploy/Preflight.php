@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,12 +11,12 @@
 
 declare(strict_types=1);
 
-namespace Mage\Deploy;
+namespace Hermod\Deploy;
 
-use Mage\Runtime\Exception\RuntimeException;
-use Mage\Runtime\Runtime;
-use Mage\Runtime\Shell;
-use Mage\Task\TaskFactory;
+use Hermod\Runtime\Exception\RuntimeException;
+use Hermod\Runtime\Runtime;
+use Hermod\Runtime\Shell;
+use Hermod\Task\TaskFactory;
 
 /**
  * Looks for what would make a deployment fail, on this machine and on the hosts, without changing anything
@@ -143,7 +143,7 @@ final class Preflight
      */
     private function checkConnection(): ?array
     {
-        $process = $this->runtime->runRemoteCommand('echo mage-check', false, self::TIMEOUT);
+        $process = $this->runtime->runRemoteCommand('echo hermod-check', false, self::TIMEOUT);
         $lines = array_values(array_filter(array_map('trim', explode("\n", $process->getOutput()))));
         $text = $this->firstLine($process->getErrorOutput());
         $reason = $text === '' ? '' : sprintf(' (%s)', $text);
@@ -161,13 +161,13 @@ final class Preflight
             )];
         }
 
-        if (!$process->isSuccessful() || !in_array('mage-check', $lines, true)) {
+        if (!$process->isSuccessful() || !in_array('hermod-check', $lines, true)) {
             $sudo = $this->runtime->getEnvOption('sudo', false) === true ? ', "sudo" may ask for a password' : '';
 
             return [sprintf('The host did not run the commands sent over SSH%s%s', $sudo, $reason)];
         }
 
-        if ($lines[0] !== 'mage-check') {
+        if ($lines[0] !== 'hermod-check') {
             // The answers of the host could not be read, such as its current release
             return [sprintf(
                 'The shell of the host prints text when it starts ("%s"), remove it for non-interactive sessions',
@@ -191,11 +191,11 @@ final class Preflight
 
         $script = sprintf(
             'd=%s; while [ ! -e "$d" ] && [ "$d" != / ] && [ "$d" != . ]; do d=$(dirname "$d"); done;'
-                . ' if [ -d "$d" ] && { [ ! -w "$d" ] || [ ! -x "$d" ]; }; then echo "mage-write:$d"; fi',
+                . ' if [ -d "$d" ] && { [ ! -w "$d" ] || [ ! -x "$d" ]; }; then echo "hermod-write:$d"; fi',
             Shell::arg($this->runtime->getHostPath())
         );
         $process = $this->runtime->runRemoteCommand(Shell::script($script), false, self::TIMEOUT, false);
-        if (preg_match('/mage-write:(.*)$/m', $process->getOutput(), $match) !== 1) {
+        if (preg_match('/hermod-write:(.*)$/m', $process->getOutput(), $match) !== 1) {
             return [];
         }
 

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,10 +11,10 @@
 
 declare(strict_types=1);
 
-namespace Mage\Runtime;
+namespace Hermod\Runtime;
 
 /**
- * Validates the "magephp" section of the configuration before anything runs,
+ * Validates the "hermod" section of the configuration before anything runs,
  * and reports every problem at once
  */
 class ConfigurationValidator
@@ -86,7 +86,7 @@ class ConfigurationValidator
     private array $errors = [];
 
     /**
-     * @param array<mixed> $config The content of the "magephp" section
+     * @param array<mixed> $config The content of the "hermod" section
      * @return string[] The errors found, empty when the configuration is valid
      */
     public function validate(array $config): array

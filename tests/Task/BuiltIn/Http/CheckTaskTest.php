@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,12 +11,12 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Task\BuiltIn\Http;
+namespace Hermod\Tests\Task\BuiltIn\Http;
 
-use Mage\Runtime\Runtime;
-use Mage\Task\BuiltIn\Http\CheckTask;
-use Mage\Task\Exception\ErrorException;
-use Mage\Tests\Runtime\RuntimeMockup;
+use Hermod\Runtime\Runtime;
+use Hermod\Task\BuiltIn\Http\CheckTask;
+use Hermod\Task\Exception\ErrorException;
+use Hermod\Tests\Runtime\RuntimeMockup;
 use PHPUnit\Framework\TestCase;
 
 class CheckTaskTest extends TestCase

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,14 +11,14 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Command\BuiltIn;
+namespace Hermod\Tests\Command\BuiltIn;
 
-use Mage\Deploy\Preflight;
-use Mage\ExitCode;
-use Mage\Runtime\CommandRunner\CommandProcess;
-use Mage\Runtime\CommandRunner\CommandRunnerInterface;
-use Mage\Runtime\Runtime;
-use Mage\Tests\MageApplicationMockup;
+use Hermod\Deploy\Preflight;
+use Hermod\ExitCode;
+use Hermod\Runtime\CommandRunner\CommandProcess;
+use Hermod\Runtime\CommandRunner\CommandRunnerInterface;
+use Hermod\Runtime\Runtime;
+use Hermod\Tests\HermodApplicationMockup;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -29,7 +29,7 @@ class CheckCommandTest extends TestCase
      */
     private function check(string $file, string $environment = 'test'): array
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/' . $file);
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/' . $file);
         $tester = new CommandTester($application->find('check'));
         $tester->execute(['command' => 'check', 'environment' => $environment]);
 

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,14 +11,14 @@
 
 declare(strict_types=1);
 
-namespace Mage\Task\BuiltIn\Deploy\Release;
+namespace Hermod\Task\BuiltIn\Deploy\Release;
 
-use Mage\ExitCode;
-use Mage\Runtime\Value;
-use Mage\Runtime\Shell;
-use Mage\Task\AbstractTask;
-use Mage\Task\Exception\ErrorException;
-use Mage\Task\Exception\SkipException;
+use Hermod\ExitCode;
+use Hermod\Runtime\Value;
+use Hermod\Runtime\Shell;
+use Hermod\Task\AbstractTask;
+use Hermod\Task\Exception\ErrorException;
+use Hermod\Task\Exception\SkipException;
 
 /**
  * Links the shared directories and files of the "shared" option into the new release.
@@ -154,6 +154,7 @@ class SharedTask extends AbstractTask
             $isDirectory ? 'mkdir -p' : 'touch',
             Shell::arg($release . $parent),
             Shell::arg($target),
+            // Former name of Hermod, kept to clean up what an older version left
             Shell::arg($sharedPath . '.mage.tmp')
         );
     }

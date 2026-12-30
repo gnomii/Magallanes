@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,9 +11,9 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests;
+namespace Hermod\Tests;
 
-use Mage\MageApplication;
+use Hermod\HermodApplication;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -23,7 +23,7 @@ class LogCleanupTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->root = sys_get_temp_dir() . '/mage-logs-' . bin2hex(random_bytes(6));
+        $this->root = sys_get_temp_dir() . '/hermod-logs-' . bin2hex(random_bytes(6));
         mkdir($this->root . '/logs/other', 0700, true);
     }
 
@@ -38,14 +38,14 @@ class LogCleanupTest extends TestCase
         foreach (['other/a', 'other/b', 'other/c', 'old', 'recent', 'last'] as $age => $name) {
             touch($this->root . '/logs/' . $name . '.log', time() - 1000 + $age);
         }
-        file_put_contents($this->root . '/.mage.yaml', <<<YAML
-            magephp:
+        file_put_contents($this->root . '/.hermod.yaml', <<<YAML
+            hermod:
               log_dir: {$this->root}/logs
               log_limit: 3
               environments: { test: {} }
             YAML);
 
-        (new MageApplication($this->root . '/.mage.yaml'))->configure();
+        (new HermodApplication($this->root . '/.hermod.yaml'))->configure();
 
         // The log of this run, not written yet, is the third one
         $logs = static fn (string $folder): array => array_map(basename(...), glob($folder . '/*.log') ?: []);

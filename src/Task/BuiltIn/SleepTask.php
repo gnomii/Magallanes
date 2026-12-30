@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,10 +11,10 @@
 
 declare(strict_types=1);
 
-namespace Mage\Task\BuiltIn;
+namespace Hermod\Task\BuiltIn;
 
-use Mage\Task\Exception\ErrorException;
-use Mage\Task\AbstractTask;
+use Hermod\Task\Exception\ErrorException;
+use Hermod\Task\AbstractTask;
 
 /**
  * Sleep task. Sleeps for a given number of seconds so you can delay task

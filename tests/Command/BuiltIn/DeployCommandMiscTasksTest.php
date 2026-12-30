@@ -1,6 +1,6 @@
 <?php
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -10,11 +10,11 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Command\BuiltIn;
+namespace Hermod\Tests\Command\BuiltIn;
 
-use Mage\Command\BuiltIn\DeployCommand;
-use Mage\Tests\MageApplicationMockup;
-use Mage\Command\AbstractCommand;
+use Hermod\Command\BuiltIn\DeployCommand;
+use Hermod\Tests\HermodApplicationMockup;
+use Hermod\Command\AbstractCommand;
 use Symfony\Component\Console\Tester\CommandTester;
 use PHPUnit\Framework\TestCase;
 
@@ -22,7 +22,7 @@ class DeployCommandMiscTasksTest extends TestCase
 {
     public function testSymfonyEnvironmentConfiguration()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/symfony-envconf.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/symfony-envconf.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -58,7 +58,7 @@ class DeployCommandMiscTasksTest extends TestCase
 
     public function testComposerFlags()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/composer.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/composer.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -90,7 +90,7 @@ class DeployCommandMiscTasksTest extends TestCase
 
     public function testGlobalExcludeFlags()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/global-exclude.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/global-exclude.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -122,7 +122,7 @@ class DeployCommandMiscTasksTest extends TestCase
 
     public function testComposerEnvFlags()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/composer-env.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/composer-env.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -154,7 +154,7 @@ class DeployCommandMiscTasksTest extends TestCase
 
     public function testInvalidTaskName()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/invalid-task.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/invalid-task.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -169,7 +169,7 @@ class DeployCommandMiscTasksTest extends TestCase
 
     public function testBrokenGitBranch()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/broken-git-branch.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/broken-git-branch.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -187,7 +187,7 @@ class DeployCommandMiscTasksTest extends TestCase
 
     public function testBrokenGitCheckout()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/broken-git-branch.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/broken-git-branch.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -205,7 +205,7 @@ class DeployCommandMiscTasksTest extends TestCase
 
     public function testBrokenGitUpdate()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/broken-git-branch.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/broken-git-branch.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,9 +11,9 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests;
+namespace Hermod\Tests;
 
-use Mage\ExitCode;
+use Hermod\ExitCode;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\PhpProcess;
@@ -27,7 +27,7 @@ class ProjectAutoloaderTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->autoload = sys_get_temp_dir() . '/mage-autoload-' . bin2hex(random_bytes(6)) . '.php';
+        $this->autoload = sys_get_temp_dir() . '/hermod-autoload-' . bin2hex(random_bytes(6)) . '.php';
     }
 
     protected function tearDown(): void
@@ -39,7 +39,7 @@ class ProjectAutoloaderTest extends TestCase
     {
         file_put_contents($this->autoload, "<?php\n" . $projectAutoload);
         $process = new PhpProcess(sprintf(
-            '<?php $loader = require %s; Mage\ProjectAutoloader::register(%s, "Bundled", $loader); %s',
+            '<?php $loader = require %s; Hermod\ProjectAutoloader::register(%s, "Bundled", $loader); %s',
             var_export(dirname(__DIR__) . '/vendor/autoload.php', true),
             var_export($this->autoload, true),
             $code
@@ -51,7 +51,7 @@ class ProjectAutoloaderTest extends TestCase
 
     public function testProjectIsNotLoadedWhenNoneOfItsClassesIsNeeded(): void
     {
-        $process = $this->runWith('exit;', 'class_exists("Bundled\Missing"); new Mage\Runtime\Runtime(); echo "done";');
+        $process = $this->runWith('exit;', 'class_exists("Bundled\Missing"); new Hermod\Runtime\Runtime(); echo "done";');
 
         $this->assertSame('done', $process->getOutput());
         $this->assertSame(0, $process->getExitCode());
@@ -59,13 +59,13 @@ class ProjectAutoloaderTest extends TestCase
 
     public function testProjectIsLoadedForItsOwnClasses(): void
     {
-        // Prepended, like Composer does: the Mage classes must still come from Magallanes
+        // Prepended, like Composer does: the Hermod classes must still come from Hermod
         $process = $this->runWith(
             'spl_autoload_register(function ($class) {
                 echo "[$class]";
                 if ($class === "App\Task") { eval("namespace App; class Task {}"); }
             }, true, true);',
-            'var_dump(class_exists("App\Task"), class_exists("App\Other")); new Mage\Runtime\Runtime();'
+            'var_dump(class_exists("App\Task"), class_exists("App\Other")); new Hermod\Runtime\Runtime();'
         );
 
         $this->assertSame("[App\Task][App\Other]bool(true)\nbool(false)\n", $process->getOutput());

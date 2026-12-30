@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,13 +11,13 @@
 
 declare(strict_types=1);
 
-namespace Mage\Task;
+namespace Hermod\Task;
 
-use Mage\Runtime\Value;
-use Mage\Runtime\Runtime;
+use Hermod\Runtime\Value;
+use Hermod\Runtime\Runtime;
 
 /**
- * Abstract base class for Magallanes Tasks
+ * Abstract base class for Hermod Tasks
  *
  * @author Andrés Montañez <andresmontanez@gmail.com>
  */
@@ -74,7 +74,7 @@ abstract class AbstractTask
     }
 
     /**
-     * Programs, or commands starting with them, run by runCommand(): "mage check" looks for them on this machine
+     * Programs, or commands starting with them, run by runCommand(): "hermod check" looks for them on this machine
      * or on the hosts, depending on the stage
      *
      * @return string[]

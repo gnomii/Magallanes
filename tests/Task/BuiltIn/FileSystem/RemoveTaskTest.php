@@ -1,6 +1,6 @@
 <?php
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -10,12 +10,12 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Task\BuiltIn\FileSystem;
+namespace Hermod\Tests\Task\BuiltIn\FileSystem;
 
-use Mage\Task\Exception\ErrorException;
-use Mage\Task\BuiltIn\FS\RemoveTask;
+use Hermod\Task\Exception\ErrorException;
+use Hermod\Task\BuiltIn\FS\RemoveTask;
 use Exception;
-use Mage\Tests\Runtime\RuntimeMockup;
+use Hermod\Tests\Runtime\RuntimeMockup;
 use PHPUnit\Framework\TestCase;
 
 class RemoveTaskTest extends TestCase

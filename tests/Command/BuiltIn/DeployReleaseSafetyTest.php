@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,10 +11,10 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Command\BuiltIn;
+namespace Hermod\Tests\Command\BuiltIn;
 
-use Mage\Tests\MageApplicationMockup;
-use Mage\Tests\Runtime\RuntimeMockup;
+use Hermod\Tests\HermodApplicationMockup;
+use Hermod\Tests\Runtime\RuntimeMockup;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -45,7 +45,7 @@ class DeployReleaseSafetyTest extends TestCase
 
     private static function readlink(string $host): string
     {
-        return self::ssh($host, 'sh -c \'if [ -L /var/www/test/current ]; then echo \"mage-current:\$(readlink /var/www/test/current)\"; else echo mage-current:; fi\'');
+        return self::ssh($host, 'sh -c \'if [ -L /var/www/test/current ]; then echo \"hermod-current:\$(readlink /var/www/test/current)\"; else echo hermod-current:; fi\'');
     }
 
     private static function removeRelease(string $host, string $release = self::RELEASE): string
@@ -60,9 +60,9 @@ class DeployReleaseSafetyTest extends TestCase
      * @param array<string, string> $input
      * @return array{0: CommandTester, 1: string[]}
      */
-    private function mage(string $resource, ?callable $setup = null, string $command = 'deploy', array $input = []): array
+    private function hermod(string $resource, ?callable $setup = null, string $command = 'deploy', array $input = []): array
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/' . $resource);
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/' . $resource);
         /** @var RuntimeMockup $runtime */
         $runtime = $application->getRuntime();
         if ($setup !== null) {
@@ -90,7 +90,7 @@ class DeployReleaseSafetyTest extends TestCase
 
     public function testSymlinkIsSwitchedAtomically(): void
     {
-        [$tester, $commands] = $this->mage('testhost.yml');
+        [$tester, $commands] = $this->hermod('testhost.yml');
 
         $this->assertContains(self::switchTo('testhost', 'releases/' . self::RELEASE), $commands);
         $this->assertSame(0, $tester->getStatusCode());
@@ -98,14 +98,14 @@ class DeployReleaseSafetyTest extends TestCase
 
     public function testCustomSymlinkIsSwitchedAtomically(): void
     {
-        [, $commands] = $this->mage('testhost-custom-symlink.yml');
+        [, $commands] = $this->hermod('testhost-custom-symlink.yml');
 
         $this->assertContains(self::switchTo('testhost', 'releases/' . self::RELEASE, 'prod'), $commands);
     }
 
     public function testAtomicSwitchCanBeDisabled(): void
     {
-        [, $commands] = $this->mage('testhost-symlink-not-atomic.yml');
+        [, $commands] = $this->hermod('testhost-symlink-not-atomic.yml');
 
         $this->assertContains(
             self::ssh('testhost', 'sh -c \'cd /var/www/test && { [ -L current ] || [ ! -d current ]; } && ln -snf releases/' . self::RELEASE
@@ -116,7 +116,7 @@ class DeployReleaseSafetyTest extends TestCase
 
     public function testPreviousReleaseIsReadBeforeTheSwitch(): void
     {
-        [, $commands] = $this->mage('testhost.yml');
+        [, $commands] = $this->hermod('testhost.yml');
 
         $this->assertLessThan(
             $this->positionOf(self::switchTo('testhost', 'releases/' . self::RELEASE), $commands),
@@ -126,9 +126,9 @@ class DeployReleaseSafetyTest extends TestCase
 
     public function testFailedSwitchPutsEveryHostBackOnItsPreviousRelease(): void
     {
-        [$tester, $commands] = $this->mage('testhost-two-hosts.yml', function (RuntimeMockup $runtime) {
-            $runtime->forceOutput(self::readlink('web1'), 'mage-current:' . self::PREVIOUS . "\n");
-            $runtime->forceOutput(self::readlink('web2'), 'mage-current:' . self::PREVIOUS . "\n");
+        [$tester, $commands] = $this->hermod('testhost-two-hosts.yml', function (RuntimeMockup $runtime) {
+            $runtime->forceOutput(self::readlink('web1'), 'hermod-current:' . self::PREVIOUS . "\n");
+            $runtime->forceOutput(self::readlink('web2'), 'hermod-current:' . self::PREVIOUS . "\n");
             $runtime->forceFail(self::switchTo('web2', 'releases/' . self::RELEASE));
         });
 
@@ -143,7 +143,7 @@ class DeployReleaseSafetyTest extends TestCase
 
     public function testFirstDeploymentHasNoPreviousReleaseToGoBackTo(): void
     {
-        [, $commands] = $this->mage('testhost.yml', function (RuntimeMockup $runtime) {
+        [, $commands] = $this->hermod('testhost.yml', function (RuntimeMockup $runtime) {
             $runtime->forceFail(self::switchTo('testhost', 'releases/' . self::RELEASE));
         });
 
@@ -154,8 +154,8 @@ class DeployReleaseSafetyTest extends TestCase
 
     public function testFailureWhileDeployingRemovesTheIncompleteRelease(): void
     {
-        [$tester, $commands] = $this->mage('testhost.yml', function (RuntimeMockup $runtime) {
-            $runtime->forceFail(self::ssh('testhost', 'cd /var/www/test/releases/' . self::RELEASE . ' && tar xfzop mageXYZ'));
+        [$tester, $commands] = $this->hermod('testhost.yml', function (RuntimeMockup $runtime) {
+            $runtime->forceFail(self::ssh('testhost', 'cd /var/www/test/releases/' . self::RELEASE . ' && tar xfzop hermodXYZ'));
         });
 
         $this->assertContains(self::removeRelease('testhost'), $commands);
@@ -165,7 +165,7 @@ class DeployReleaseSafetyTest extends TestCase
 
     public function testFailureAfterTheSwitchKeepsTheRelease(): void
     {
-        [$tester, $commands] = $this->mage('testhost.yml', function (RuntimeMockup $runtime) {
+        [$tester, $commands] = $this->hermod('testhost.yml', function (RuntimeMockup $runtime) {
             $runtime->forceFail(self::ssh('testhost', 'ls -1 /var/www/test/releases'));
         });
 
@@ -175,10 +175,10 @@ class DeployReleaseSafetyTest extends TestCase
 
     public function testFailedRollbackNeverRemovesTheRelease(): void
     {
-        [$tester, $commands] = $this->mage(
+        [$tester, $commands] = $this->hermod(
             'testhost.yml',
             function (RuntimeMockup $runtime) {
-                $runtime->forceOutput(self::readlink('testhost'), 'mage-current:' . self::PREVIOUS . "\n");
+                $runtime->forceOutput(self::readlink('testhost'), 'hermod-current:' . self::PREVIOUS . "\n");
                 $runtime->forceFail(self::switchTo('testhost', 'releases/20170101015115'));
             },
             'releases:rollback',

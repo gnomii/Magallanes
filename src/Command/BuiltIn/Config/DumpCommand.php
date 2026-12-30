@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,19 +11,19 @@
 
 declare(strict_types=1);
 
-namespace Mage\Command\BuiltIn\Config;
+namespace Hermod\Command\BuiltIn\Config;
 
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
-use Mage\Command\AbstractCommand;
+use Hermod\Command\AbstractCommand;
 
 /**
  * Command for Dumping the Configuration
  *
  * @author Andrés Montañez <andresmontanez@gmail.com>
  */
-#[AsCommand(name: 'config:dump', description: 'Dumps the Magallanes configuration')]
+#[AsCommand(name: 'config:dump', description: 'Dumps the Hermod configuration')]
 class DumpCommand extends AbstractCommand
 {
     /**
@@ -33,13 +33,13 @@ class DumpCommand extends AbstractCommand
     {
         $this->requireConfig();
 
-        $output->writeln('Starting <fg=blue>Magallanes</>');
+        $output->writeln('Starting <fg=blue>Hermod</>');
         $output->writeln('');
 
         $output->writeln(sprintf('<comment>%s</comment>', var_export($this->runtime->getConfiguration(), true)));
 
         $output->writeln('');
-        $output->writeln('Finished <fg=blue>Magallanes</>');
+        $output->writeln('Finished <fg=blue>Hermod</>');
 
         return self::SUCCESS;
     }

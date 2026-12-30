@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,19 +11,19 @@
 
 declare(strict_types=1);
 
-namespace Mage\Runtime;
+namespace Hermod\Runtime;
 
-use Mage\ExitCode;
-use Mage\Deploy\Strategy\ReleasesStrategy;
-use Mage\Runtime\CommandRunner\CommandRunnerInterface;
-use Mage\Runtime\CommandRunner\ProcessCommandRunner;
-use Mage\Deploy\Strategy\RsyncStrategy;
-use Mage\Deploy\Strategy\StrategyInterface;
+use Hermod\ExitCode;
+use Hermod\Deploy\Strategy\ReleasesStrategy;
+use Hermod\Runtime\CommandRunner\CommandRunnerInterface;
+use Hermod\Runtime\CommandRunner\ProcessCommandRunner;
+use Hermod\Deploy\Strategy\RsyncStrategy;
+use Hermod\Deploy\Strategy\StrategyInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 use Symfony\Component\Process\Process;
-use Mage\Runtime\Exception\RuntimeException;
-use Mage\Task\AbstractTask;
+use Hermod\Runtime\Exception\RuntimeException;
+use Hermod\Task\AbstractTask;
 
 /**
  * Runtime is a container of all run in time configuration, stages of progress, hosts being deployed, etc.
@@ -57,7 +57,7 @@ class Runtime
     ];
 
     /**
-     * @var array<string, mixed> Magallanes configuration
+     * @var array<string, mixed> Hermod configuration
      */
     protected array $configuration = [];
 
@@ -229,7 +229,7 @@ class Runtime
     }
 
     /**
-     * Sets the Magallanes Configuration to the Runtime
+     * Sets the Hermod Configuration to the Runtime
      *
      * @param array<string, mixed> $configuration
      */
@@ -687,7 +687,7 @@ class Runtime
      */
     public function getTempFile(): string
     {
-        $file = tempnam(sys_get_temp_dir(), 'mage');
+        $file = tempnam(sys_get_temp_dir(), 'hermod');
         if ($file === false) {
             throw new RuntimeException('Unable to create a temporary file', ExitCode::TEMPORARY_FILE_FAILED);
         }

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,9 +11,9 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Command\BuiltIn;
+namespace Hermod\Tests\Command\BuiltIn;
 
-use Mage\Tests\MageApplicationMockup;
+use Hermod\Tests\HermodApplicationMockup;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -26,10 +26,10 @@ class DurationTest extends TestCase
     #[DataProvider('runs')]
     public function testTheLastLineTellsHowLongItTook(string $command, string $resource, array $input, bool $ok): void
     {
-        $tester = $this->mage($command, $resource, $input);
+        $tester = $this->hermod($command, $resource, $input);
 
         $this->assertSame($ok, $tester->getStatusCode() === 0, $tester->getDisplay());
-        $this->assertMatchesRegularExpression('/^Finished Magallanes in \d+\.\d s\n\z/m', $tester->getDisplay());
+        $this->assertMatchesRegularExpression('/^Finished Hermod in \d+\.\d s\n\z/m', $tester->getDisplay());
     }
 
     /**
@@ -47,17 +47,17 @@ class DurationTest extends TestCase
 
     public function testADryRunHasNoDuration(): void
     {
-        $tester = $this->mage('deploy', 'testhost.yml', ['--dry-run' => true]);
+        $tester = $this->hermod('deploy', 'testhost.yml', ['--dry-run' => true]);
 
-        $this->assertStringEndsWith("Finished Magallanes\n", $tester->getDisplay());
+        $this->assertStringEndsWith("Finished Hermod\n", $tester->getDisplay());
     }
 
     /**
      * @param array<string, mixed> $input
      */
-    private function mage(string $command, string $resource, array $input): CommandTester
+    private function hermod(string $command, string $resource, array $input): CommandTester
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/' . $resource);
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/' . $resource);
         $tester = new CommandTester($application->find($command));
         $tester->execute(['command' => $command, 'environment' => 'test'] + $input);
 

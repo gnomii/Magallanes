@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,11 +11,11 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Command\BuiltIn;
+namespace Hermod\Tests\Command\BuiltIn;
 
-use Mage\Runtime\ConfigurationValidator;
-use Mage\Tests\MageApplicationMockup;
-use Mage\Tests\Runtime\RuntimeMockup;
+use Hermod\Runtime\ConfigurationValidator;
+use Hermod\Tests\HermodApplicationMockup;
+use Hermod\Tests\Runtime\RuntimeMockup;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -57,7 +57,7 @@ class DeploySharedTest extends TestCase
      */
     private function deploy(string $resource, ?callable $setup = null): array
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/' . $resource);
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/' . $resource);
         /** @var RuntimeMockup $runtime */
         $runtime = $application->getRuntime();
         if ($setup !== null) {
@@ -73,7 +73,7 @@ class DeploySharedTest extends TestCase
     {
         [$tester, $commands] = $this->deploy('testhost-shared.yml');
 
-        $untar = array_search(self::SSH . '"rm /var/www/test/' . self::RELEASE . '/mageXYZ"', $commands, true);
+        $untar = array_search(self::SSH . '"rm /var/www/test/' . self::RELEASE . '/hermodXYZ"', $commands, true);
         $this->assertIsInt($untar);
         $this->assertSame(self::LINKS, $commands[$untar + 1]);
         $this->assertStringContainsString('[Release] Linking shared files and directories ... OK', $tester->getDisplay());

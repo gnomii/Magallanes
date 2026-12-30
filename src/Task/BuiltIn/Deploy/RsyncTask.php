@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,14 +11,14 @@
 
 declare(strict_types=1);
 
-namespace Mage\Task\BuiltIn\Deploy;
+namespace Hermod\Task\BuiltIn\Deploy;
 
-use Mage\Deploy\HostLock;
-use Mage\Runtime\Value;
-use Mage\Runtime\Shell;
-use Mage\Task\Exception\ErrorException;
+use Hermod\Deploy\HostLock;
+use Hermod\Runtime\Value;
+use Hermod\Runtime\Shell;
+use Hermod\Task\Exception\ErrorException;
 use Symfony\Component\Process\Process;
-use Mage\Task\AbstractTask;
+use Hermod\Task\AbstractTask;
 
 /**
  * Rsync Task - Copy files with Rsync

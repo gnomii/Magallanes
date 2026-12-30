@@ -1,6 +1,6 @@
 <?php
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -10,7 +10,7 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Task\Custom;
+namespace Hermod\Tests\Task\Custom;
 
 use Symfony\Component\Process\Process;
 

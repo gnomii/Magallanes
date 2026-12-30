@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,21 +11,21 @@
 
 declare(strict_types=1);
 
-namespace Mage\Command\BuiltIn\Config;
+namespace Hermod\Command\BuiltIn\Config;
 
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Helper\Table;
-use Mage\Command\AbstractCommand;
-use Mage\Runtime\Value;
+use Hermod\Command\AbstractCommand;
+use Hermod\Runtime\Value;
 
 /**
  * Command for listing all the Environments
  *
  * @author Andrés Montañez <andresmontanez@gmail.com>
  */
-#[AsCommand(name: 'config:environments', description: 'List all Magallanes configured Environments')]
+#[AsCommand(name: 'config:environments', description: 'List all Hermod configured Environments')]
 class EnvironmentsCommand extends AbstractCommand
 {
     /**
@@ -35,7 +35,7 @@ class EnvironmentsCommand extends AbstractCommand
     {
         $this->requireConfig();
 
-        $output->writeln('Starting <fg=blue>Magallanes</>');
+        $output->writeln('Starting <fg=blue>Hermod</>');
         $output->writeln('');
 
         $table = new Table($output);
@@ -57,7 +57,7 @@ class EnvironmentsCommand extends AbstractCommand
         $table->render();
 
         $output->writeln('');
-        $output->writeln('Finished <fg=blue>Magallanes</>');
+        $output->writeln('Finished <fg=blue>Hermod</>');
 
         return self::SUCCESS;
     }

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,15 +11,15 @@
 
 declare(strict_types=1);
 
-namespace Mage;
+namespace Hermod;
 
 /**
- * Mallaganes base class
+ * Hermod base class
  *
  * @author Andrés Montañez <andresmontanez@gmail.com>
  */
-class Mage
+class Hermod
 {
-    public const VERSION = '6.0.1';
-    public const CODENAME = 'Endurance';
+    public const VERSION = '7.0.0';
+    public const CODENAME = 'Sleipnir';
 }

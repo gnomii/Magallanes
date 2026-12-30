@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,10 +11,10 @@
 
 declare(strict_types=1);
 
-namespace Mage;
+namespace Hermod;
 
 /**
- * Exit codes of the mage commands, also used as the code of the exceptions that cause them.
+ * Exit codes of the hermod commands, also used as the code of the exceptions that cause them.
  * "deploy" exits with DEPLOY_FAILED whatever the cause; the other commands exit with the code of their error.
  */
 final class ExitCode

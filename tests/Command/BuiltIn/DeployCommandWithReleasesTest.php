@@ -1,6 +1,6 @@
 <?php
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -10,12 +10,12 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Command\BuiltIn;
+namespace Hermod\Tests\Command\BuiltIn;
 
-use Mage\Command\BuiltIn\DeployCommand;
-use Mage\Command\AbstractCommand;
-use Mage\Tests\MageApplicationMockup;
-use Mage\Tests\MageApplicationWindowsMockup;
+use Hermod\Command\BuiltIn\DeployCommand;
+use Hermod\Command\AbstractCommand;
+use Hermod\Tests\HermodApplicationMockup;
+use Hermod\Tests\HermodApplicationWindowsMockup;
 use Symfony\Component\Console\Tester\CommandTester;
 use PHPUnit\Framework\TestCase;
 
@@ -23,7 +23,7 @@ class DeployCommandWithReleasesTest extends TestCase
 {
     public function testDeploymentWithReleasesCommands()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost.yml');
 
         $application->getRuntime()->setReleaseId('20170101015120');
 
@@ -43,20 +43,20 @@ class DeployCommandWithReleasesTest extends TestCase
             3 => 'git pull',
             4 => 'composer install --optimize-autoloader',
             5 => 'composer dump-autoload --optimize',
-            6 => 'tar cfzp /tmp/mageXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
+            6 => 'tar cfzp /tmp/hermodXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
             7 => 'git -C ./ describe --always --dirty --exclude=* && git -C ./ rev-parse --abbrev-ref HEAD',
             8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test/releases && touch /var/www/test/releases/1234567890.incomplete && mkdir -p /var/www/test/releases/1234567890 && echo \'1234567890 - - deployer\' > /var/www/test/releases/1234567890.info"',
-            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ tester@testhost:/var/www/test/releases/1234567890/mageXYZ',
-            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"',
-            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/mageXYZ"',
+            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/hermodXYZ tester@testhost:/var/www/test/releases/1234567890/hermodXYZ',
+            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop hermodXYZ"',
+            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/hermodXYZ"',
             12 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:warmup --env=dev"',
             13 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console assets:install web --env=dev --symlink --relative"',
             14 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:pool:prune --env=dev"',
-            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo \"mage-current:\$(readlink /var/www/test/current)\"; else echo mage-current:; fi\'"',
+            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo \"hermod-current:\$(readlink /var/www/test/current)\"; else echo hermod-current:; fi\'"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'cd /var/www/test && { [ -L current ] || [ ! -d current ]; } && ln -sfn releases/1234567890 current.tmp && { e=\$(mv -fT current.tmp current 2>&1) || mv -fh current.tmp current || { echo \"\$e\" >&2; false; }; } && [ ! -L current.tmp ] && rm -f releases/1234567890.incomplete\'"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
             18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "touch /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete; rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113 && rm -f /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete"',
-            19 => 'rm /tmp/mageXYZ',
+            19 => 'rm /tmp/hermodXYZ',
             20 => 'git checkout master',
             21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
@@ -74,7 +74,7 @@ class DeployCommandWithReleasesTest extends TestCase
 
     public function testDeploymentWithReleasesCommandsWithTag()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost.yml');
 
         $application->getRuntime()->setReleaseId('20170101015120');
 
@@ -93,20 +93,20 @@ class DeployCommandWithReleasesTest extends TestCase
             2 => 'git checkout v1.0.0',
             3 => 'composer install --optimize-autoloader',
             4 => 'composer dump-autoload --optimize',
-            5 => 'tar cfzp /tmp/mageXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
+            5 => 'tar cfzp /tmp/hermodXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
             6 => 'git -C ./ describe --always --dirty --exclude=* && git -C ./ rev-parse --abbrev-ref HEAD',
             7 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test/releases && touch /var/www/test/releases/1234567890.incomplete && mkdir -p /var/www/test/releases/1234567890 && echo \'1234567890 - - deployer\' > /var/www/test/releases/1234567890.info"',
-            8 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ tester@testhost:/var/www/test/releases/1234567890/mageXYZ',
-            9 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"',
-            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/mageXYZ"',
+            8 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/hermodXYZ tester@testhost:/var/www/test/releases/1234567890/hermodXYZ',
+            9 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop hermodXYZ"',
+            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/hermodXYZ"',
             11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:warmup --env=dev"',
             12 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console assets:install web --env=dev --symlink --relative"',
             13 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:pool:prune --env=dev"',
-            14 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo \"mage-current:\$(readlink /var/www/test/current)\"; else echo mage-current:; fi\'"',
+            14 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo \"hermod-current:\$(readlink /var/www/test/current)\"; else echo hermod-current:; fi\'"',
             15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'cd /var/www/test && { [ -L current ] || [ ! -d current ]; } && ln -sfn releases/1234567890 current.tmp && { e=\$(mv -fT current.tmp current 2>&1) || mv -fh current.tmp current || { echo \"\$e\" >&2; false; }; } && [ ! -L current.tmp ] && rm -f releases/1234567890.incomplete\'"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "touch /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete; rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113 && rm -f /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete"',
-            18 => 'rm /tmp/mageXYZ',
+            18 => 'rm /tmp/hermodXYZ',
             19 => 'git checkout master',
             20 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
@@ -124,7 +124,7 @@ class DeployCommandWithReleasesTest extends TestCase
 
     public function testDeploymentWithReleasesCommandsCustomSymlink()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-custom-symlink.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-custom-symlink.yml');
 
         $application->getRuntime()->setReleaseId('20170101015120');
 
@@ -144,20 +144,20 @@ class DeployCommandWithReleasesTest extends TestCase
             3 => 'git pull',
             4 => 'composer install --optimize-autoloader',
             5 => 'composer dump-autoload --optimize',
-            6 => 'tar cfzp /tmp/mageXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
+            6 => 'tar cfzp /tmp/hermodXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
             7 => 'git -C ./ describe --always --dirty --exclude=* && git -C ./ rev-parse --abbrev-ref HEAD',
             8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test/releases && touch /var/www/test/releases/1234567890.incomplete && mkdir -p /var/www/test/releases/1234567890 && echo \'1234567890 - - deployer\' > /var/www/test/releases/1234567890.info"',
-            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ tester@testhost:/var/www/test/releases/1234567890/mageXYZ',
-            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"',
-            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/mageXYZ"',
+            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/hermodXYZ tester@testhost:/var/www/test/releases/1234567890/hermodXYZ',
+            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop hermodXYZ"',
+            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/hermodXYZ"',
             12 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:warmup --env=dev"',
             13 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console assets:install web --env=dev --symlink --relative"',
             14 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:pool:prune --env=dev"',
-            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/prod ]; then echo \"mage-current:\$(readlink /var/www/test/prod)\"; else echo mage-current:; fi\'"',
+            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/prod ]; then echo \"hermod-current:\$(readlink /var/www/test/prod)\"; else echo hermod-current:; fi\'"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'cd /var/www/test && { [ -L prod ] || [ ! -d prod ]; } && ln -sfn releases/1234567890 prod.tmp && { e=\$(mv -fT prod.tmp prod 2>&1) || mv -fh prod.tmp prod || { echo \"\$e\" >&2; false; }; } && [ ! -L prod.tmp ] && rm -f releases/1234567890.incomplete\'"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
             18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "touch /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete; rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113 && rm -f /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete"',
-            19 => 'rm /tmp/mageXYZ',
+            19 => 'rm /tmp/hermodXYZ',
             20 => 'git checkout master',
             21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
@@ -175,7 +175,7 @@ class DeployCommandWithReleasesTest extends TestCase
 
     public function testDeploymentWithReleasesWithPortCommands()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-with-port.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-with-port.yml');
 
         $application->getRuntime()->setReleaseId('20170101015120');
 
@@ -195,20 +195,20 @@ class DeployCommandWithReleasesTest extends TestCase
             3 => 'git pull',
             4 => 'composer install --optimize-autoloader',
             5 => 'composer dump-autoload --optimize',
-            6 => 'tar cfzp /tmp/mageXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
+            6 => 'tar cfzp /tmp/hermodXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
             7 => 'git -C ./ describe --always --dirty --exclude=* && git -C ./ rev-parse --abbrev-ref HEAD',
             8 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test/releases && touch /var/www/test/releases/1234567890.incomplete && mkdir -p /var/www/test/releases/1234567890 && echo \'1234567890 - - deployer\' > /var/www/test/releases/1234567890.info"',
-            9 => 'scp -P 202 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ tester@testhost:/var/www/test/releases/1234567890/mageXYZ',
-            10 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"',
-            11 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/mageXYZ"',
+            9 => 'scp -P 202 -q -o StrictHostKeyChecking=accept-new /tmp/hermodXYZ tester@testhost:/var/www/test/releases/1234567890/hermodXYZ',
+            10 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop hermodXYZ"',
+            11 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/hermodXYZ"',
             12 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:warmup --env=prod"',
             13 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console assets:install web --env=prod --symlink --relative"',
             14 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:pool:prune --env=prod"',
-            15 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo \"mage-current:\$(readlink /var/www/test/current)\"; else echo mage-current:; fi\'"',
+            15 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo \"hermod-current:\$(readlink /var/www/test/current)\"; else echo hermod-current:; fi\'"',
             16 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'cd /var/www/test && { [ -L current ] || [ ! -d current ]; } && ln -sfn releases/1234567890 current.tmp && { e=\$(mv -fT current.tmp current 2>&1) || mv -fh current.tmp current || { echo \"\$e\" >&2; false; }; } && [ ! -L current.tmp ] && rm -f releases/1234567890.incomplete\'"',
             17 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
             18 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "touch /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete; rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113 && rm -f /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete"',
-            19 => 'rm /tmp/mageXYZ',
+            19 => 'rm /tmp/hermodXYZ',
             20 => 'git checkout master',
             21 => 'ssh -p 202 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
@@ -226,7 +226,7 @@ class DeployCommandWithReleasesTest extends TestCase
 
     public function testDeploymentWithReleasesWithFromCommands()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-with-from.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-with-from.yml');
 
         $application->getRuntime()->setReleaseId('20170101015120');
 
@@ -246,20 +246,20 @@ class DeployCommandWithReleasesTest extends TestCase
             3 => 'git pull',
             4 => 'composer install --optimize-autoloader',
             5 => 'composer dump-autoload --optimize',
-            6 => 'tar cfzp /tmp/mageXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./dist',
+            6 => 'tar cfzp /tmp/hermodXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./dist',
             7 => 'git -C ./dist describe --always --dirty --exclude=* && git -C ./dist rev-parse --abbrev-ref HEAD',
             8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test/releases && touch /var/www/test/releases/1234567890.incomplete && mkdir -p /var/www/test/releases/1234567890 && echo \'1234567890 - - deployer\' > /var/www/test/releases/1234567890.info"',
-            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ tester@testhost:/var/www/test/releases/1234567890/mageXYZ',
-            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"',
-            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/mageXYZ"',
+            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/hermodXYZ tester@testhost:/var/www/test/releases/1234567890/hermodXYZ',
+            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop hermodXYZ"',
+            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/hermodXYZ"',
             12 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:warmup --env=dev"',
             13 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console assets:install web --env=dev --symlink --relative"',
             14 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:pool:prune --env=dev"',
-            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo \"mage-current:\$(readlink /var/www/test/current)\"; else echo mage-current:; fi\'"',
+            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo \"hermod-current:\$(readlink /var/www/test/current)\"; else echo hermod-current:; fi\'"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'cd /var/www/test && { [ -L current ] || [ ! -d current ]; } && ln -sfn releases/1234567890 current.tmp && { e=\$(mv -fT current.tmp current 2>&1) || mv -fh current.tmp current || { echo \"\$e\" >&2; false; }; } && [ ! -L current.tmp ] && rm -f releases/1234567890.incomplete\'"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
             18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "touch /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete; rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113 && rm -f /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete"',
-            19 => 'rm /tmp/mageXYZ',
+            19 => 'rm /tmp/hermodXYZ',
             20 => 'git checkout master',
             21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
@@ -277,7 +277,7 @@ class DeployCommandWithReleasesTest extends TestCase
 
     public function testDeploymentWithReleasesWithFromCommandsOnWindows()
     {
-        $application = new MageApplicationWindowsMockup(__DIR__ . '/../../Resources/testhost-with-from.yml');
+        $application = new HermodApplicationWindowsMockup(__DIR__ . '/../../Resources/testhost-with-from.yml');
 
         $application->getRuntime()->setReleaseId('20170101015120');
 
@@ -297,20 +297,20 @@ class DeployCommandWithReleasesTest extends TestCase
             3 => 'git pull',
             4 => 'composer install --optimize-autoloader',
             5 => 'composer dump-autoload --optimize',
-            6 => 'tar --force-local -c -z -p -f /tmp/mageXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./dist',
+            6 => 'tar --force-local -c -z -p -f /tmp/hermodXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./dist',
             7 => 'git -C ./dist describe --always --dirty --exclude=* && git -C ./dist rev-parse --abbrev-ref HEAD',
             8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test/releases && touch /var/www/test/releases/1234567890.incomplete && mkdir -p /var/www/test/releases/1234567890 && echo \'1234567890 - - deployer\' > /var/www/test/releases/1234567890.info"',
-            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ tester@testhost:/var/www/test/releases/1234567890/mageXYZ',
-            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"',
-            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/mageXYZ"',
+            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/hermodXYZ tester@testhost:/var/www/test/releases/1234567890/hermodXYZ',
+            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop hermodXYZ"',
+            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/hermodXYZ"',
             12 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:warmup --env=dev"',
             13 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console assets:install web --env=dev --symlink --relative"',
             14 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:pool:prune --env=dev"',
-            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo ""mage-current:$(readlink /var/www/test/current)""; else echo mage-current:; fi\'"',
+            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo ""hermod-current:$(readlink /var/www/test/current)""; else echo hermod-current:; fi\'"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'cd /var/www/test && { [ -L current ] || [ "^!" -d current ]; } && ln -sfn releases/1234567890 current.tmp && { e=$(mv -fT current.tmp current 2>&1) || mv -fh current.tmp current || { echo ""$e"" >&2; false; }; } && [ "^!" -L current.tmp ] && rm -f releases/1234567890.incomplete\'"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
             18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "touch /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete; rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113 && rm -f /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete"',
-            19 => 'rm /tmp/mageXYZ',
+            19 => 'rm /tmp/hermodXYZ',
             20 => 'git checkout master',
             21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
@@ -328,7 +328,7 @@ class DeployCommandWithReleasesTest extends TestCase
 
     public function testDeploymentWithReleasesWithFromCommandsWithDirectoryCopy()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-with-from-copy-directory.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-with-from-copy-directory.yml');
 
         $application->getRuntime()->setReleaseId('20170101015120');
 
@@ -348,20 +348,20 @@ class DeployCommandWithReleasesTest extends TestCase
             3 => 'git pull',
             4 => 'composer install --optimize-autoloader',
             5 => 'composer dump-autoload --optimize',
-            6 => 'tar cfzp /tmp/mageXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php -C ./dist ./',
+            6 => 'tar cfzp /tmp/hermodXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php -C ./dist ./',
             7 => 'git -C ./dist describe --always --dirty --exclude=* && git -C ./dist rev-parse --abbrev-ref HEAD',
             8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test/releases && touch /var/www/test/releases/1234567890.incomplete && mkdir -p /var/www/test/releases/1234567890 && echo \'1234567890 - - deployer\' > /var/www/test/releases/1234567890.info"',
-            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ tester@testhost:/var/www/test/releases/1234567890/mageXYZ',
-            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"',
-            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/mageXYZ"',
+            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/hermodXYZ tester@testhost:/var/www/test/releases/1234567890/hermodXYZ',
+            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop hermodXYZ"',
+            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/hermodXYZ"',
             12 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:warmup --env=dev"',
             13 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console assets:install web --env=dev --symlink --relative"',
             14 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:pool:prune --env=dev"',
-            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo \"mage-current:\$(readlink /var/www/test/current)\"; else echo mage-current:; fi\'"',
+            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo \"hermod-current:\$(readlink /var/www/test/current)\"; else echo hermod-current:; fi\'"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'cd /var/www/test && { [ -L current ] || [ ! -d current ]; } && ln -sfn releases/1234567890 current.tmp && { e=\$(mv -fT current.tmp current 2>&1) || mv -fh current.tmp current || { echo \"\$e\" >&2; false; }; } && [ ! -L current.tmp ] && rm -f releases/1234567890.incomplete\'"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
             18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "touch /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete; rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113 && rm -f /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete"',
-            19 => 'rm /tmp/mageXYZ',
+            19 => 'rm /tmp/hermodXYZ',
             20 => 'git checkout master',
             21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
@@ -379,7 +379,7 @@ class DeployCommandWithReleasesTest extends TestCase
 
     public function testDeploymentWithReleasesWithTimeout()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-with-release-timeout.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-with-release-timeout.yml');
 
         $application->getRuntime()->setReleaseId('20170101015120');
 
@@ -399,20 +399,20 @@ class DeployCommandWithReleasesTest extends TestCase
             3 => 'git pull',
             4 => 'composer install --optimize-autoloader',
             5 => 'composer dump-autoload --optimize',
-            6 => 'tar cfzp /tmp/mageXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
+            6 => 'tar cfzp /tmp/hermodXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
             7 => 'git -C ./ describe --always --dirty --exclude=* && git -C ./ rev-parse --abbrev-ref HEAD',
             8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test/releases && touch /var/www/test/releases/1234567890.incomplete && mkdir -p /var/www/test/releases/1234567890 && echo \'1234567890 - - deployer\' > /var/www/test/releases/1234567890.info"',
-            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ tester@testhost:/var/www/test/releases/1234567890/mageXYZ',
-            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"',
-            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/mageXYZ"',
+            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/hermodXYZ tester@testhost:/var/www/test/releases/1234567890/hermodXYZ',
+            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop hermodXYZ"',
+            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/hermodXYZ"',
             12 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:warmup --env=dev"',
             13 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console assets:install web --env=dev --symlink --relative"',
             14 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:pool:prune --env=dev"',
-            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo \"mage-current:\$(readlink /var/www/test/current)\"; else echo mage-current:; fi\'"',
+            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo \"hermod-current:\$(readlink /var/www/test/current)\"; else echo hermod-current:; fi\'"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'cd /var/www/test && { [ -L current ] || [ ! -d current ]; } && ln -sfn releases/1234567890 current.tmp && { e=\$(mv -fT current.tmp current 2>&1) || mv -fh current.tmp current || { echo \"\$e\" >&2; false; }; } && [ ! -L current.tmp ] && rm -f releases/1234567890.incomplete\'"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
             18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "touch /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete; rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113 && rm -f /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete"',
-            19 => 'rm /tmp/mageXYZ',
+            19 => 'rm /tmp/hermodXYZ',
             20 => 'git checkout master',
             21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
@@ -430,7 +430,7 @@ class DeployCommandWithReleasesTest extends TestCase
 
     public function testDeploymentWithReleasesWithSCPFlags()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-with-release-scp-flags.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-with-release-scp-flags.yml');
 
         $application->getRuntime()->setReleaseId('20170101015120');
 
@@ -450,20 +450,20 @@ class DeployCommandWithReleasesTest extends TestCase
             3 => 'git pull',
             4 => 'composer install --optimize-autoloader',
             5 => 'composer dump-autoload --optimize',
-            6 => 'tar cfzp /tmp/mageXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
+            6 => 'tar cfzp /tmp/hermodXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
             7 => 'git -C ./ describe --always --dirty --exclude=* && git -C ./ rev-parse --abbrev-ref HEAD',
             8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test/releases && touch /var/www/test/releases/1234567890.incomplete && mkdir -p /var/www/test/releases/1234567890 && echo \'1234567890 - - deployer\' > /var/www/test/releases/1234567890.info"',
-            9 => 'scp -P 22 -p -l 1000 /tmp/mageXYZ tester@testhost:/var/www/test/releases/1234567890/mageXYZ',
-            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"',
-            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/mageXYZ"',
+            9 => 'scp -P 22 -p -l 1000 /tmp/hermodXYZ tester@testhost:/var/www/test/releases/1234567890/hermodXYZ',
+            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop hermodXYZ"',
+            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/hermodXYZ"',
             12 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:warmup --env=dev"',
             13 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console assets:install web --env=dev --symlink --relative"',
             14 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:pool:prune --env=dev"',
-            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo \"mage-current:\$(readlink /var/www/test/current)\"; else echo mage-current:; fi\'"',
+            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo \"hermod-current:\$(readlink /var/www/test/current)\"; else echo hermod-current:; fi\'"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'cd /var/www/test && { [ -L current ] || [ ! -d current ]; } && ln -sfn releases/1234567890 current.tmp && { e=\$(mv -fT current.tmp current 2>&1) || mv -fh current.tmp current || { echo \"\$e\" >&2; false; }; } && [ ! -L current.tmp ] && rm -f releases/1234567890.incomplete\'"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
             18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "touch /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete; rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113 && rm -f /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete"',
-            19 => 'rm /tmp/mageXYZ',
+            19 => 'rm /tmp/hermodXYZ',
             20 => 'git checkout master',
             21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
@@ -481,7 +481,7 @@ class DeployCommandWithReleasesTest extends TestCase
 
     public function testDeploymentWithoutReleasesTarPrepare()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-force-tar1.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-force-tar1.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -496,7 +496,7 @@ class DeployCommandWithReleasesTest extends TestCase
 
     public function testDeploymentWithoutReleasesTarCopy()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-force-tar2.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-force-tar2.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -511,7 +511,7 @@ class DeployCommandWithReleasesTest extends TestCase
 
     public function testDeploymentWithoutReleasesTarCleanup()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-force-tar3.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-force-tar3.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -526,7 +526,7 @@ class DeployCommandWithReleasesTest extends TestCase
 
     public function testDeploymentFailCopyCommands()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-fail-copy-tar.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-fail-copy-tar.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -541,7 +541,7 @@ class DeployCommandWithReleasesTest extends TestCase
 
     public function testDeploymentWithoutReleasesForceRelease()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-force-release.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-force-release.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -556,7 +556,7 @@ class DeployCommandWithReleasesTest extends TestCase
 
     public function testDeploymentFailToExtract()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost.yml');
 
         $application->getRuntime()->setReleaseId('20170101015120');
 
@@ -564,7 +564,7 @@ class DeployCommandWithReleasesTest extends TestCase
         $command = $application->find('deploy');
         $this->assertTrue($command instanceof DeployCommand);
 
-        $application->getRuntime()->forceFail('ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"');
+        $application->getRuntime()->forceFail('ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop hermodXYZ"');
 
         $tester = new CommandTester($command);
         $tester->execute(['command' => $command->getName(), 'environment' => 'test']);
@@ -578,13 +578,13 @@ class DeployCommandWithReleasesTest extends TestCase
             3 => 'git pull',
             4 => 'composer install --optimize-autoloader',
             5 => 'composer dump-autoload --optimize',
-            6 => 'tar cfzp /tmp/mageXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
+            6 => 'tar cfzp /tmp/hermodXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
             7 => 'git -C ./ describe --always --dirty --exclude=* && git -C ./ rev-parse --abbrev-ref HEAD',
             8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test/releases && touch /var/www/test/releases/1234567890.incomplete && mkdir -p /var/www/test/releases/1234567890 && echo \'1234567890 - - deployer\' > /var/www/test/releases/1234567890.info"',
-            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ tester@testhost:/var/www/test/releases/1234567890/mageXYZ',
-            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"',
+            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/hermodXYZ tester@testhost:/var/www/test/releases/1234567890/hermodXYZ',
+            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop hermodXYZ"',
             11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'[ ! /var/www/test/current -ef /var/www/test/releases/1234567890 ] && { touch /var/www/test/releases/1234567890.incomplete; rm -rf /var/www/test/releases/1234567890 /var/www/test/releases/1234567890.info; }\'"',
-            12 => 'rm -f /tmp/mageXYZ',
+            12 => 'rm -f /tmp/hermodXYZ',
             13 => 'git checkout master',
             14 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
@@ -604,7 +604,7 @@ class DeployCommandWithReleasesTest extends TestCase
 
     public function testDeploymentFailToCopy()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost.yml');
 
         $application->getRuntime()->setReleaseId('20170101015120');
 
@@ -612,7 +612,7 @@ class DeployCommandWithReleasesTest extends TestCase
         $command = $application->find('deploy');
         $this->assertTrue($command instanceof DeployCommand);
 
-        $application->getRuntime()->forceFail('scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ tester@testhost:/var/www/test/releases/1234567890/mageXYZ');
+        $application->getRuntime()->forceFail('scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/hermodXYZ tester@testhost:/var/www/test/releases/1234567890/hermodXYZ');
 
         $tester = new CommandTester($command);
         $tester->execute(['command' => $command->getName(), 'environment' => 'test']);
@@ -626,12 +626,12 @@ class DeployCommandWithReleasesTest extends TestCase
             3 => 'git pull',
             4 => 'composer install --optimize-autoloader',
             5 => 'composer dump-autoload --optimize',
-            6 => 'tar cfzp /tmp/mageXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
+            6 => 'tar cfzp /tmp/hermodXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
             7 => 'git -C ./ describe --always --dirty --exclude=* && git -C ./ rev-parse --abbrev-ref HEAD',
             8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test/releases && touch /var/www/test/releases/1234567890.incomplete && mkdir -p /var/www/test/releases/1234567890 && echo \'1234567890 - - deployer\' > /var/www/test/releases/1234567890.info"',
-            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ tester@testhost:/var/www/test/releases/1234567890/mageXYZ',
+            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/hermodXYZ tester@testhost:/var/www/test/releases/1234567890/hermodXYZ',
             10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'[ ! /var/www/test/current -ef /var/www/test/releases/1234567890 ] && { touch /var/www/test/releases/1234567890.incomplete; rm -rf /var/www/test/releases/1234567890 /var/www/test/releases/1234567890.info; }\'"',
-            11 => 'rm -f /tmp/mageXYZ',
+            11 => 'rm -f /tmp/hermodXYZ',
             12 => 'git checkout master',
             13 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
@@ -651,7 +651,7 @@ class DeployCommandWithReleasesTest extends TestCase
 
     public function testDeploymentFailCleanup()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost.yml');
 
         $application->getRuntime()->setReleaseId('20170101015120');
 
@@ -659,7 +659,7 @@ class DeployCommandWithReleasesTest extends TestCase
         $command = $application->find('deploy');
         $this->assertTrue($command instanceof DeployCommand);
 
-        $application->getRuntime()->forceFail('rm /tmp/mageXYZ');
+        $application->getRuntime()->forceFail('rm /tmp/hermodXYZ');
 
         $tester = new CommandTester($command);
         $tester->execute(['command' => $command->getName(), 'environment' => 'test']);
@@ -673,21 +673,21 @@ class DeployCommandWithReleasesTest extends TestCase
             3 => 'git pull',
             4 => 'composer install --optimize-autoloader',
             5 => 'composer dump-autoload --optimize',
-            6 => 'tar cfzp /tmp/mageXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
+            6 => 'tar cfzp /tmp/hermodXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
             7 => 'git -C ./ describe --always --dirty --exclude=* && git -C ./ rev-parse --abbrev-ref HEAD',
             8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test/releases && touch /var/www/test/releases/1234567890.incomplete && mkdir -p /var/www/test/releases/1234567890 && echo \'1234567890 - - deployer\' > /var/www/test/releases/1234567890.info"',
-            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ tester@testhost:/var/www/test/releases/1234567890/mageXYZ',
-            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"',
-            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/mageXYZ"',
+            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/hermodXYZ tester@testhost:/var/www/test/releases/1234567890/hermodXYZ',
+            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop hermodXYZ"',
+            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/hermodXYZ"',
             12 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:warmup --env=dev"',
             13 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console assets:install web --env=dev --symlink --relative"',
             14 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:pool:prune --env=dev"',
-            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo \"mage-current:\$(readlink /var/www/test/current)\"; else echo mage-current:; fi\'"',
+            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo \"hermod-current:\$(readlink /var/www/test/current)\"; else echo hermod-current:; fi\'"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'cd /var/www/test && { [ -L current ] || [ ! -d current ]; } && ln -sfn releases/1234567890 current.tmp && { e=\$(mv -fT current.tmp current 2>&1) || mv -fh current.tmp current || { echo \"\$e\" >&2; false; }; } && [ ! -L current.tmp ] && rm -f releases/1234567890.incomplete\'"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
             18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "touch /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete; rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113 && rm -f /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete"',
-            19 => 'rm /tmp/mageXYZ',
-            20 => 'rm -f /tmp/mageXYZ',
+            19 => 'rm /tmp/hermodXYZ',
+            20 => 'rm -f /tmp/hermodXYZ',
             21 => 'git checkout master',
             22 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
@@ -707,7 +707,7 @@ class DeployCommandWithReleasesTest extends TestCase
 
     public function testDeploymentFailCleanupReleases()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost.yml');
 
         $application->getRuntime()->setReleaseId('20170101015120');
 
@@ -729,20 +729,20 @@ class DeployCommandWithReleasesTest extends TestCase
             3 => 'git pull',
             4 => 'composer install --optimize-autoloader',
             5 => 'composer dump-autoload --optimize',
-            6 => 'tar cfzp /tmp/mageXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
+            6 => 'tar cfzp /tmp/hermodXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
             7 => 'git -C ./ describe --always --dirty --exclude=* && git -C ./ rev-parse --abbrev-ref HEAD',
             8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test/releases && touch /var/www/test/releases/1234567890.incomplete && mkdir -p /var/www/test/releases/1234567890 && echo \'1234567890 - - deployer\' > /var/www/test/releases/1234567890.info"',
-            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ tester@testhost:/var/www/test/releases/1234567890/mageXYZ',
-            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"',
-            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/mageXYZ"',
+            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/hermodXYZ tester@testhost:/var/www/test/releases/1234567890/hermodXYZ',
+            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop hermodXYZ"',
+            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/hermodXYZ"',
             12 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:warmup --env=dev"',
             13 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console assets:install web --env=dev --symlink --relative"',
             14 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:pool:prune --env=dev"',
-            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo \"mage-current:\$(readlink /var/www/test/current)\"; else echo mage-current:; fi\'"',
+            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo \"hermod-current:\$(readlink /var/www/test/current)\"; else echo hermod-current:; fi\'"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'cd /var/www/test && { [ -L current ] || [ ! -d current ]; } && ln -sfn releases/1234567890 current.tmp && { e=\$(mv -fT current.tmp current 2>&1) || mv -fh current.tmp current || { echo \"\$e\" >&2; false; }; } && [ ! -L current.tmp ] && rm -f releases/1234567890.incomplete\'"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
             18 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "touch /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete; rm -rf /var/www/test/releases/20170101015110 /var/www/test/releases/20170101015111 /var/www/test/releases/20170101015112 /var/www/test/releases/20170101015113 && rm -f /var/www/test/releases/20170101015110.incomplete /var/www/test/releases/20170101015111.incomplete /var/www/test/releases/20170101015112.incomplete /var/www/test/releases/20170101015113.incomplete"',
-            19 => 'rm -f /tmp/mageXYZ',
+            19 => 'rm -f /tmp/hermodXYZ',
             20 => 'git checkout master',
             21 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
@@ -762,7 +762,7 @@ class DeployCommandWithReleasesTest extends TestCase
 
     public function testDeploymentFailMidway()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost.yml');
 
         $application->getRuntime()->setReleaseId('20170101015120');
 
@@ -784,19 +784,19 @@ class DeployCommandWithReleasesTest extends TestCase
             3 => 'git pull',
             4 => 'composer install --optimize-autoloader',
             5 => 'composer dump-autoload --optimize',
-            6 => 'tar cfzp /tmp/mageXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
+            6 => 'tar cfzp /tmp/hermodXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
             7 => 'git -C ./ describe --always --dirty --exclude=* && git -C ./ rev-parse --abbrev-ref HEAD',
             8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test/releases && touch /var/www/test/releases/1234567890.incomplete && mkdir -p /var/www/test/releases/1234567890 && echo \'1234567890 - - deployer\' > /var/www/test/releases/1234567890.info"',
-            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ tester@testhost:/var/www/test/releases/1234567890/mageXYZ',
-            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"',
-            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/mageXYZ"',
+            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/hermodXYZ tester@testhost:/var/www/test/releases/1234567890/hermodXYZ',
+            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop hermodXYZ"',
+            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/hermodXYZ"',
             12 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:warmup --env=dev"',
             13 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console assets:install web --env=dev --symlink --relative"',
             14 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && bin/console cache:pool:prune --env=dev"',
-            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo \"mage-current:\$(readlink /var/www/test/current)\"; else echo mage-current:; fi\'"',
+            15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'if [ -L /var/www/test/current ]; then echo \"hermod-current:\$(readlink /var/www/test/current)\"; else echo hermod-current:; fi\'"',
             16 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'cd /var/www/test && { [ -L current ] || [ ! -d current ]; } && ln -sfn releases/1234567890 current.tmp && { e=\$(mv -fT current.tmp current 2>&1) || mv -fh current.tmp current || { echo \"\$e\" >&2; false; }; } && [ ! -L current.tmp ] && rm -f releases/1234567890.incomplete\'"',
             17 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "ls -1 /var/www/test/releases"',
-            18 => 'rm -f /tmp/mageXYZ',
+            18 => 'rm -f /tmp/hermodXYZ',
             19 => 'git checkout master',
             20 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );

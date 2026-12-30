@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,22 +11,22 @@
 
 declare(strict_types=1);
 
-namespace Mage\Command\BuiltIn\Releases;
+namespace Hermod\Command\BuiltIn\Releases;
 
 use Symfony\Component\Console\Attribute\AsCommand;
-use Mage\Deploy\ReleaseInfo;
-use Mage\ExitCode;
-use Mage\Runtime\Runtime;
-use Mage\Runtime\Value;
-use Mage\Runtime\Shell;
-use Mage\Utils;
-use Mage\Runtime\Exception\RuntimeException;
+use Hermod\Deploy\ReleaseInfo;
+use Hermod\ExitCode;
+use Hermod\Runtime\Runtime;
+use Hermod\Runtime\Value;
+use Hermod\Runtime\Shell;
+use Hermod\Utils;
+use Hermod\Runtime\Exception\RuntimeException;
 use Symfony\Component\Process\Process;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Output\OutputInterface;
-use Mage\Command\AbstractCommand;
+use Hermod\Command\AbstractCommand;
 
 /**
  * Command for Listing all Releases
@@ -53,7 +53,7 @@ class ListCommand extends AbstractCommand
         $this->requireConfig();
 
         $utils = new Utils();
-        $output->writeln('Starting <fg=blue>Magallanes</>');
+        $output->writeln('Starting <fg=blue>Hermod</>');
         $output->writeln('');
 
         try {
@@ -166,7 +166,7 @@ class ListCommand extends AbstractCommand
             $this->statusCode = $this->getExitCode($exception);
         }
 
-        $output->writeln('Finished <fg=blue>Magallanes</>');
+        $output->writeln('Finished <fg=blue>Hermod</>');
 
         return intval($this->statusCode);
     }

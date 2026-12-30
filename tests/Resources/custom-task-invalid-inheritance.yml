@@ -1,4 +1,4 @@
-magephp:
+hermod:
     environments:
         production:
             user: app
@@ -10,4 +10,4 @@ magephp:
                 - custom-invalid-inheritance
             post-deploy:
     custom_tasks:
-        - Mage\Tests\Task\Custom\InvalidInheritanceTask
+        - Hermod\Tests\Task\Custom\InvalidInheritanceTask

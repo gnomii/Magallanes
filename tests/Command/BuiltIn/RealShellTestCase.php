@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,9 +11,9 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Command\BuiltIn;
+namespace Hermod\Tests\Command\BuiltIn;
 
-use Mage\MageApplication;
+use Hermod\HermodApplication;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
@@ -37,7 +37,7 @@ abstract class RealShellTestCase extends TestCase
         }
 
         $this->filesystem = new Filesystem();
-        $this->root = sys_get_temp_dir() . '/mage-shell-' . bin2hex(random_bytes(6));
+        $this->root = sys_get_temp_dir() . '/hermod-shell-' . bin2hex(random_bytes(6));
         $this->host = $this->root . '/host';
         $this->filesystem->mkdir([$this->root . '/bin', $this->root . '/project', $this->host . '/releases']);
         $this->filesystem->dumpFile($this->root . '/project/index.php', 'new');
@@ -78,9 +78,9 @@ abstract class RealShellTestCase extends TestCase
      * @param array<string, mixed> $options
      * @param array<string, string> $input
      */
-    protected function mage(string $command, array $options = [], array $input = []): CommandTester
+    protected function hermod(string $command, array $options = [], array $input = []): CommandTester
     {
-        $application = new MageApplication($this->configure($options));
+        $application = new HermodApplication($this->configure($options));
         $application->configure();
         $tester = new CommandTester($application->find($command));
         $tester->execute(array_merge(['command' => $command, 'environment' => 'test'], $input));
@@ -93,9 +93,9 @@ abstract class RealShellTestCase extends TestCase
      */
     protected function configure(array $options): string
     {
-        $file = $this->root . '/mage.yml';
+        $file = $this->root . '/hermod.yml';
         $this->filesystem->mkdir($this->root . '/logs');
-        file_put_contents($file, Yaml::dump(['magephp' => ['log_dir' => $this->root . '/logs', 'environments' => ['test' => array_merge([
+        file_put_contents($file, Yaml::dump(['hermod' => ['log_dir' => $this->root . '/logs', 'environments' => ['test' => array_merge([
             'user' => 'tester',
             'host_path' => $this->host,
             'hosts' => ['web1'],

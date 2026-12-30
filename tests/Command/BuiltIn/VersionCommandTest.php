@@ -1,6 +1,6 @@
 <?php
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -10,12 +10,12 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Command\BuiltIn;
+namespace Hermod\Tests\Command\BuiltIn;
 
-use Mage\Command\AbstractCommand;
-use Mage\Command\BuiltIn\VersionCommand;
-use Mage\Tests\MageApplicationMockup;
-use Mage\Mage;
+use Hermod\Command\AbstractCommand;
+use Hermod\Command\BuiltIn\VersionCommand;
+use Hermod\Tests\HermodApplicationMockup;
+use Hermod\Hermod;
 use Symfony\Component\Console\Tester\CommandTester;
 use PHPUnit\Framework\TestCase;
 
@@ -23,7 +23,7 @@ class VersionCommandTest extends TestCase
 {
     public function testVersionOutput()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/basic.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/basic.yml');
         
         /** @var AbstractCommand $command */
         $command = $application->find('version');
@@ -33,6 +33,6 @@ class VersionCommandTest extends TestCase
         $tester->execute(['command' => $command->getName()]);
 
         $output = trim($tester->getDisplay());
-        $this->assertEquals(sprintf('Magallanes v%s [%s]', Mage::VERSION, Mage::CODENAME), $output);
+        $this->assertEquals(sprintf('Hermod v%s [%s]', Hermod::VERSION, Hermod::CODENAME), $output);
     }
 }

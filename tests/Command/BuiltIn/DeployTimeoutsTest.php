@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,25 +11,25 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Command\BuiltIn;
+namespace Hermod\Tests\Command\BuiltIn;
 
-use Mage\Runtime\ConfigurationValidator;
-use Mage\Tests\MageApplicationMockup;
-use Mage\Tests\Runtime\RuntimeMockup;
+use Hermod\Runtime\ConfigurationValidator;
+use Hermod\Tests\HermodApplicationMockup;
+use Hermod\Tests\Runtime\RuntimeMockup;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
 class DeployTimeoutsTest extends TestCase
 {
     private const SSH = 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost ';
-    private const EXTRACT = self::SSH . '"cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"';
+    private const EXTRACT = self::SSH . '"cd /var/www/test/releases/1234567890 && tar xfzop hermodXYZ"';
     private const SWITCH = self::SSH . '"sh -c \'cd /var/www/test && { [ -L current ] || [ ! -d current ]; } && ln -sfn releases/1234567890 current.tmp && { e=\$(mv -fT current.tmp current 2>&1) || mv -fh current.tmp current || { echo \"\$e\" >&2; false; }; } && [ ! -L current.tmp ] && rm -f releases/1234567890.incomplete\'"';
     private const RSYNC = 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=/.mage.lock'
         . " --exclude='/var/cache/*' --exclude='/var/log/*' --exclude=/web/app_dev.php ./ tester@testhost:/var/www/test";
 
     private function deploy(string $resource): RuntimeMockup
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/' . $resource);
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/' . $resource);
         $tester = new CommandTester($application->find('deploy'));
         $tester->execute(['command' => 'deploy', 'environment' => 'test']);
         $this->assertSame(0, $tester->getStatusCode());

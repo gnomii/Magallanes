@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,25 +11,26 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests;
+namespace Hermod\Tests;
 
-use Mage\ExitCode;
+use Hermod\ExitCode;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 
 /**
- * Runs bin/mage in a temporary project
+ * Runs bin/hermod in a temporary project
  */
 class ConfigurationFileTest extends TestCase
 {
-    private const DEPRECATION = '".mage.yml" is deprecated, rename it to ".mage.yaml"';
+    private const DEPRECATION = 'is deprecated, rename it to ".hermod.yaml" and its "magephp" key to "hermod"';
 
     private string $project;
 
     protected function setUp(): void
     {
-        $this->project = sys_get_temp_dir() . '/mage-config-' . bin2hex(random_bytes(6));
+        $this->project = sys_get_temp_dir() . '/hermod-config-' . bin2hex(random_bytes(6));
         mkdir($this->project);
     }
 
@@ -41,16 +42,16 @@ class ConfigurationFileTest extends TestCase
     /**
      * @param array<string, string> $files File name => name of the environment it defines
      */
-    private function mage(array $files): Process
+    private function hermod(array $files, string $section = 'hermod'): Process
     {
         foreach ($files as $file => $environment) {
             file_put_contents(
                 $this->project . '/' . $file,
-                sprintf("magephp:\n    environments:\n        %s: { branch: main }\n", $environment)
+                sprintf("%s:\n    environments:\n        %s: { branch: main }\n", $section, $environment)
             );
         }
 
-        $process = new Process([PHP_BINARY, dirname(__DIR__) . '/bin/mage', 'config:environments'], $this->project);
+        $process = new Process([PHP_BINARY, dirname(__DIR__) . '/bin/hermod', 'config:environments'], $this->project);
         $process->run();
 
         return $process;
@@ -58,38 +59,63 @@ class ConfigurationFileTest extends TestCase
 
     public function testYamlIsRead(): void
     {
-        $process = $this->mage(['.mage.yaml' => 'production']);
+        $process = $this->hermod(['.hermod.yaml' => 'production']);
 
         $this->assertSame(0, $process->getExitCode());
         $this->assertStringContainsString('production', $process->getOutput());
         $this->assertStringNotContainsString('deprecated', $process->getErrorOutput());
     }
 
-    public function testYmlIsStillReadButDeprecated(): void
+    #[TestWith(['.mage.yaml'])]
+    #[TestWith(['.mage.yml'])]
+    public function testFormerNamesAreStillReadButDeprecated(string $name): void
     {
-        $process = $this->mage(['.mage.yml' => 'legacy']);
+        $process = $this->hermod([$name => 'legacy'], 'magephp');
 
         $this->assertSame(0, $process->getExitCode());
         $this->assertStringContainsString('legacy', $process->getOutput());
         $this->assertStringNotContainsString('deprecated', $process->getOutput());
-        $this->assertStringContainsString(self::DEPRECATION, $process->getErrorOutput());
+        $this->assertStringContainsString('"' . $name . '" ' . self::DEPRECATION, $process->getErrorOutput());
+        $this->assertSame(1, substr_count($process->getErrorOutput(), 'Warning'));
     }
 
-    public function testYamlWinsOverYml(): void
+    public function testFormerKeyIsStillReadButDeprecated(): void
     {
-        $process = $this->mage(['.mage.yml' => 'legacy', '.mage.yaml' => 'production']);
+        $process = $this->hermod(['.hermod.yaml' => 'production'], 'magephp');
+
+        $this->assertSame(0, $process->getExitCode());
+        $this->assertStringContainsString('production', $process->getOutput());
+        $this->assertStringNotContainsString('deprecated', $process->getOutput());
+        $this->assertStringContainsString('"magephp" key of ".hermod.yaml"', $process->getErrorOutput());
+    }
+
+    public function testNewNameWinsOverFormerNames(): void
+    {
+        $process = $this->hermod(
+            ['.mage.yml' => 'oldest', '.mage.yaml' => 'legacy', '.hermod.yaml' => 'production']
+        );
 
         $this->assertStringContainsString('production', $process->getOutput());
         $this->assertStringNotContainsString('legacy', $process->getOutput());
+        $this->assertStringNotContainsString('oldest', $process->getOutput());
         $this->assertStringContainsString('".mage.yml" is ignored', $process->getErrorOutput());
+        $this->assertStringContainsString('".mage.yaml" is ignored', $process->getErrorOutput());
+    }
+
+    public function testMageYamlWinsOverMageYml(): void
+    {
+        $process = $this->hermod(['.mage.yml' => 'oldest', '.mage.yaml' => 'legacy'], 'magephp');
+
+        $this->assertStringContainsString('legacy', $process->getOutput());
+        $this->assertStringNotContainsString('oldest', $process->getOutput());
     }
 
     public function testMissingFileIsReportedAsYaml(): void
     {
-        $process = $this->mage([]);
+        $process = $this->hermod([]);
 
         $this->assertSame(ExitCode::STARTUP_FAILED, $process->getExitCode());
         // The console wraps the message
-        $this->assertStringContainsString('.mage.yaml"', $process->getErrorOutput());
+        $this->assertStringContainsString('.hermod.yaml"', $process->getErrorOutput());
     }
 }

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,25 +11,25 @@
 
 declare(strict_types=1);
 
-namespace Mage\Command\BuiltIn;
+namespace Hermod\Command\BuiltIn;
 
 use Symfony\Component\Console\Attribute\AsCommand;
-use Mage\ExitCode;
-use Mage\Mage;
-use Mage\Utils;
-use Mage\Runtime\Value;
-use Mage\Runtime\Shell;
-use Mage\Deploy\HostLock;
-use Mage\Runtime\CommandRunner\DryRunCommandRunner;
-use Mage\Deploy\Strategy\StrategyInterface;
-use Mage\Runtime\Exception\RuntimeException;
-use Mage\Runtime\Runtime;
-use Mage\Task\ExecuteOnRollbackInterface;
-use Mage\Task\AbstractTask;
-use Mage\Task\Exception\ErrorException;
-use Mage\Task\Exception\SkipException;
-use Mage\Task\TaskFactory;
-use Mage\Task\BuiltIn\Deploy\ReleaseTask;
+use Hermod\ExitCode;
+use Hermod\Hermod;
+use Hermod\Utils;
+use Hermod\Runtime\Value;
+use Hermod\Runtime\Shell;
+use Hermod\Deploy\HostLock;
+use Hermod\Runtime\CommandRunner\DryRunCommandRunner;
+use Hermod\Deploy\Strategy\StrategyInterface;
+use Hermod\Runtime\Exception\RuntimeException;
+use Hermod\Runtime\Runtime;
+use Hermod\Task\ExecuteOnRollbackInterface;
+use Hermod\Task\AbstractTask;
+use Hermod\Task\Exception\ErrorException;
+use Hermod\Task\Exception\SkipException;
+use Hermod\Task\TaskFactory;
+use Hermod\Task\BuiltIn\Deploy\ReleaseTask;
 use Symfony\Component\Console\Command\SignalableCommandInterface;
 use Symfony\Component\Console\Event\ConsoleTerminateEvent;
 use Symfony\Component\Console\Formatter\OutputFormatter;
@@ -41,7 +41,7 @@ use Symfony\Component\Console\SignalRegistry\SignalRegistry;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Process\Exception\ProcessSignaledException;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
-use Mage\Command\AbstractCommand;
+use Hermod\Command\AbstractCommand;
 
 /**
  * The Deployment Command
@@ -96,9 +96,9 @@ class DeployCommand extends AbstractCommand implements SignalableCommandInterfac
     {
         $startedAt = hrtime(true);
         $this->requireConfig();
-        $this->log(sprintf('Magallanes v%s [%s]', Mage::VERSION, Mage::CODENAME));
+        $this->log(sprintf('Hermod v%s [%s]', Hermod::VERSION, Hermod::CODENAME));
 
-        $output->writeln('Starting <fg=blue>Magallanes</>');
+        $output->writeln('Starting <fg=blue>Hermod</>');
         $output->writeln('');
 
         $deployed = false;
@@ -184,12 +184,12 @@ class DeployCommand extends AbstractCommand implements SignalableCommandInterfac
     protected function writeFinished(OutputInterface $output, int|float $startedAt): void
     {
         if ($this->dryRun) {
-            $output->writeln('Finished <fg=blue>Magallanes</>');
+            $output->writeln('Finished <fg=blue>Hermod</>');
             return;
         }
 
         $duration = (new Utils())->getDuration((hrtime(true) - $startedAt) / 1e9);
-        $output->writeln(sprintf('Finished <fg=blue>Magallanes</> in <fg=green>%s</>', $duration));
+        $output->writeln(sprintf('Finished <fg=blue>Hermod</> in <fg=green>%s</>', $duration));
         $this->log(sprintf('Finished in %s', $duration));
     }
 
@@ -198,7 +198,7 @@ class DeployCommand extends AbstractCommand implements SignalableCommandInterfac
      */
     public function getSubscribedSignals(): array
     {
-        // Without the pcntl extension (Windows), Ctrl-C stops mage at once and leaves the hosts locked
+        // Without the pcntl extension (Windows), Ctrl-C stops hermod at once and leaves the hosts locked
         return SignalRegistry::isSupported() ? [SIGINT, SIGTERM, SIGHUP] : [];
     }
 
@@ -280,14 +280,14 @@ class DeployCommand extends AbstractCommand implements SignalableCommandInterfac
     }
 
     /**
-     * Loads now the classes used later on: "composer install --no-dev" in the project may remove Magallanes itself
+     * Loads now the classes used later on: "composer install --no-dev" in the project may remove Hermod itself
      */
     private function preloadClasses(): void
     {
         $source = dirname(__DIR__, 2);
         foreach ((new Finder())->files()->in($source)->name('*.php') as $file) {
             // Loads interfaces and traits as well
-            class_exists('Mage\\' . str_replace('/', '\\', substr($file->getRelativePathname(), 0, -4)));
+            class_exists('Hermod\\' . str_replace('/', '\\', substr($file->getRelativePathname(), 0, -4)));
         }
 
         class_exists(ConsoleTerminateEvent::class);
@@ -499,14 +499,14 @@ class DeployCommand extends AbstractCommand implements SignalableCommandInterfac
             $symlink = $this->runtime->getEnvString('symlink', 'current');
             $process = $this->runtime->runRemoteCommand(
                 Shell::script(sprintf(
-                    'if [ -L %1$s ]; then echo "mage-current:$(readlink %1$s)"; else echo mage-current:; fi',
+                    'if [ -L %1$s ]; then echo "hermod-current:$(readlink %1$s)"; else echo hermod-current:; fi',
                     Shell::arg($this->runtime->getHostPath() . '/' . $symlink)
                 )),
                 false
             );
             $this->runtime->setWorkingHost(null);
             // The shell of the host may print some text before it, even on the same line
-            $answered = preg_match('/mage-current:(.*)$/m', $process->getOutput(), $match) === 1;
+            $answered = preg_match('/hermod-current:(.*)$/m', $process->getOutput(), $match) === 1;
             if (!$process->isSuccessful() || !$answered) {
                 throw new RuntimeException(
                     sprintf('Unable to read the current release on host "%s"', $host),
@@ -641,7 +641,8 @@ class DeployCommand extends AbstractCommand implements SignalableCommandInterfac
         $this->hostLock = null;
         if ($failed !== []) {
             $this->output?->writeln([sprintf(
-                '    <fg=red>Unable to unlock host(s): %s.</> Run "mage deploy:unlock %s" before the next deployment.',
+                '    <fg=red>Unable to unlock host(s): %s.</>'
+                    . ' Run "hermod deploy:unlock %s" before the next deployment.',
                 implode(', ', $failed),
                 $this->runtime->getEnvironment()
             ), '']);

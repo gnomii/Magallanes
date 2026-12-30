@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -12,9 +12,9 @@
 declare(strict_types=1);
 declare(strict_types=1);
 
-namespace Mage\Tests\Runtime;
+namespace Hermod\Tests\Runtime;
 
-use Mage\Runtime\CommandRunner\ProcessCommandRunner;
+use Hermod\Runtime\CommandRunner\ProcessCommandRunner;
 use PHPUnit\Framework\TestCase;
 
 class ProcessCommandRunnerTest extends TestCase
@@ -25,7 +25,7 @@ class ProcessCommandRunnerTest extends TestCase
             $this->markTestSkipped('Requires the posix extension');
         }
 
-        $file = sys_get_temp_dir() . '/mage-pid-' . bin2hex(random_bytes(6));
+        $file = sys_get_temp_dir() . '/hermod-pid-' . bin2hex(random_bytes(6));
         $process = (new ProcessCommandRunner())->run(
             sprintf("sh -c 'echo \$\$ > %s; exec sleep 20'; true", $file),
             1

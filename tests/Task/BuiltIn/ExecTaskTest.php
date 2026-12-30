@@ -1,6 +1,6 @@
 <?php
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -10,11 +10,11 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Task\BuiltIn;
+namespace Hermod\Tests\Task\BuiltIn;
 
-use Mage\Task\Exception\ErrorException;
-use Mage\Task\BuiltIn\ExecTask;
-use Mage\Tests\Runtime\RuntimeMockup;
+use Hermod\Task\Exception\ErrorException;
+use Hermod\Task\BuiltIn\ExecTask;
+use Hermod\Tests\Runtime\RuntimeMockup;
 use PHPUnit\Framework\TestCase;
 
 class ExecTaskTest extends TestCase

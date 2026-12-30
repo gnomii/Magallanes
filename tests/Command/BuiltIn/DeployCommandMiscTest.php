@@ -1,6 +1,6 @@
 <?php
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -10,12 +10,12 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Command\BuiltIn;
+namespace Hermod\Tests\Command\BuiltIn;
 
-use Mage\Command\BuiltIn\DeployCommand;
-use Mage\Runtime\Exception\RuntimeException;
-use Mage\Tests\MageApplicationMockup;
-use Mage\Command\AbstractCommand;
+use Hermod\Command\BuiltIn\DeployCommand;
+use Hermod\Runtime\Exception\RuntimeException;
+use Hermod\Tests\HermodApplicationMockup;
+use Hermod\Command\AbstractCommand;
 use Symfony\Component\Console\Tester\CommandTester;
 use PHPUnit\Framework\TestCase;
 
@@ -23,7 +23,7 @@ class DeployCommandMiscTest extends TestCase
 {
     public function testDeploymentWithNoHosts()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/no-hosts.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/no-hosts.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -41,7 +41,7 @@ class DeployCommandMiscTest extends TestCase
 
     public function testTagAndBranch()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/no-hosts.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/no-hosts.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -61,7 +61,7 @@ class DeployCommandMiscTest extends TestCase
 
     public function testInvalidLog()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/invalid-log.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/invalid-log.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -79,7 +79,7 @@ class DeployCommandMiscTest extends TestCase
 
     public function testDeploymentWithSudo()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-sudo.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-sudo.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -120,7 +120,7 @@ class DeployCommandMiscTest extends TestCase
 
     public function testDeploymentWithBranchOverwrite()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-without-releases.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-without-releases.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -159,7 +159,7 @@ class DeployCommandMiscTest extends TestCase
 
     public function testDeploymentWithCustomTask()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-custom-task.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-custom-task.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -193,7 +193,7 @@ class DeployCommandMiscTest extends TestCase
 
     public function testDeploymentWithErrorTaskCommands()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-with-error.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-with-error.yml');
 
         $application->getRuntime()->setReleaseId('20170101015120');
 
@@ -213,14 +213,14 @@ class DeployCommandMiscTest extends TestCase
             3 => 'git pull',
             4 => 'composer install --optimize-autoloader',
             5 => 'composer dump-autoload --optimize',
-            6 => 'tar cfzp /tmp/mageXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
+            6 => 'tar cfzp /tmp/hermodXYZ --exclude=.git --exclude=\'./var/cache/*\' --exclude=\'./var/log/*\' --exclude=./web/app_dev.php ./',
             7 => 'git -C ./ describe --always --dirty --exclude=* && git -C ./ rev-parse --abbrev-ref HEAD',
             8 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "mkdir -p /var/www/test/releases && touch /var/www/test/releases/1234567890.incomplete && mkdir -p /var/www/test/releases/1234567890 && echo \'1234567890 - - deployer\' > /var/www/test/releases/1234567890.info"',
-            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/mageXYZ tester@testhost:/var/www/test/releases/1234567890/mageXYZ',
-            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"',
-            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/mageXYZ"',
+            9 => 'scp -P 22 -q -o StrictHostKeyChecking=accept-new /tmp/hermodXYZ tester@testhost:/var/www/test/releases/1234567890/hermodXYZ',
+            10 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "cd /var/www/test/releases/1234567890 && tar xfzop hermodXYZ"',
+            11 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm /var/www/test/releases/1234567890/hermodXYZ"',
             12 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "sh -c \'[ ! /var/www/test/current -ef /var/www/test/releases/1234567890 ] && { touch /var/www/test/releases/1234567890.incomplete; rm -rf /var/www/test/releases/1234567890 /var/www/test/releases/1234567890.info; }\'"',
-            13 => 'rm -f /tmp/mageXYZ',
+            13 => 'rm -f /tmp/hermodXYZ',
             14 => 'git checkout master',
             15 => 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost "rm -rf /var/www/test/.mage.lock"',
         );
@@ -240,7 +240,7 @@ class DeployCommandMiscTest extends TestCase
 
     public function testDeploymentWithFailingPostDeployTaskCommands()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-with-postdeploy-error.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-with-postdeploy-error.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -278,7 +278,7 @@ class DeployCommandMiscTest extends TestCase
 
     public function testDeploymentWithSkippingTask()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-skipping.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-skipping.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');

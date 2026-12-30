@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,11 +11,11 @@
 
 declare(strict_types=1);
 
-namespace Mage\Task\BuiltIn\Http;
+namespace Hermod\Task\BuiltIn\Http;
 
-use Mage\Runtime\Shell;
-use Mage\Task\AbstractTask;
-use Mage\Task\Exception\ErrorException;
+use Hermod\Runtime\Shell;
+use Hermod\Task\AbstractTask;
+use Hermod\Task\Exception\ErrorException;
 
 /**
  * Checks that a URL answers with the expected status, trying several times. In "on-release" the request is sent

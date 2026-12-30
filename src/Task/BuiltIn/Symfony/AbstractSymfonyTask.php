@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,10 +11,10 @@
 
 declare(strict_types=1);
 
-namespace Mage\Task\BuiltIn\Symfony;
+namespace Hermod\Task\BuiltIn\Symfony;
 
-use Mage\Runtime\Shell;
-use Mage\Task\AbstractTask;
+use Hermod\Runtime\Shell;
+use Hermod\Task\AbstractTask;
 
 /**
  * Abstract Symfony Task

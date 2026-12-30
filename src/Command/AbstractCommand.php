@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,21 +11,21 @@
 
 declare(strict_types=1);
 
-namespace Mage\Command;
+namespace Hermod\Command;
 
-use Mage\ExitCode;
-use Mage\MageApplication;
-use Mage\Utils;
-use Mage\Runtime\Runtime;
-use Mage\Runtime\Exception\RuntimeException;
+use Hermod\ExitCode;
+use Hermod\HermodApplication;
+use Hermod\Utils;
+use Hermod\Runtime\Runtime;
+use Hermod\Runtime\Exception\RuntimeException;
 use Psr\Log\LogLevel;
-use Mage\Runtime\CommandRunner\VerboseCommandRunner;
+use Hermod\Runtime\CommandRunner\VerboseCommandRunner;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * Abstract base class for Magallanes Commands
+ * Abstract base class for Hermod Commands
  *
  * @author Andrés Montañez <andresmontanez@gmail.com>
  */
@@ -110,7 +110,7 @@ abstract class AbstractCommand extends Command
     protected function requireConfig(): void
     {
         $app = $this->getApplication();
-        if ($app instanceof MageApplication) {
+        if ($app instanceof HermodApplication) {
             $app->configure();
         }
     }

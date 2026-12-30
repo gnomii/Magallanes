@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,10 +11,10 @@
 
 declare(strict_types=1);
 
-namespace Mage\Deploy;
+namespace Hermod\Deploy;
 
-use Mage\Runtime\Runtime;
-use Mage\Runtime\Shell;
+use Hermod\Runtime\Runtime;
+use Hermod\Runtime\Shell;
 
 /**
  * Where a release comes from: the commit, the branch or tag, and who deployed it. It is kept on the hosts in a

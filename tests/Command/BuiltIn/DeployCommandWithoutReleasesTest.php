@@ -1,6 +1,6 @@
 <?php
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -10,11 +10,11 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Command\BuiltIn;
+namespace Hermod\Tests\Command\BuiltIn;
 
-use Mage\Command\BuiltIn\DeployCommand;
-use Mage\Command\AbstractCommand;
-use Mage\Tests\MageApplicationMockup;
+use Hermod\Command\BuiltIn\DeployCommand;
+use Hermod\Command\AbstractCommand;
+use Hermod\Tests\HermodApplicationMockup;
 use Symfony\Component\Console\Tester\CommandTester;
 use PHPUnit\Framework\TestCase;
 
@@ -22,7 +22,7 @@ class DeployCommandWithoutReleasesTest extends TestCase
 {
     public function testDeploymentWithoutReleasesCommands()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-without-releases.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-without-releases.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -61,7 +61,7 @@ class DeployCommandWithoutReleasesTest extends TestCase
 
     public function testDeploymentWithoutReleasesWithPortCommands()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-without-releases-with-port.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-without-releases-with-port.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -100,7 +100,7 @@ class DeployCommandWithoutReleasesTest extends TestCase
 
     public function testDeploymentWithoutReleasesWithFromCommands()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-without-releases-with-from.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-without-releases-with-from.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');
@@ -139,7 +139,7 @@ class DeployCommandWithoutReleasesTest extends TestCase
 
     public function testDeploymentFailMidway()
     {
-        $application = new MageApplicationMockup(__DIR__ . '/../../Resources/testhost-without-releases.yml');
+        $application = new HermodApplicationMockup(__DIR__ . '/../../Resources/testhost-without-releases.yml');
 
         /** @var AbstractCommand $command */
         $command = $application->find('deploy');

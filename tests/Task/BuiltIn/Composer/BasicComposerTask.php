@@ -1,6 +1,6 @@
 <?php
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -10,9 +10,9 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Task\BuiltIn\Composer;
+namespace Hermod\Tests\Task\BuiltIn\Composer;
 
-use Mage\Task\BuiltIn\Composer\AbstractComposerTask;
+use Hermod\Task\BuiltIn\Composer\AbstractComposerTask;
 use Symfony\Component\Process\Process;
 
 /**

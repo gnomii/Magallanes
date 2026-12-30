@@ -1,4 +1,4 @@
-magephp:
+hermod:
     environments:
         production:
             user: app

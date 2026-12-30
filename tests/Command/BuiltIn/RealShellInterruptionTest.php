@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,9 +11,9 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Command\BuiltIn;
+namespace Hermod\Tests\Command\BuiltIn;
 
-use Mage\ExitCode;
+use Hermod\ExitCode;
 use Symfony\Component\Process\PhpProcess;
 
 /**
@@ -35,7 +35,7 @@ class RealShellInterruptionTest extends RealShellTestCase
     }
 
     /**
-     * Starts mage in its own process group, like a terminal does
+     * Starts hermod in its own process group, like a terminal does
      *
      * @param array<string, mixed> $options
      */
@@ -46,7 +46,7 @@ class RealShellInterruptionTest extends RealShellTestCase
             '<?php namespace App;
             posix_setsid();
             require %s;
-            class Loop extends \Mage\Task\AbstractTask {
+            class Loop extends \Hermod\Task\AbstractTask {
                 public function getName(): string { return "loop"; }
                 public function getDescription(): string { return "Loop"; }
                 public function execute(): bool {
@@ -56,11 +56,11 @@ class RealShellInterruptionTest extends RealShellTestCase
                 }
             }
             $input = new \Symfony\Component\Console\Input\ArrayInput(%s + ["--no-ansi" => true]);
-            (new \Mage\MageApplication(%s))->run($input);',
+            (new \Hermod\HermodApplication(%s))->run($input);',
             var_export(dirname(__DIR__, 3) . '/vendor/autoload.php', true),
             var_export($this->root . '/started', true),
             $input,
-            var_export($this->root . '/mage.yml', true)
+            var_export($this->root . '/hermod.yml', true)
         ));
         $process->setTimeout(30);
         $process->start();
@@ -80,7 +80,7 @@ class RealShellInterruptionTest extends RealShellTestCase
     }
 
     /**
-     * Ctrl-C: the terminal sends the signal to mage and to the commands it runs
+     * Ctrl-C: the terminal sends the signal to hermod and to the commands it runs
      */
     private function ctrlC(PhpProcess $process, string $expectedAnswer): void
     {
@@ -119,7 +119,7 @@ class RealShellInterruptionTest extends RealShellTestCase
         $process->wait();
         $display = $process->getOutput() . $process->getErrorOutput();
         $this->assertSame($exitCode, $process->getExitCode(), $display);
-        $this->assertStringContainsString('Finished Magallanes', $display);
+        $this->assertStringContainsString('Finished Hermod', $display);
         $this->assertSame('releases/' . self::OLD, readlink($this->host . '/current'), $display);
         $this->assertSame([self::OLD], $this->releases(), $display);
         $this->assertDirectoryDoesNotExist($this->host . '/.mage.lock');

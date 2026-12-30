@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,12 +11,12 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Command\BuiltIn;
+namespace Hermod\Tests\Command\BuiltIn;
 
-use Mage\ExitCode;
+use Hermod\ExitCode;
 
 /**
- * "mage check" run in a real shell
+ * "hermod check" run in a real shell
  */
 class RealShellCheckTest extends RealShellTestCase
 {
@@ -26,7 +26,7 @@ class RealShellCheckTest extends RealShellTestCase
      */
     private function assertProblems(array $options, array $problems): void
     {
-        $tester = $this->mage('check', $options);
+        $tester = $this->hermod('check', $options);
         $display = $tester->getDisplay();
 
         foreach ($problems as $problem) {

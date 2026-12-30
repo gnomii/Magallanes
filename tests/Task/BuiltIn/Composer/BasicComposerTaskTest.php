@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Mage\Tests\Task\BuiltIn\Composer;
+namespace Hermod\Tests\Task\BuiltIn\Composer;
 
-use Mage\Tests\Runtime\RuntimeMockup;
+use Hermod\Tests\Runtime\RuntimeMockup;
 use PHPUnit\Framework\TestCase;
 
 class BasicComposerTaskTest extends TestCase

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,13 +11,13 @@
 
 declare(strict_types=1);
 
-namespace Mage\Task\BuiltIn\Deploy\Release;
+namespace Hermod\Task\BuiltIn\Deploy\Release;
 
-use Mage\Runtime\Runtime;
-use Mage\Runtime\Shell;
+use Hermod\Runtime\Runtime;
+use Hermod\Runtime\Shell;
 use Symfony\Component\Process\Process;
-use Mage\Task\AbstractTask;
-use Mage\Task\Exception\SkipException;
+use Hermod\Task\AbstractTask;
+use Hermod\Task\Exception\SkipException;
 
 /**
  * Release Task - Cleanup old releases

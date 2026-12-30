@@ -1,4 +1,4 @@
-magephp:
+hermod:
     log_dir: /no-temp
     environments:
         production:

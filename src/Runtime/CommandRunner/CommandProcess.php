@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Magallanes package.
+ * This file is part of the Hermod package.
  *
  * (c) Andrés Montañez <andres@andresmontanez.com>
  *
@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Mage\Runtime\CommandRunner;
+namespace Hermod\Runtime\CommandRunner;
 
 use Symfony\Component\Process\Process;
 
@@ -29,7 +29,7 @@ class CommandProcess extends Process
 
     /**
      * Scp and rsync stop at once on Ctrl-C even when started with the signal ignored, and so does an ssh going
-     * through a shared connection: mage cannot wait for their end
+     * through a shared connection: hermod cannot wait for their end
      */
     public function stopsOnCtrlC(): bool
     {
