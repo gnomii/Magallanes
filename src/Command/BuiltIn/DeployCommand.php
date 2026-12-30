@@ -15,6 +15,7 @@ namespace Mage\Command\BuiltIn;
 
 use Symfony\Component\Console\Attribute\AsCommand;
 use Mage\ExitCode;
+use Mage\Mage;
 use Mage\Utils;
 use Mage\Runtime\Value;
 use Mage\Runtime\Shell;
@@ -95,6 +96,7 @@ class DeployCommand extends AbstractCommand implements SignalableCommandInterfac
     {
         $startedAt = hrtime(true);
         $this->requireConfig();
+        $this->log(sprintf('Magallanes v%s [%s]', Mage::VERSION, Mage::CODENAME));
 
         $output->writeln('Starting <fg=blue>Magallanes</>');
         $output->writeln('');

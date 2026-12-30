@@ -2,6 +2,7 @@ CHANGELOG
 =========
 
 * 6.0.1 (unreleased)
+  * New: the log of `deploy` and `releases:rollback` starts with the version of Magallanes.
   * Fix: on FreeBSD, `-v` no longer shows `mv: illegal option -- T` when the release is switched. This error is expected there, and only shown if the switch fails.
 
 * 6.0.0 (2026-12-29)

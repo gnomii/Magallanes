@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Mage\Tests;
 
+use Mage\Mage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -64,6 +65,9 @@ class LocalTimeTest extends TestCase
         $log = (string) file_get_contents($file);
         $this->assertSame(1, preg_match('/^\[([^]]+)\]/', $log, $written));
         $this->assertStringEndsWith($offset, $written[1]);
+
+        $first = sprintf('magephp.DEBUG: Magallanes v%s [%s] [] []', Mage::VERSION, Mage::CODENAME);
+        $this->assertStringEndsWith($first, explode("\n", $log)[0]);
 
         $local = new \DateTimeZone($offset);
         $this->assertBetween($before, \DateTime::createFromFormat('Ymd_His', basename($file, '.log'), $local), $after);
