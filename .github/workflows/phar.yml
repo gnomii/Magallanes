@@ -46,13 +46,10 @@ jobs:
         run: composer install --no-interaction --no-progress --no-dev --classmap-authoritative
 
       - name: Build
-        # PHP Censor only looks for "mage" or "mage.phar": the same file is published under that name too
-        run: |
-          box compile --no-interaction
-          cp build/hermod.phar build/mage.phar
+        run: box compile --no-interaction
 
       - name: Smoke test
-        run: php build/hermod.phar version && php build/mage.phar version
+        run: php build/hermod.phar version
 
       - name: Keep the build
         uses: actions/upload-artifact@v6
@@ -64,7 +61,7 @@ jobs:
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" build/hermod.phar build/mage.phar --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" build/hermod.phar --clobber
 
       - name: Publish the nightly pre-release
         if: inputs.nightly
@@ -80,8 +77,8 @@ jobs:
           git push --force origin "HEAD:refs/tags/nightly"
           notes="Last build of \`$GITHUB_REF_NAME\` that passed the tests, for trials: commit $GITHUB_SHA."
           if gh release view nightly > /dev/null 2>&1; then
-            gh release upload nightly build/hermod.phar build/mage.phar --clobber
+            gh release upload nightly build/hermod.phar --clobber
             gh release edit nightly --prerelease --notes "$notes"
           else
-            gh release create nightly build/hermod.phar build/mage.phar --verify-tag --prerelease --title "Nightly build" --notes "$notes"
+            gh release create nightly build/hermod.phar --verify-tag --prerelease --title "Nightly build" --notes "$notes"
           fi

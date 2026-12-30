@@ -1,13 +1,13 @@
 # Upgrading from 6.0 to 7.0
 
 Version 7 renames Magallanes to Hermod. Deployments work the same way: a project
-without custom tasks can use the new PHAR without any change. From version 5,
+without custom tasks can use the new PHAR without any change to its files. From version 5,
 read [UPGRADE-6.0.md](UPGRADE-6.0.md) first.
 
 | Before | Now | Former name |
 |---|---|---|
 | `gnomii/Magallanes` on GitHub | `gnomii/hermod` | Redirected by GitHub |
-| `mage.phar` | `hermod.phar` | Still published, same file |
+| `mage.phar` | `hermod.phar` | No longer published |
 | `gnomii/magallanes` (Composer) | `gnomii/hermod` | Stays at version 6 |
 | `vendor/bin/mage` | `vendor/bin/hermod` | Removed |
 | `.mage.yaml`, `.mage.yml` | `.hermod.yaml` | Still read, with a warning |
@@ -36,11 +36,12 @@ composer require --dev gnomii/hermod:^7.0
 
 ## PHP Censor
 
-Its `mage3` plugin only looks for a program named `mage` or `mage.phar`. Keep one
-of these names for the file, or a link to it:
+Its `mage3` plugin only looks for a program named `mage` or `mage.phar`. Save
+the PHAR under one of these names, in the folder where the plugin looks for it:
 
 ```bash
-ln -s hermod.phar mage
+curl -fL -o mage https://github.com/gnomii/hermod/releases/latest/download/hermod.phar
+chmod +x mage
 ```
 
 ## On the hosts

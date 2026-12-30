@@ -5,7 +5,7 @@ CHANGELOG
   * Magallanes is now **Hermod**, codename Sleipnir. The repository is [gnomii/hermod](https://github.com/gnomii/hermod). To upgrade from version 6, see [docs/UPGRADE-7.0.md](docs/UPGRADE-7.0.md).
   * **BC break**: the namespace is `Hermod\` instead of `Mage\`: custom tasks must be adapted. `Mage\Mage` is `Hermod\Hermod`, `Mage\MageApplication` is `Hermod\HermodApplication`.
   * **BC break**: the Composer package is `gnomii/hermod`, and its command `vendor/bin/hermod`. It no longer replaces `andres-montanez/magallanes`, whose namespace it does not provide.
-  * The PHAR is `hermod.phar`. The same file is still attached to the releases as `mage.phar`, the only name PHP Censor looks for.
+  * **BC break**: the PHAR is `hermod.phar`, `mage.phar` is no longer published. PHP Censor only looks for `mage` or `mage.phar`: save the file under one of these names.
   * The configuration is read from the `hermod` key of `.hermod.yaml`. `.mage.yaml`, `.mage.yml` and the `magephp` key are deprecated: they still work, with a warning on the error output.
   * On the hosts, the lock is still `.mage.lock`, so that versions 6 and 7 cannot deploy at the same time.
 

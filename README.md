@@ -29,9 +29,6 @@ chmod +x hermod.phar
 ./hermod.phar version
 ```
 
-`mage.phar`, attached to the releases too, is the same file under its former name, for the tools that look for it,
-such as PHP Censor.
-
 To try the last build of the `master` branch that passed the tests, before it is released:
 
 ```bash
