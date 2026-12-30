@@ -1,7 +1,8 @@
 CHANGELOG
 =========
 
-* 6.0.1 (unreleased)
+* 6.0.1 (2026-12-30)
+  * Fix: the cleanup of old logs (`log_limit`) no longer removes the `.log` files of the subfolders of `log_dir`, which may belong to other projects.
   * New: the log of `deploy` and `releases:rollback` starts with the version of Magallanes.
   * Fix: on FreeBSD, `-v` no longer shows `mv: illegal option -- T` when the release is switched. This error is expected there, and only shown if the switch fails.
 

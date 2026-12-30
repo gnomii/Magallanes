@@ -126,7 +126,7 @@ magephp:
 | Option | Default | Description |
 |---|---|---|
 | `log_dir` | — | Directory for one log file per run (`Ymd_His.log`). Must exist. |
-| `log_limit` | `30` | Number of log files kept in `log_dir`. |
+| `log_limit` | `30` | Number of log files kept in `log_dir`, not counting its subfolders. Projects with the same `log_dir` share this number: give each one its own folder. |
 | `custom_tasks` | `[]` | Fully qualified class names of tasks to register. |
 | `environments` | — | Map of environment name to its options (below). |
 | `exclude`, `composer`, `symfony` | — | Can also be set globally; environment values are merged over them. |

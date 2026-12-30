@@ -164,8 +164,10 @@ class MageApplication extends Application
         $filesystem = new Filesystem();
         $finder = new Finder();
 
+        // The subfolders may hold the logs of other projects
         $finder
             ->files()
+            ->depth(0)
             ->followLinks()
             ->in($logDir)
             ->name('*.log')
