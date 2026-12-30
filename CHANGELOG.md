@@ -1,6 +1,9 @@
 CHANGELOG
 =========
 
+* 6.0.1 (unreleased)
+  * Fix: on FreeBSD, `-v` no longer shows `mv: illegal option -- T` when the release is switched. This error is expected there, and only shown if the switch fails.
+
 * 6.0.0 (2026-12-29)
   * First release of the fork [gnomii/Magallanes](https://github.com/gnomii/Magallanes), codename Endurance. To upgrade from version 5, see [docs/UPGRADE-6.0.md](docs/UPGRADE-6.0.md).
   * **BC break**: the Composer package is `gnomii/magallanes`; it replaces `andres-montanez/magallanes`. The `Mage\` namespace does not change.

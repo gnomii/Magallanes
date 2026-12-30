@@ -23,7 +23,7 @@ class DeployTimeoutsTest extends TestCase
 {
     private const SSH = 'ssh -p 22 -q -o StrictHostKeyChecking=accept-new tester@testhost ';
     private const EXTRACT = self::SSH . '"cd /var/www/test/releases/1234567890 && tar xfzop mageXYZ"';
-    private const SWITCH = self::SSH . '"sh -c \'cd /var/www/test && { [ -L current ] || [ ! -d current ]; } && ln -sfn releases/1234567890 current.tmp && { mv -fT current.tmp current || mv -fh current.tmp current; } && [ ! -L current.tmp ] && rm -f releases/1234567890.incomplete\'"';
+    private const SWITCH = self::SSH . '"sh -c \'cd /var/www/test && { [ -L current ] || [ ! -d current ]; } && ln -sfn releases/1234567890 current.tmp && { e=\$(mv -fT current.tmp current 2>&1) || mv -fh current.tmp current || { echo \"\$e\" >&2; false; }; } && [ ! -L current.tmp ] && rm -f releases/1234567890.incomplete\'"';
     private const RSYNC = 'rsync -e "ssh -p 22 -q -o StrictHostKeyChecking=accept-new" -avz --exclude=.git --exclude=/.mage.lock'
         . " --exclude='/var/cache/*' --exclude='/var/log/*' --exclude=/web/app_dev.php ./ tester@testhost:/var/www/test";
 

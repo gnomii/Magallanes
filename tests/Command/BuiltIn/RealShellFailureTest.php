@@ -14,6 +14,9 @@ declare(strict_types=1);
 
 namespace Mage\Tests\Command\BuiltIn;
 
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Console\Output\OutputInterface;
+use Mage\MageApplication;
 use Mage\ExitCode;
 
 /**
@@ -187,5 +190,60 @@ class RealShellFailureTest extends RealShellTestCase
 
         $this->assertStringContainsString('Unable to go back to "develop"', $tester->getDisplay());
         $this->assertStringContainsString('git checkout develop', $tester->getDisplay());
+    }
+
+    /**
+     * "mv" of BSD, which knows -h but not -T
+     */
+    private function bsdMv(string $replace): void
+    {
+        $this->script('mv', <<<SH
+            #!/bin/sh
+            case "\$1" in
+                -fT) echo "mv: illegal option -- T" >&2; exit 64;;
+                -fh) $replace;;
+                *) exec /bin/mv "\$@";;
+            esac
+            SH);
+    }
+
+    private function verboseDeploy(): CommandTester
+    {
+        $application = new MageApplication($this->configure([]));
+        $application->configure();
+        $tester = new CommandTester($application->find('deploy'));
+        $tester->execute(
+            ['command' => 'deploy', 'environment' => 'test'],
+            ['verbosity' => OutputInterface::VERBOSITY_VERBOSE]
+        );
+
+        return $tester;
+    }
+
+    public function testTheOptionOfMvUnknownToTheHostIsNotShown(): void
+    {
+        $this->release('20200101000000');
+        $this->goLive('20200101000000');
+        $this->bsdMv('rm "$3" && exec /bin/mv "$2" "$3"');
+
+        $tester = $this->verboseDeploy();
+
+        $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        $this->assertSame('new', file_get_contents($this->host . '/current/index.php'));
+        $this->assertStringNotContainsString('> mv:', $tester->getDisplay());
+    }
+
+    public function testBothErrorsOfMvAreShownWhenTheSwitchFails(): void
+    {
+        $this->release('20200101000000');
+        $this->goLive('20200101000000');
+        $this->bsdMv('echo "mv: Permission denied" >&2; exit 1');
+
+        $tester = $this->verboseDeploy();
+
+        $this->assertSame(7, $tester->getStatusCode());
+        $this->assertStringContainsString('> mv: Permission denied', $tester->getDisplay());
+        $this->assertStringContainsString('> mv: illegal option -- T', $tester->getDisplay());
+        $this->assertSame('releases/20200101000000', readlink($this->host . '/current'));
     }
 }

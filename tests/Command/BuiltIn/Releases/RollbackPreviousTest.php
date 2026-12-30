@@ -27,7 +27,7 @@ class RollbackPreviousTest extends TestCase
     {
         return self::SSH . $host . ' "sh -c \'cd /var/www/test && { [ -L current ] || [ ! -d current ]; }'
             . ' && ln -sfn releases/' . $release . ' current.tmp'
-            . ' && { mv -fT current.tmp current || mv -fh current.tmp current; } && [ ! -L current.tmp ]\'"';
+            . ' && { e=\$(mv -fT current.tmp current 2>&1) || mv -fh current.tmp current || { echo \"\$e\" >&2; false; }; } && [ ! -L current.tmp ]\'"';
     }
 
     /**

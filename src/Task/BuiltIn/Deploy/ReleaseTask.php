@@ -68,6 +68,7 @@ class ReleaseTask extends AbstractTask implements ExecuteOnRollbackInterface
      * A real folder in place of the symlink is refused: the new link would be created inside it.
      * By default the link is created aside then renamed over the symlink, so it never disappears.
      * The option of "mv" that replaces a link to a folder, instead of moving into it, is -T on Linux and -h on BSD.
+     * The error of -T is only shown if -h fails too: on BSD it is expected.
      * The link aside must be gone: with the "mv" written in Rust, -h prints the help and succeeds.
      */
     public static function buildSwitchCommand(Runtime $runtime, string $target, bool $checkTarget = false): string
@@ -75,7 +76,8 @@ class ReleaseTask extends AbstractTask implements ExecuteOnRollbackInterface
         $symlink = $runtime->getEnvString('symlink', 'current');
         $switch = $runtime->getEnvOption('symlink_atomic', true) === false
             ? 'ln -snf %2$s %4$s'
-            : 'ln -sfn %2$s %3$s && { mv -fT %3$s %4$s || mv -fh %3$s %4$s; } && [ ! -L %3$s ]';
+            : 'ln -sfn %2$s %3$s && { e=$(mv -fT %3$s %4$s 2>&1) || mv -fh %3$s %4$s || { echo "$e" >&2; false; }; }'
+                . ' && [ ! -L %3$s ]';
 
         return sprintf(
             'cd %1$s && ' . ($checkTarget ? '[ -e %2$s ] && ' : '') . '{ [ -L %4$s ] || [ ! -d %4$s ]; } && ' . $switch,

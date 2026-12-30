@@ -84,7 +84,8 @@ class ShellTest extends TestCase
             $ssh . '"' . addcslashes(Shell::sudo(Shell::script(
                 "cd '/var/www/my app' && { [ -L current ] || [ ! -d current ]; }"
                     . ' && ln -sfn releases/1234567890 current.tmp'
-                    . ' && { mv -fT current.tmp current || mv -fh current.tmp current; } && [ ! -L current.tmp ]'
+                    . ' && { e=$(mv -fT current.tmp current 2>&1) || mv -fh current.tmp current'
+                    . ' || { echo "$e" >&2; false; }; } && [ ! -L current.tmp ]'
                     . ' && rm -f releases/1234567890.incomplete'
             )), '\\"$`') . '"',
             $ranCommands
